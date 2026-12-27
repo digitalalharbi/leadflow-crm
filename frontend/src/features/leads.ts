@@ -240,7 +240,7 @@ export function changeLeadStatus(
    * is still a sale, and refusing to close one until somebody knows the final
    * figure is how a CRM ends up with a stage people route around.
    */
-  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number },
+  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number; decision_reason?: string },
 ) {
   return apiPost<{ lead: Lead }>(`/leads/${id}/status`, { status, ...extra })
 }
@@ -427,8 +427,8 @@ export function fetchSameNumber(leadId: string) {
 /** The same person's leads in other projects: each its own opportunity, never merged. */
 export interface PersonOpportunity { id: string; project: string | null; project_id: string | null; status: LeadStatus | null; created_at: string | null }
 
-export function fetchPersonOpportunities(leadId: string) {
-  return apiGet<{ opportunities: PersonOpportunity[] }>(`/leads/${leadId}/opportunities`).then((d) => d.opportunities)
+export function fetchPersonOpportunities(leadId: string): Promise<PersonOpportunity[] & { total: number }> {
+  return apiGet<{ opportunities: PersonOpportunity[]; total?: number }>(`/leads/${leadId}/opportunities`).then((d) => Object.assign(d.opportunities, { total: d.total ?? d.opportunities.length }))
 }
 
 export function mergeLead(leadId: string, duplicateId: string) {

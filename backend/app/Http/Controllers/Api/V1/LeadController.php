@@ -343,7 +343,12 @@ class LeadController extends Controller
         $lead = $this->findLead($uuid);
         $this->authorize('view', $lead);
 
-        return ApiResponse::success(['opportunities' => app(DuplicateFinder::class)->relatedOpportunities($lead, $request->user())->values()]);
+        $finder = app(DuplicateFinder::class);
+
+        return ApiResponse::success([
+            'opportunities' => $finder->relatedOpportunities($lead, $request->user())->values(),
+            'total' => $finder->relatedTotal($lead, $request->user()),
+        ]);
     }
 
     /** Everything that has happened to this lead, as one list. */
@@ -602,6 +607,7 @@ class LeadController extends Controller
         app(StageChanger::class)->change($lead, $new, $request->user(), [
             'lost_reason_id' => $request->input('lost_reason_id'),
             'lost_note' => $request->input('lost_note'),
+            'decision_reason' => $request->input('decision_reason'),
             'deal_value' => $request->filled('deal_value') ? $request->input('deal_value') : null,
         ]);
 

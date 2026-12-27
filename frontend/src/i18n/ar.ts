@@ -492,6 +492,7 @@ export default {
     done: 'تم الدمج',
   },
   leadJourney: {
+    reason: 'السبب',
     filter: 'تصفية بنوع الحدث',
     empty: 'لا أحداث بعد.',
     kind: {
@@ -6045,6 +6046,8 @@ export default {
     outcome: 'كيف كانت؟',
     sla: { ok: 'أول تواصل: باقي {{time}}', late: 'تأخر أول تواصل {{time}}', min: '{{n}} د', hour: '{{n}} س' },
     stage: { title: 'نقل المرحلة', lostReason: 'سبب الخسارة', apply: 'تأكيد', moved: 'تحرك للمرحلة', open: 'غيّر المرحلة' },
+    whyChips: { qualified_0: 'ميزانية مناسبة', qualified_1: 'مهتم بالمشروع', appointment_0: 'طلب زيارة', appointment_1: 'اتفقنا على موعد', negotiation_0: 'يفاوض على السعر', negotiation_1: 'يقارن بعروض', won_0: 'وقّع العقد', won_1: 'دفع العربون' },
+    why: 'السبب', whyHint: 'سبب قصير (اختياري)',
   },
 
   decision: {

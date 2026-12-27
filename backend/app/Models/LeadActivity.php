@@ -13,7 +13,7 @@ class LeadActivity extends Model
 {
     use BelongsToTenant, HasFactory, HasUuid;
 
-    protected $fillable = ['lead_id', 'user_id', 'type', 'description', 'meta'];
+    protected $fillable = ['lead_id', 'user_id', 'type', 'description', 'decision_reason', 'meta'];
 
     protected function casts(): array
     {

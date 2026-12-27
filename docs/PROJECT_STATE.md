@@ -12,6 +12,15 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-27 (next autopilot run) — why `develop` `8a1c6621` is red: two PHPUnit failures
+
+The #1156 run (docs only, so the code is `develop`'s) finished the Backend job in about 22 minutes with 5010 passed,
+2 failed, 1 skipped (job 161238798153). Not a flake by reading: both are tables that were not updated for new work.
+- `KpiRegistryTest`: the `ad_contacted` figure has no entry in `KpiRegistry::EXTERNAL_SAFE`.
+- `SensitiveRoutesRoleMatrixTest`: `POST report-schedules/{uuid}/approve` is not written into the role matrix.
+Both are external-sharing / authorisation decisions, so the autopilot changed no code. Next (interactive session):
+decide the two entries, merge into `develop`, then release.
+
 ## 2026-12-27 17:15 UTC — autopilot: queue empty; `develop` (`8a1c6621`) is not releasable yet
 
 `main` is still `90e698b3`, not deployed (Deploy production run 52012977348 failed). #1137 merged into `develop`

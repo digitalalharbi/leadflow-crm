@@ -38,6 +38,11 @@ class CampaignAgent
             $f = $finding->figures;
 
             $proposal = match (true) {
+                $finding->key === 'budget_reached' && $campaign->status === 'active' => [
+                    'action' => 'pause',
+                    'reason' => sprintf('وصل صرف الحملة إلى %d%% من ميزانيتها الكلية.', $f['spent_share_pct']),
+                    'expected_impact' => 'يوقف الحملة عند حدها لتنتهي حسب الخطة، ويمكن تحويل ما تبقى إلى حملة أفضل.',
+                ],
                 $finding->key === 'no_results' && $campaign->status === 'active' => [
                     'action' => 'pause',
                     'reason' => sprintf('صرفت %s خلال 7 أيام وجلبت %d عميلًا دون أي عميل مؤهل.', $this->money($f['spend']), $f['leads']),

@@ -170,7 +170,7 @@ class AnomalyDetector
         $ratio = 1 - $cfg->value('qualified_rate_drop') / 100;
 
         if ($recent !== null && $base !== null && $recentN >= 30 && $baseN >= 60 && $base >= 10 && $recent <= $base * $ratio) {
-            return [$this->finding('qualified_rate_drop', '', round($recent, 1), round($base, 1), $recent <= $base * max(0.05, $ratio - 0.2) ? 'critical' : 'warning', ['leads' => $recentN])];
+            return [$this->finding('qualified_rate_drop', '', round($recent, 1), round($base, 1), $recent <= $base * max(0.05, $ratio - 0.2) ? 'critical' : 'warning', ['leads' => $recentN, 'baseline_leads' => $baseN, 'from' => $today->subDays(7)->toDateString(), 'to' => $today->subDay()->toDateString()])];
         }
 
         return [];
@@ -243,7 +243,7 @@ class AnomalyDetector
 
             // Spending now, with five or more leads in a week and not one of them qualified.
             if ($recentSpend >= $line && $row['leads'] >= 5 && $row['qualified'] === 0) {
-                $out[] = $this->finding('spend_no_qualified', (string) $row['name'], round((float) $recentSpend, 2), 0.0, (float) $recentSpend >= $line * 6.67 ? 'critical' : 'warning', ['leads' => $row['leads']]);
+                $out[] = $this->finding('spend_no_qualified', (string) $row['name'], round((float) $recentSpend, 2), 0.0, (float) $recentSpend >= $line * 6.67 ? 'critical' : 'warning', ['leads' => $row['leads'], 'campaign' => $row['id'] ?? null]);
             }
         }
 
@@ -285,7 +285,7 @@ class AnomalyDetector
             $age = (int) CarbonImmutable::parse($last)->diffInDays($today);
 
             if ($leads >= 1 && $age > $line) {
-                $out[] = $this->finding('manual_spend_stale', (string) $campaign->name, (float) $age, (float) $line, $age > $line * 2 ? 'critical' : 'warning', ['leads' => $leads, 'last_spend_date' => (string) $last]);
+                $out[] = $this->finding('manual_spend_stale', (string) $campaign->name, (float) $age, (float) $line, $age > $line * 2 ? 'critical' : 'warning', ['leads' => $leads, 'last_spend_date' => (string) $last, 'campaign' => $campaign->uuid]);
             }
         }
 
@@ -507,7 +507,8 @@ class AnomalyDetector
         $anomaly->fill(['severity' => $f['severity'], 'observed' => $f['observed'], 'expected' => $f['expected'], 'context' => $f['context'], 'project_id' => ($f['project'] ?? null)?->id])->save();
 
         if ($isNew && $anomaly->alerted_at === null) {
-            ImportantAlerts::budgetAnomaly("{$f['kind']}:{$f['subject']}", ...$this->words($f));
+            [$title, $body, $link] = $this->words($f);
+            ImportantAlerts::budgetAnomaly("{$f['kind']}:{$f['subject']}", $title, $body, $link, $this->words($f, false)[1]);
             $anomaly->forceFill(['alerted_at' => now()])->save();
         }
 
@@ -520,17 +521,24 @@ class AnomalyDetector
      *
      * @return array{title:string, body:string, link:string}
      */
-    public function describe(Anomaly $anomaly): array
+    public function describe(Anomaly $anomaly, bool $withMoney = true): array
     {
         [$title, $body, $link] = $this->words([
             'kind' => $anomaly->kind, 'subject' => (string) $anomaly->subject,
             'observed' => (float) $anomaly->observed, 'expected' => (float) $anomaly->expected,
-        ]);
+        ], $withMoney);
 
         $frame = (array) ($anomaly->context['frame'] ?? []);
 
+        if (! $withMoney && in_array($anomaly->kind, self::MONEY_KINDS, true)) {
+            $frame['evidence'] = ['observed' => null, 'expected' => null, 'sample' => $frame['evidence']['sample'] ?? null];
+        }
+
         return ['title' => $title, 'body' => $body, 'link' => $frame['link'] ?? $link] + ['frame' => $frame === [] ? null : $frame];
     }
+
+    /** Findings whose figures are money: only a person who may see spend gets the number. */
+    public const MONEY_KINDS = ['cpl_spike', 'spend_no_qualified'];
 
     /** What to do about each kind, in the workspace's everyday words. */
     private const ACTION = [
@@ -589,7 +597,7 @@ class AnomalyDetector
         ];
     }
 
-    private function words(array $f): array
+    private function words(array $f, bool $withMoney = true): array
     {
         $o = $f['observed'];
         $e = $f['expected'];
@@ -610,6 +618,11 @@ class AnomalyDetector
             'assignment_delay' => ['عملاء بلا مسؤول', "{$o} عميل ما زالوا بلا مسؤول بعد المهلة."],
             'manual_spend_stale' => ['إنفاق يدوي متوقف', 'آخر إنفاق مُدخَل قبل '.round($o).' أيام لحملة ما زالت تجلب عملاء — تكلفة العميل فيها غير موثوقة حتى يُدخل الإنفاق.'],
         };
+
+        // The same finding for a person who may not see what ads cost: what happened, never the figure.
+        if (! $withMoney && in_array($f['kind'], self::MONEY_KINDS, true)) {
+            $body = $f['kind'] === 'cpl_spike' ? 'ارتفعت تكلفة العميل أمس عن المعتاد.' : 'أُنفق مبلغ في آخر ٣ أيام دون عميل مؤهل'.$who.'.';
+        }
 
         return [$title.$who, $body, self::LINK[$f['kind']]];
     }

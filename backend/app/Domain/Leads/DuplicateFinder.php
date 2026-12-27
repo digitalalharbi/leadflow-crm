@@ -92,10 +92,21 @@ class DuplicateFinder
             return collect();
         }
 
-        return Lead::query()->where('contact_id', $lead->contact_id)->where('id', '!=', $lead->id)
-            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer))
+        return $this->relatedQuery($lead, $viewer)
             ->with('project:id,uuid,name')->orderByDesc('id')->limit(20)->get()
             ->map(fn (Lead $o) => ['id' => $o->uuid, 'project' => $o->project?->name, 'project_id' => $o->project?->uuid, 'status' => $o->status?->value, 'created_at' => $o->created_at?->toIso8601String()]);
+    }
+
+    /** How many opportunities the viewer may open for this person: the number the card states, whatever the list shows. */
+    public function relatedTotal(Lead $lead, ?User $viewer = null): int
+    {
+        return $lead->contact_id === null ? 0 : $this->relatedQuery($lead, $viewer)->count();
+    }
+
+    private function relatedQuery(Lead $lead, ?User $viewer)
+    {
+        return Lead::query()->where('contact_id', $lead->contact_id)->where('id', '!=', $lead->id)
+            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer));
     }
 
     /** The last nine digits: what is left of a Saudi mobile once the country code and trunk zero are gone. */

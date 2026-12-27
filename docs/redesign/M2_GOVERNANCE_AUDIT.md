@@ -66,3 +66,28 @@ App keys (names only, `config/integrations.php`)
 
 Audit retention
 - Nothing prunes `audit_logs`: rows are kept without limit. That is right for a trail, but the table grows with every action. Adding a retention window deletes records, so it is an owner decision, and an archive-then-prune job would need a migration (own PR, with a restore test). Not started.
+
+## Access changes on the audit trail (pinned by `AccessChangesAreOnTheTrailTest`)
+
+Every change of who may do what writes a row in the workspace's own `audit_logs`: actor (`user_id`), target (`auditable`), and `changes.before` / `changes.after`. Found missing and fixed at source: `before` on `user.role_changed` (role and custom role), `access.role_updated`, `access.rules_changed`, `access.role_deleted`, `api_key.rotated/revoked`, every report-link state change (`revoked`, `paused`, `archived`, `regenerated`) and `sales_team.updated` (members before and after, so a person leaving a team is visible); `after` on role, key, person, link and team creation; `user.deleted` now says what the person held. No plain API key, password, link token or password hash appears in any row. The screen (`GET /audit`) is read by admin and manager only, and each workspace sees only its own rows. Not covered here: the platform owner's per-person module change (`PlatformAuditLog`, see `PersonModuleAccessAuditTest`).
+## Isolation of routes that need query options (`QueryOptionsIsolationTest`)
+
+`CompanyIsolationMatrixTest` reads the route table, so every new route with an id is walked with Company B's ids the day it exists. It calls a parameter-less route bare, though, and a route that needs options answers 422 to a bare call and shows nothing. `QueryOptionsIsolationTest` asks for the numbers: `ad-kpis` at campaign, ad set and ad level with a platform and with B's ids; `analytics/breakdown` for every dimension, every cross with `status`, every filter carrying B's ids (project, campaign, ad, campaign ref, ad ref count nothing) and each cell's own list link; `dashboard/journey` for 1 to 365 days and a negative one; the form journey and answers. Two workspaces, six roles. Result on develop: no leak; A's own numbers come back, so an empty answer is not the reason.
+
+Routes and options in open pull requests that need a case after they merge (not stacked here; the route walk covers their ids automatically, the options below need an explicit case):
+
+| PR | Route or option | Case to add |
+|---|---|---|
+| #1121 | `analytics/breakdown` rep action dimension | add the key to the dimension loop; assert counts and each cell list hold only A |
+| #1077, #1060 | journey `arrived`, `reached`, `waiting` open their lists, with the window | follow each step's list link with B's ids |
+| #1116, #1064 | ad leads and qualified lists at campaign, ad set and ad level; entry-level lists | open the link with B's campaign, ad set, ad ids |
+| #1087, #1050 | link builder dimensions and small groups | a link made from A cannot name B's project or partner |
+| #1086 | structured form answers (question, form, version) | answers of B's form uuid through A |
+| #1066 | `GET /qualification/rules` (read-only for reps) | all roles, nothing of B, external roles refused |
+| #1108 | `POST /leads/{uuid}/template-reply` | B's lead uuid is 404 for A; the draft holds nothing of B |
+| #1083 | `GET /imports/{uuid}/history/reconcile` | B's import uuid is 404 for A |
+| #1068 | `POST /report-schedules/{uuid}/approve` | B's schedule uuid is 404 for A; approval is by the right role only |
+| #1051 | `GET /ad-hierarchy/path` | B's branch ids give nothing |
+| #1041 | `GET /tracking/links/{uuid}/macros` | B's link uuid is 404 |
+| #1039 | `GET /leads/{uuid}/sales` | B's lead uuid is 404 |
+| #1114 | public report links | covered by `PublicReportLinkHardeningTest` in the same PR |

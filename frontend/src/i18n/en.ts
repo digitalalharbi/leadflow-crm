@@ -5730,6 +5730,9 @@ export default {
     minSample: 'Under {{count}} leads: shown, never ranked', fairHint: 'Same cohort and same definitions for everyone',
     cohortHint: 'Cohort: leads accepted in the period. Timezone {{tz}}. Model {{model}}',
   },
+  proposalOutcome: {
+    title: 'Effect', before: 'Before', after: 'After', leads: 'leads', qualified: 'qualified', waiting: 'Read after {{count}} days', none: '—',
+  },
   proposalWhy: {
     reason: 'Why', evidence: 'Evidence', confidence: 'Confidence', leads: '{{count}} leads', qualified: '{{count}} qualified', days: 'Last {{count}} days',
     level: { high: 'High', medium: 'Medium', low: 'Low' }, open: 'Open the list',

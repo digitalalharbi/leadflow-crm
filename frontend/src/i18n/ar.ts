@@ -6136,6 +6136,9 @@ export default {
     minSample: 'أقل من {{count}} عميل: يظهر ولا يترتب', fairHint: 'نفس الفوج ونفس التعريف لكل شخص',
     cohortHint: 'الفوج: المقبولون في الفترة. المنطقة {{tz}}. النموذج {{model}}',
   },
+  proposalOutcome: {
+    title: 'الأثر', before: 'قبل', after: 'بعد', leads: 'عميل', qualified: 'مؤهل', waiting: 'القراءة بعد {{count}} أيام', none: '—',
+  },
   proposalWhy: {
     reason: 'السبب', evidence: 'الدليل', confidence: 'الثقة', leads: '{{count}} عميل', qualified: '{{count}} مؤهل', days: 'آخر {{count}} يوم',
     level: { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }, open: 'افتح القائمة',

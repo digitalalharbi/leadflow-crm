@@ -1,3 +1,4 @@
+import { DiscoveryPanel } from '@/components/campaigns/ad/DiscoveryPanel'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardBody, CompactList, CompactRow } from '@/components/ui'
@@ -221,6 +222,7 @@ export function MarketingSalesSection({ ctx, drill = false }: { ctx: Ctx; drill?
             metrics={sourceMetrics}
           />
           <div className="mt-3"><SourceQualityList rows={d.sources.rows} drill={drill ? { days: ctx.data.report.days, projectId: ctx.projectId } : undefined} /></div>
+          {drill && <div className="mt-3"><DiscoveryPanel days={ctx.data.report.days} /></div>}
         </CardBody></Card>
       )}
 

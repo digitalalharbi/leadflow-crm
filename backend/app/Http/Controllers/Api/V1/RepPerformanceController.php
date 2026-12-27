@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Support\ApiResponse;
-use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 
 /**
@@ -26,7 +26,7 @@ class RepPerformanceController extends Controller
 
         $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365'], 'project_id' => ['nullable', 'uuid']]);
         $days = (int) ($data['days'] ?? 30);
-        $to = CarbonImmutable::today()->endOfDay();
+        $to = WorkspaceDay::today()->endOfDay();
         $project = isset($data['project_id']) ? Project::where('uuid', $data['project_id'])->firstOrFail() : null;
 
         return ApiResponse::success($performance->build(

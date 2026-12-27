@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowUpRight, CalendarX, ClipboardCheck, Clock, KeyRound, UserX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -15,6 +16,8 @@ const KIND: Record<VisitAttentionKind, { Icon: LucideIcon; tone: Tone; doKey: st
   missed: { Icon: UserX, tone: 'bad', doKey: 'doMissed', bucket: 'no_show' },
 }
 
+const PHONE_ATTENTION = 1
+
 /**
  * What to do first about visits, ranked by the server over every visit this person may see: the five that wait on
  * someone longest, the funnel of the last 90 days and the no-show rate. Each card is one press from the move.
@@ -22,6 +25,7 @@ const KIND: Record<VisitAttentionKind, { Icon: LucideIcon; tone: Tone; doKey: st
  */
 export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary | undefined; onPick: (bucket: VisitBucket) => void; onHolds?: () => void }) {
   const { t, i18n } = useTranslation()
+  const [allAttention, setAllAttention] = useState(false)
   if (!summary) return null
   const f = summary.funnel
   const steps = (['asked', 'booked', 'held', 'reservation'] as const).map((k) => ({ k, n: f[k] }))
@@ -66,12 +70,13 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
 
       {summary.attention.length > 0 && (
         <BoardGrid min="16rem" fill testId="visits-attention">
-          {summary.attention.map((a) => {
+          {summary.attention.map((a, index) => {
             const { Icon, tone, doKey, bucket } = KIND[a.kind]
 
             return (
               <BoardCard
                 key={a.id}
+                className={!allAttention && index >= PHONE_ATTENTION ? 'max-sm:!hidden' : undefined}
                 testId={`visits-attention-${a.id}`}
                 attrs={{ 'data-kind': a.kind }}
                 tone={tone}
@@ -90,6 +95,11 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
             )
           })}
         </BoardGrid>
+      )}
+      {!allAttention && summary.attention.length > PHONE_ATTENTION && (
+        <button type="button" onClick={() => setAllAttention(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="visits-attention-more">
+          {t('boards.more', { count: summary.attention.length - PHONE_ATTENTION })}
+        </button>
       )}
     </div>
   )

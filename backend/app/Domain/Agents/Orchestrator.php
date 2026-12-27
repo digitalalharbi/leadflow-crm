@@ -36,6 +36,7 @@ class Orchestrator
         'many_invalid' => 'عملاء غير صالحين كثيرون — راجِع الحملة',
         'spend_spike' => 'قفزة في الصرف',
         'over_ceiling' => 'ميزانية فوق السقف',
+        'budget_reached' => 'وصلت الحملة حد ميزانيتها',
         'fatigue' => 'إرهاق الإعلان',
         'weak_creative' => 'إعلان ضعيف',
         'winner_creative' => 'الإعلان الأفضل',
@@ -141,6 +142,8 @@ class Orchestrator
     {
         $findings = $this->analyst->guard($projectId);
         $thread->say('agent', 'analyst', $findings === [] ? 'الصرف ضمن الحدود.' : $this->describe($findings), ['findings' => array_map(fn (Finding $f) => $f->toArray(), $findings)]);
+
+        app(BudgetShift::class)->propose();
 
         if ($findings !== []) {
             $this->alert('analyst', 'حارس الميزانية', $this->describe($findings));

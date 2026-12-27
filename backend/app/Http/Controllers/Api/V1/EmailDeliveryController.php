@@ -43,7 +43,7 @@ class EmailDeliveryController extends Controller
         abort_unless($delivery->status === EmailDelivery::FAILED, 422, 'Only a failed email can be tried again.');
 
         $this->deliveries->retry($delivery);
-        $this->audit->log('email_delivery.retried', $request->user(), $delivery, ['to' => $delivery->to_email]);
+        $this->audit->log('email_delivery.retried', $request->user(), $delivery, ['to' => AuditLogger::maskEmail($delivery->to_email)]);
 
         return ApiResponse::success(['delivery' => $this->present($delivery->fresh('attemptsLog'))]);
     }

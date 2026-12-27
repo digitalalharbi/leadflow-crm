@@ -30,7 +30,7 @@ class StageChanger
     ) {}
 
     /**
-     * @param  array{lost_reason_id?:?string, lost_note?:?string, deal_value?:mixed}  $options
+     * @param  array{lost_reason_id?:?string, lost_note?:?string, deal_value?:mixed, decision_reason?:?string}  $options
      */
     public function change(Lead $lead, LeadStatus $new, User $by, array $options = []): Lead
     {
@@ -87,13 +87,13 @@ class StageChanger
         $lead->qualification_status = $this->scoring->qualificationStatus($lead);
 
         // The lead row and its activity rows land together: the reports read the activities.
-        DB::transaction(function () use ($lead, $new, $previous, $by, $reason) {
+        DB::transaction(function () use ($lead, $new, $previous, $by, $reason, $options) {
             $lead->save();
 
             $this->activities->log($lead, ActivityType::StatusChanged, $by, null, [
                 'from' => $previous?->value,
                 'to' => $new->value,
-            ]);
+            ], $options['decision_reason'] ?? null);
 
             if ($new === LeadStatus::Won) {
                 $this->activities->log($lead, ActivityType::Won, $by);

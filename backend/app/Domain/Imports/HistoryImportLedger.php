@@ -115,6 +115,55 @@ class HistoryImportLedger
         ];
     }
 
+    /**
+     * What a finished (or rolled back) history import did, set against what the file held. Read only, and counts and
+     * reason codes only: no name, phone, email or row content leaves here. A number that cannot be known is null
+     * (shown as a dash), never zero: no analysis means no source count, and an import not yet filed has no outcome.
+     *
+     * @return array<string,mixed>
+     */
+    public function reconcile(Import $import): array
+    {
+        $source = $import->dry_run_report['rows'] ?? null;
+        $refused = $import->dry_run_report['refused_by_reason'] ?? null;
+        $filed = in_array($import->status, [Import::COMPLETED], true);
+
+        if (! $filed) {
+            return ['source_rows' => $source, 'filed' => false, 'imported' => null, 'duplicate' => null, 'failed' => null, 'rolled_back' => null,
+                'unmatched' => null, 'matches' => null, 'failed_by_reason' => null, 'refused_in_analysis' => $refused];
+        }
+
+        $by = ImportRow::query()->where('import_id', $import->id)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $imported = (int) ($by['imported'] ?? 0);
+        $duplicate = (int) ($by['duplicate'] ?? 0);
+        $failed = (int) ($by['failed'] ?? 0);
+        $rolled = (int) ($by['rolled_back'] ?? 0);
+        $accounted = $imported + $duplicate + $failed + $rolled;
+
+        // The reason is a short code the importer wrote; anything else (an exception text could carry a value) is only "other".
+        $reasons = ImportRow::query()->where('import_id', $import->id)->where('status', 'failed')->selectRaw('error, count(*) as n')->groupBy('error')->pluck('n', 'error')
+            ->reduce(function (array $out, $n, $error) {
+                $key = preg_match('/^[a-z_]{1,40}$/', (string) $error) === 1 ? (string) $error : 'other';
+                $out[$key] = ($out[$key] ?? 0) + (int) $n;
+
+                return $out;
+            }, []);
+
+        return [
+            'source_rows' => $source,
+            'filed' => true,
+            'imported' => $imported,
+            'duplicate' => $duplicate,
+            'failed' => $failed,
+            'rolled_back' => $rolled,
+            // Rows of the file that no row of the import accounts for; null when the file was never counted.
+            'unmatched' => $source === null ? null : max((int) $source - $accounted, 0),
+            'matches' => $source === null ? null : ((int) $source === $accounted),
+            'failed_by_reason' => $reasons,
+            'refused_in_analysis' => $refused,
+        ];
+    }
+
     /** Put the leads this import created out of the workspace again (recoverable: soft-deleted), and the registrations it added to existing ones. */
     public function rollback(Import $import): int
     {

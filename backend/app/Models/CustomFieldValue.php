@@ -11,7 +11,7 @@ class CustomFieldValue extends Model
 {
     use BelongsToTenant, HasFactory;
 
-    protected $fillable = ['custom_field_id', 'lead_id', 'value'];
+    protected $fillable = ['custom_field_id', 'lead_id', 'value', 'question', 'form_version_id', 'form_ref'];
 
     public function field(): BelongsTo
     {

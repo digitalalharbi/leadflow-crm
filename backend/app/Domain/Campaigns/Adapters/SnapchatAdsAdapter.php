@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns\Adapters;
 
 use App\Domain\Campaigns\AdPlatform;
+use App\Domain\Campaigns\Contracts\AdBreakdownSource;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use Carbon\CarbonInterface;
@@ -18,7 +19,7 @@ use RuntimeException;
  * so every write reads the current object first and changes only the named
  * field. Money is in micros. Hierarchy: campaign → ad squad → ad.
  */
-class SnapchatAdsAdapter extends AbstractAdAdapter
+class SnapchatAdsAdapter extends AbstractAdAdapter implements AdBreakdownSource
 {
     private const BASE = 'https://adsapi.snapchat.com/v1';
 
@@ -172,6 +173,64 @@ class SnapchatAdsAdapter extends AbstractAdAdapter
         }
 
         return array_values(array_filter($rows, fn ($r) => $r['campaign_external_id'] !== ''));
+    }
+
+    /** Snapchat's stats have no placement split, so none is offered: the screen shows a dash, not zero. */
+    public function breakdownDimensions(): array
+    {
+        return ['geo', 'device', 'video'];
+    }
+
+    public function breakdowns(AdConnection $connection, AdAccount $account, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $out = [];
+        $window = ['granularity' => 'DAY', 'breakdown' => 'campaign', 'start_time' => $from->toDateString().'T00:00:00Z', 'end_time' => $to->copy()->addDay()->toDateString().'T00:00:00Z'];
+
+        foreach (['geo' => ['GEO', 'country'], 'device' => ['DEVICE', 'operating_system']] as $dimension => [$kind, $pivot]) {
+            $data = $this->get($connection, "/adaccounts/{$account->external_id}/stats", $window + ['dimension' => $kind, 'pivot' => $pivot, 'fields' => 'impressions,swipes,spend']);
+
+            foreach ($data['timeseries_stats'] ?? [] as $wrapper) {
+                foreach ($wrapper['timeseries_stat']['breakdown_stats']['campaign'] ?? [] as $campaign) {
+                    foreach ($campaign['dimension_stats'] ?? [] as $slice) {
+                        foreach ($slice['timeseries'] ?? [] as $day) {
+                            $s = $day['stats'] ?? [];
+                            $out[] = [
+                                'dimension' => $dimension, 'value' => (string) ($slice[$pivot] ?? ''), 'campaign_external_id' => (string) $campaign['id'],
+                                'date' => substr((string) $day['start_time'], 0, 10),
+                                'spend_minor' => isset($s['spend']) ? self::minorFromMicros($s['spend']) : null,
+                                'impressions' => isset($s['impressions']) ? (int) $s['impressions'] : null,
+                                'clicks' => isset($s['swipes']) ? (int) $s['swipes'] : null,
+                                'leads' => null, 'video_views' => null, 'video_completed' => null, 'currency' => $account->currency,
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+
+        $data = $this->get($connection, "/adaccounts/{$account->external_id}/stats", $window + ['fields' => 'video_views,view_completion']);
+
+        foreach ($data['timeseries_stats'] ?? [] as $wrapper) {
+            foreach ($wrapper['timeseries_stat']['breakdown_stats']['campaign'] ?? [] as $campaign) {
+                foreach ($campaign['timeseries'] ?? [] as $day) {
+                    $s = $day['stats'] ?? [];
+
+                    if (! isset($s['video_views']) && ! isset($s['view_completion'])) {
+                        continue;
+                    }
+
+                    $out[] = [
+                        'dimension' => 'video', 'value' => 'all', 'campaign_external_id' => (string) $campaign['id'], 'date' => substr((string) $day['start_time'], 0, 10),
+                        'spend_minor' => null, 'impressions' => null, 'clicks' => null, 'leads' => null,
+                        'video_views' => isset($s['video_views']) ? (int) $s['video_views'] : null,
+                        'video_completed' => isset($s['view_completion']) ? (int) $s['view_completion'] : null,
+                        'currency' => $account->currency,
+                    ];
+                }
+            }
+        }
+
+        return array_values(array_filter($out, fn ($r) => $r['value'] !== '' && $r['campaign_external_id'] !== ''));
     }
 
     public function leadForms(AdConnection $connection, AdAccount $account): ?array

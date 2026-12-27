@@ -343,7 +343,20 @@ class LeadController extends Controller
         $lead = $this->findLead($uuid);
         $this->authorize('view', $lead);
 
-        return ApiResponse::success(['opportunities' => app(DuplicateFinder::class)->relatedOpportunities($lead, $request->user())->values()]);
+        $finder = app(DuplicateFinder::class);
+
+        return ApiResponse::success([
+            'opportunities' => $finder->relatedOpportunities($lead, $request->user())->values(),
+            'total' => $finder->relatedTotal($lead, $request->user()),
+        ]);
+    }
+
+    public function sales(Request $request, string $uuid)
+    {
+        $lead = $this->findLead($uuid);
+        $this->authorize('view', $lead);
+
+        return ApiResponse::success(['sales' => app(DuplicateFinder::class)->salesOf($lead, $request->user())->values()]);
     }
 
     /** Everything that has happened to this lead, as one list. */
@@ -602,6 +615,7 @@ class LeadController extends Controller
         app(StageChanger::class)->change($lead, $new, $request->user(), [
             'lost_reason_id' => $request->input('lost_reason_id'),
             'lost_note' => $request->input('lost_note'),
+            'decision_reason' => $request->input('decision_reason'),
             'deal_value' => $request->filled('deal_value') ? $request->input('deal_value') : null,
         ]);
 
@@ -836,16 +850,21 @@ class LeadController extends Controller
         $filename = 'leads-'.now()->format('Y-m-d-His').'.csv';
 
         $hidden = Permissions::hiddenData($request->user());
+        $fields = LeadExportColumns::fieldsFor($request->user());
 
-        return response()->streamDownload(function () use ($query, $hidden) {
+        if ($fields !== []) {
+            $query->with('customFieldValues');
+        }
+
+        return response()->streamDownload(function () use ($query, $hidden, $fields) {
             $out = fopen('php://output', 'w');
             $csv = CsvWriter::open($out);
 
-            $csv->writeRow(LeadExportColumns::headings());
+            $csv->writeRow(LeadExportColumns::headings($fields));
 
-            $query->chunk(500, function ($leads) use ($csv, $hidden) {
+            $query->chunk(500, function ($leads) use ($csv, $hidden, $fields) {
                 foreach ($leads as $lead) {
-                    $csv->writeRow(LeadExportColumns::row($lead, $hidden));
+                    $csv->writeRow(LeadExportColumns::row($lead, $hidden, $fields));
                 }
             });
 

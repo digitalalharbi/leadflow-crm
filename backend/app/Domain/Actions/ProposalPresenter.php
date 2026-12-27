@@ -10,7 +10,7 @@ final class ProposalPresenter
 {
     public static function present(ActionProposal $p): array
     {
-        $p->loadMissing(['campaign', 'adSet', 'ad', 'proposer', 'decider', 'log']);
+        $p->loadMissing(['campaign', 'adSet', 'ad', 'proposer', 'decider', 'log', 'outcome']);
 
         return [
             'id' => $p->uuid,
@@ -38,6 +38,8 @@ final class ProposalPresenter
             'ad_set' => $p->adSet?->name,
             'ad' => $p->ad?->name,
             'effect' => self::effect($p),
+            'why' => ProposalWhy::for($p),
+            'outcome' => ProposalOutcomes::present($p),
         ];
     }
 

@@ -36,6 +36,7 @@ class Orchestrator
         'many_invalid' => 'عملاء غير صالحين كثيرون — راجِع الحملة',
         'spend_spike' => 'قفزة في الصرف',
         'over_ceiling' => 'ميزانية فوق السقف',
+        'budget_reached' => 'وصلت الحملة حد ميزانيتها',
         'fatigue' => 'إرهاق الإعلان',
         'weak_creative' => 'إعلان ضعيف',
         'winner_creative' => 'الإعلان الأفضل',
@@ -148,6 +149,7 @@ class Orchestrator
 
         $this->why($thread, 'budget_guard', 'analyst', 'أراقب الحملات اللي صرفها تجاوز حدها أو قفز فجأة، وأنبّه قبل ما يكبر.',
             ['findings' => count($findings), 'campaigns' => count(array_unique(array_map(fn (Finding $f) => (int) ($f->campaign->id ?? 0), $findings)))], count($findings), '/campaigns');
+        app(BudgetShift::class)->propose();
 
         if ($findings !== []) {
             $this->alert('analyst', 'حارس الميزانية', $this->describe($findings));

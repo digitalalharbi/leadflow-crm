@@ -10,7 +10,9 @@ use App\Models\RepositoryWebhookDelivery;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Where GitHub tells مهتم what happened.
@@ -41,10 +43,11 @@ class GitHubWebhookController extends Controller
         $delivery = (string) $request->header('X-GitHub-Delivery', '');
         $event = (string) $request->header('X-GitHub-Event', '');
 
-        // Unscoped: there is no tenant context yet, the key establishes it.
-        $mapping = $this->context->withoutScope(
+        // Unscoped: there is no tenant context yet, the key establishes it. The key column is a uuid: a value of any other
+        // shape cannot be a key, and must not reach the query (it would raise a database error and a different answer).
+        $mapping = Str::isUuid($key) ? $this->context->withoutScope(
             fn () => ProjectRepository::where('webhook_key', $key)->first()
-        );
+        ) : null;
 
         if (! $mapping || blank($delivery) || blank($event)) {
             // Deliberately the same answer as a bad signature: a probe must not
@@ -68,16 +71,21 @@ class GitHubWebhookController extends Controller
                  * and the health screen can only show the difference if the
                  * failures are counted.
                  */
-                RepositoryWebhookDelivery::updateOrCreate(
-                    ['delivery_id' => $delivery],
-                    [
-                        'project_repository_id' => $mapping->id,
-                        'event' => $event,
-                        'signature_valid' => false,
-                        'status' => RepositoryWebhookDelivery::REJECTED,
-                        'received_at' => now(),
-                    ],
-                );
+                // The counter above is exact; the rows are at most one a minute per repository, so somebody who knows
+                // the address cannot grow this table with invented delivery ids.
+                if (Cache::add('gh-refused:'.$mapping->id, 1, 60)) {
+                    RepositoryWebhookDelivery::updateOrCreate(
+                        ['delivery_id' => $delivery],
+                        [
+                            'project_repository_id' => $mapping->id,
+                            'event' => $event,
+                            'signature_valid' => false,
+                            'status' => RepositoryWebhookDelivery::REJECTED,
+                            'error' => 'invalid_signature',
+                            'received_at' => now(),
+                        ],
+                    );
+                }
             });
 
             Log::warning('github.webhook_signature_failed', [
@@ -89,6 +97,29 @@ class GitHubWebhookController extends Controller
         }
 
         $payload = $request->json()->all();
+
+        // Signed by GitHub but not a JSON object (a form-encoded hook, or a cut-off body): nothing to reduce, and saying
+        // "accepted" would leave the timeline empty with no reason. Recorded under its own name, and the sender is told.
+        if ($payload === []) {
+            $this->context->withTenant($mapping->tenant, function () use ($mapping, $delivery, $event) {
+                if (Cache::add('gh-malformed:'.$mapping->id, 1, 60)) {
+                    RepositoryWebhookDelivery::updateOrCreate(
+                        ['delivery_id' => $delivery],
+                        [
+                            'project_repository_id' => $mapping->id,
+                            'event' => $event,
+                            'signature_valid' => true,
+                            'status' => RepositoryWebhookDelivery::REJECTED,
+                            'error' => 'malformed_payload',
+                            'received_at' => now(),
+                        ],
+                    );
+                }
+            });
+
+            return ApiResponse::error('Unreadable delivery.', null, 422);
+        }
+
         $action = $payload['action'] ?? null;
 
         $stored = $this->context->withTenant($mapping->tenant, function () use ($mapping, $delivery, $event, $action) {

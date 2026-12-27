@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Tracking\AdMacros;
 use App\Domain\Tracking\CampaignLinkBoard;
 use App\Domain\Tracking\DestinationGuard;
 use App\Domain\Tracking\EntryLevels;
@@ -152,6 +153,21 @@ class TrackingLinkController extends Controller
             'Cache-Control' => 'private, max-age=300',
             'Content-Disposition' => $request->boolean('download') ? 'attachment; filename="'.$file.'"' : null,
         ]));
+    }
+
+    /**
+     * What to add to an ad's link on each platform so the ad's campaign, ad set and ad reach the customer: the link's address and the
+     * platform's own placeholders under our fixed keys. A placeholder the platform's documentation does not confirm is listed, not guessed.
+     */
+    public function macros(Request $request, string $uuid)
+    {
+        $link = TrackingLink::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $link);
+
+        return ApiResponse::success(['url' => $link->url(), 'platforms' => array_map(
+            fn (string $p) => AdMacros::template($p) + ['ad_url' => AdMacros::template($p)['params'] === null ? null : $link->url().'?'.AdMacros::template($p)['params']],
+            AdMacros::platforms(),
+        )]);
     }
 
     /** Everything this link did — the counts, the rates, the funnel, the trend — and whether it can be trusted. */

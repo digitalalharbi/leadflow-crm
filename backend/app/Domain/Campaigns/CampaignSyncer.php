@@ -199,13 +199,40 @@ class CampaignSyncer
                         'purchases' => $row['purchases'],
                         'revenue_minor' => $row['revenue_minor'],
                         'currency' => $row['currency'] ?? $account->currency,
-                    ],
+                    ] + $this->optional($row),
                 );
                 $snapshots++;
             }
         });
 
-        return ['campaigns' => count($campaigns), 'ads' => count($ads), 'snapshots' => $snapshots];
+        // Where and how delivery went. Optional and never allowed to fail the sync that already succeeded.
+        $breakdowns = 0;
+        try {
+            $breakdowns = app(AdBreakdownSyncer::class)->run($adapter, $connection, $account, $to->subDays(max(1, $days) - 1), $to)['rows'];
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return ['campaigns' => count($campaigns), 'ads' => count($ads), 'snapshots' => $snapshots, 'breakdowns' => $breakdowns];
+    }
+
+    /**
+     * Reach, frequency and video figures only when the platform sent them: a key that is absent stays NULL, never 0.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function optional(array $row): array
+    {
+        $out = [];
+
+        foreach (['reach', 'frequency', 'video_views', 'video_p25', 'video_p50', 'video_p75', 'video_p100', 'video_avg_watch_seconds'] as $key) {
+            if (array_key_exists($key, $row) && $row[$key] !== null) {
+                $out[$key] = $row[$key];
+            }
+        }
+
+        return $out;
     }
 
     private function failed(AdConnection $connection, array $result, Throwable $e): array

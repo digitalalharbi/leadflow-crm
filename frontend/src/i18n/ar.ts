@@ -65,6 +65,15 @@ export default {
     active: 'نشط',
     inactive: 'غير نشط',
   },
+  sourcePath: {
+    face: { steps: 'الخطوات', result: 'النتيجة' },
+    title: 'من العميل إلى البيع',
+    open: 'افتح القائمة',
+    lost: 'خسارة',
+    revenue: 'الإيراد',
+    unpriced: '{{count}} صفقات بلا قيمة',
+    step: { leads: 'عملاء', qualified: 'مؤهلون', interested: 'مهتمون', opportunity: 'فرص', visit: 'زيارات', reservation: 'حجوزات', won: 'مبيعات' },
+  },
   pwa: {
     offline: 'أنت غير متصل بالإنترنت. ما تراه قد لا يكون محدّثًا، ولن تُنفَّذ أي تغييرات حتى يعود الاتصال.',
     updateReady: 'يتوفر إصدار أحدث من «مهتم».', updateNow: 'حدّث الآن',
@@ -230,7 +239,7 @@ export default {
       'partner.created': 'شريك جديد', 'partner.updated': 'عُدّل شريك', 'partner.deleted': 'حُذف شريك', 'anomaly.dismissed': 'تم الاطلاع على شذوذ',
     },
   },
-  recommended: { why: { confidence: { high: 'ثقة عالية', medium: 'ثقة متوسطة', low: 'ثقة منخفضة' }, open: 'افتح القائمة' }, view: { label: 'النتيجة', all: 'الكل', taken: 'مقبولة', done: 'منفذة', better: 'تحسّنت', worse: 'ساءت', acceptance: 'نسبة القبول' }, scope: { label: 'نطاق القياس', all: 'الكل', source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, title: 'إجراءات مقترحة', hint: 'السبب، والإجراء، ومن ينفّذه، وأثره على المؤشر قبل التنفيذ وبعده. الإجراء الحساس ينتظر اعتماد مدير داخل مهتم.', status: { proposed: 'مقترح', approved: 'معتمد', executed: 'نُفّذ', dismissed: 'مرفوض' }, step: { approve: 'اعتمد', execute: 'نفّذت', measure: 'قِس الأثر', dismiss: 'ارفض' }, action: { retry_sync: 'أعد المزامنة', reconnect_channel: 'أعد ربط القناة', fix_channel: 'أصلح القناة', assign_leads: 'وزّع العملاء', follow_up: 'تابع العملاء', review_source: 'راجع المصدر', fix_tracking: 'أصلح التتبع', send_message: 'أرسل رسالة', pause_campaign: 'أوقف الحملة', change_access: 'غيّر الوصول', delete_data: 'احذف بيانات', shift_budget: 'انقل الميزانية' } },
+  recommended: { view: { label: 'النتيجة', acceptance: 'نسبة القبول', taken: 'اتخذت', done: 'نُفّذت', better: 'تحسّنت', worse: 'ساءت' }, why: { open: 'افتح القائمة', confidence: { low: 'ثقة منخفضة', medium: 'ثقة متوسطة', high: 'ثقة عالية' } }, scope: { label: 'نطاق القياس', all: 'الكل', source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, title: 'إجراءات مقترحة', hint: 'السبب، والإجراء، ومن ينفّذه، وأثره على المؤشر قبل التنفيذ وبعده. الإجراء الحساس ينتظر اعتماد مدير داخل مهتم.', status: { proposed: 'مقترح', approved: 'معتمد', executed: 'نُفّذ', dismissed: 'مرفوض' }, step: { approve: 'اعتمد', execute: 'نفّذت', measure: 'قِس الأثر', dismiss: 'ارفض' }, action: { retry_sync: 'أعد المزامنة', reconnect_channel: 'أعد ربط القناة', fix_channel: 'أصلح القناة', assign_leads: 'وزّع العملاء', follow_up: 'تابع العملاء', review_source: 'راجع المصدر', fix_tracking: 'أصلح التتبع', send_message: 'أرسل رسالة', pause_campaign: 'أوقف الحملة', change_access: 'غيّر الوصول', delete_data: 'احذف بيانات', shift_budget: 'انقل الميزانية' } },
   insights: {
     title: 'وش تنظر أولًا', dismiss: 'تم الاطلاع',
     cardTitle: { holds_expiring: 'حجوزات تنتهي', interested_waiting: 'مهتمون ينتظرون', visit_gap: 'فجوة الزيارات', no_shows: 'ما حضروا', funnel_leak: 'تسرّب في المسار', best_campaign: 'أفضل حملة', wasted_spend: 'صرف بلا نتيجة', top_partner: 'أفضل شريك' },
@@ -282,6 +291,7 @@ export default {
     whenDaily: 'كل يوم {{at}}', whenWeekly: 'كل {{day}} {{at}}', whenMonthly: 'يوم {{day}} من كل شهر {{at}}',
     to: 'إلى {{count}} مستلم', next: 'القادم {{when}}', stopped: 'توقف: التقرير مُغلق', on: 'يعمل', off: 'متوقف', add: 'أضف جدولة', created: 'أُضيفت الجدولة.', deleted: 'حُذفت الجدولة.',
     recipientsHint: 'عناوين مفصولة بفاصلة أو سطر (حتى ٢٠). بتوقيت المساحة.', attach: 'مرفق مع الرسالة', attachNone: 'الرابط فقط',
+    pending: 'خارج المساحة، ما يوصلهم شي قبل موافقتك ({{count}})', approve: 'وافق على الإرسال لهم', approved: 'تمت الموافقة.',
   },
   partners: {
     title: 'الشركاء', subtitle: 'وسطاء ومؤثرون ومسوّقون بالعمولة — كل شريك برابطه ورمزه ونتائجه',
@@ -306,7 +316,7 @@ export default {
   share: {
     waProposal: { title: 'واتساب: {{name}}', search: 'ابحث عن عميل', created: 'صار اقتراحًا بانتظار القرار', exists: 'الاقتراح موجود وينتظر القرار', hint: 'ما يُرسل شيء قبل الموافقة.', note: 'الموافقة من سجل الأتمتة، والرسالة اسم الشركة والرابط فقط.', state: { awaiting: 'بانتظار القرار', rejected: 'مرفوض', sent: 'أُرسل', failed: 'تعذّر' } },
     whatsapp: 'واتساب',
-    breakdownBy: 'التفصيل حسب', customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
+    dimension: 'التقسيم', customDates: 'تواريخ محددة', from: 'من', to: 'إلى', platforms: 'المنصات', platformsHint: 'بدون اختيار: كل المصادر. عند الاختيار تُخفى الأقسام التي لا يمكن تصفيتها.',
     projectCreated: 'أُنشئ التقرير',
     projectTitle: 'تقارير هذا المشروع', projectHint: 'تقرير حي برابط ثابت، أو نسخة مجمّدة لا تتغير. اختر نوعًا لإنشائه.',
     intro: 'تقارير حية تفتح برابط — دون تسجيل دخول. الأرقام دائمًا محدّثة.',
@@ -450,7 +460,6 @@ export default {
     },
   },
   simulation: {
-    list: { open: 'اعرض العملاء', close: 'أخفِ القائمة', capped: 'أول {{shown}} من {{total}}' },
     title: 'لو عملت هذه القاعدة خلال آخر {{days}} أيام',
     noExecution: 'بلا تنفيذ فعلي',
     period: 'الفترة',
@@ -467,6 +476,7 @@ export default {
     notifications: 'تنبيهات',
     held: { quiet_hours: 'ساعات الهدوء', duplicate_message: 'رسالة مكررة', brochure_repeat: 'بروشور مكرر', max_frequency: 'حد التكرار اليومي', cooldown: 'فترة تهدئة', human_takeover: 'العميل مع مندوب', project_paused: 'أتمتة المشروع موقوفة' },
     basis: 'محسوب على حالة كل عميل لحظة وقوع الحدث، وبقواعد الحماية في ذلك الوقت.',
+    list: { capped: 'المعروض {{shown}} من {{total}} عميل.' },
     capped: 'العينة أول 500 عميل.',
   },
   merge: {
@@ -483,6 +493,7 @@ export default {
     done: 'تم الدمج',
   },
   leadJourney: {
+    reason: 'السبب',
     filter: 'تصفية بنوع الحدث',
     empty: 'لا أحداث بعد.',
     kind: {
@@ -682,6 +693,10 @@ export default {
       send_brochure: 'أرسل البروشور',
       nurture: 'رعاية',
       close_lost: 'أغلقه كخسارة',
+      prepare_visit: 'جهّز الزيارة',
+      offer_reservation: 'اعرض الحجز',
+      confirm_reservation: 'أكّد الحجز',
+      close_sale: 'أنهِ البيع',
       schedule_follow_up: 'حدِّد متابعة',
       assign: 'أسنِد العميل',
       wait: 'انتظر',
@@ -1018,6 +1033,7 @@ export default {
       hint: 'كم تضيف كل إشارة، ومن أين تبدأ الأولوية والاهتمام المرتفع والمتوسط.',
       custom: 'مخصّص للمشروع',
       default: 'الافتراضي {{value}}',
+      partSignals: 'التفاعل', partActions: 'الإجراءات', partLines: 'الحدود',
       whatsapp_reply: 'ردّ واتساب',
       email_open: 'فتح البريد',
       email_click: 'ضغط رابط',
@@ -1557,6 +1573,13 @@ export default {
     oauthMissing: 'ربط Google غير مُفعَّل على المنصة بعد — هذا من جانبنا وليس من جانبك.',
     neverSynced: 'لم تجرِ مزامنة بعد',
     lastRun: 'آخر مزامنة {{when}} — أُضيف {{imported}}، مكرر {{duplicates}}، مرفوض {{failed}}',
+    runError: {
+      generic: 'توقفت المزامنة — جرّب مرة ثانية أو راجع الربط.',
+      no_headers: 'ما فيه صف عناوين في هذه الورقة.',
+      no_contact_column: 'ما لقينا عمود جوال أو بريد. سمّه جوال أو بريد، أو اختره من الربط.',
+      mapped_column_missing: 'عمود الجوال أو البريد المربوط ما عاد موجود في الشيت. رجّع اسمه أو غيّر الربط، وما راح يضيع شي.',
+      import_failed: 'تعذّر الاستيراد من جهتنا. المزامنة الجاية تكمل من نفس الصف.',
+    },
     rowRefused: 'الصف {{row}}: {{reason}}',
     spreadsheet: 'الملف',
     tab: 'الورقة',
@@ -1752,7 +1775,7 @@ export default {
     group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
   },
   home: {
-    analysis: { title: 'التحليل', funnel: 'المسار', sources: 'المصادر', flow: 'الحركة' },
+    analysis: { title: 'التحليل', funnel: 'المسار', sources: 'المصادر', flow: 'الحركة', rank: 'الترتيب', compare: 'المقارنة', team: 'الفريق' },
     marketing: {
       open: 'افتح عملاءها',
       owner: 'مدير التسويق',
@@ -2397,6 +2420,7 @@ export default {
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
   },
   studio: {
+    look: 'المظهر',
     readOnly: 'تقدر تقرأ وتعاين، والتعديل للمدير',
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
@@ -2805,6 +2829,7 @@ export default {
     action: {
       call_now: 'اتصل الآن', reply_now: 'رد الآن', follow_up: 'تابع', assign: 'أسند', book_meeting: 'احجز موعد',
       send_whatsapp: 'راسله واتساب', send_email: 'راسله بريد', send_brochure: 'أرسل البروشور', close_lost: 'أغلقه كخاسر',
+      prepare_visit: 'جهّز الزيارة', offer_reservation: 'اعرض الحجز', confirm_reservation: 'أكّد الحجز', close_sale: 'أنهِ البيع',
       nurture: 'رسالة رعاية', review_fit: 'راجع الملاءمة', wait: 'انتظر',
     },
   },
@@ -2820,6 +2845,7 @@ export default {
   },
   pipeline: {
     view: { board: 'التشغيل', analysis: 'التحليل' },
+    deck: { stages: 'المراحل', targets: 'الأهداف', decisions: 'القرارات' },
     noFollowUp: 'بدون متابعة',
     title: 'مسار البيع',
     subtitle: 'اسحب العميل لتغيير مرحلته',
@@ -3017,6 +3043,8 @@ export default {
       done: 'فُعّلت القواعد، وتغيّر تقييم {{changed}}.',
     },
   },
+  leadAssignment: { sentence: 'وصل {{name}} لأن: {{why}}' },
+  personReservations: { title: 'حجوزات العميل ({{count}})', status: { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', converted: 'تحوّل لبيع', cancelled: 'ملغي', expired: 'انتهى' }, sale: 'تم البيع' },
   personOpportunities: { title: 'فرص أخرى لنفس الشخص ({{count}})', noProject: 'بلا مشروع' },
   leadBrief: {
     title: 'ليش هذا العميل الحين',
@@ -3196,6 +3224,7 @@ export default {
       blackout_day: 'اليوم ضمن أيام التجميد',
       invalid_budget: 'ميزانية غير صالحة',
       over_ceiling: 'أعلى من سقف الميزانية ({{ceiling}})',
+      no_lifetime_cap: 'لا يرفع المساعد ميزانية حملة بلا حد إنفاق كلي',
       change_too_large: 'التغيير أكبر من {{max_change_pct}}% — المسموح بين {{min}} و{{max}}',
       must_start_paused: 'الحملة الجديدة تبدأ موقوفة',
       forbidden_words: 'يحتوي كلمات ممنوعة',
@@ -3273,6 +3302,7 @@ export default {
       quality_drop: 'تراجع الجودة',
       spend_spike: 'قفزة في الصرف',
       over_ceiling: 'فوق سقف الميزانية',
+      budget_reached: 'وصلت حد ميزانيتها',
       fatigue: 'إرهاق الإعلان',
       weak_creative: 'إعلان ضعيف',
       winner_creative: 'الإعلان الأفضل',
@@ -3391,6 +3421,7 @@ export default {
   },
 
   journeySummary: { title: 'وين وصل العميل', age: 'عمره بالأيام', sinceContact: 'من آخر تواصل', out: 'رسائلنا', in: 'ردوده', noOwner: 'ما له مندوب.', rulesOnly: 'أرقام من سجل العميل، بدون نموذج ذكاء اصطناعي.' },
+  anomalyWhy: { title: 'قورن بآخر {{days}} يوم من أرقامك، والحد المعتمد لمساحتك' },
   briefings: {
     conversion: 'وين نخسر العملاء', conversionClear: 'ما فيه عملاء بعد.', biggestLeak: 'أكبر تسرّب',
     step: { attempted: 'حاولنا التواصل', reached: 'وصلنا للعميل', cohort_qualified: 'مؤهل', cohort_visit: 'زيارة', cohort_won: 'تم البيع' },
@@ -3408,6 +3439,7 @@ export default {
     scopeAll: 'الكل', scopeKind: { source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, sourceName: { snapchat: 'سناب', meta: 'ميتا', tiktok: 'تيك توك', google: 'قوقل', linkedin: 'لينكدإن' },
   },
   agentChat: {
+    face: { chat: 'المحادثة', threads: 'سجل المحادثات', memory: 'يتذكّر' },
     memory: 'يتذكّر عنك', memoryHint: 'مثال: اختصر لي الأرقام',
     title: 'الوكلاء',
     aiOn: 'الذكاء الاصطناعي مفعّل',
@@ -3703,7 +3735,7 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
-  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
+  breakdown: { other: 'أخرى', previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', budget: 'الميزانية', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', purchase_timeline: 'موعد الشراء', bedrooms: 'عدد الغرف', attempt_result: 'نتيجة الاتصال', attempt_channel: 'طريقة التواصل' }, value: { attempt_result: { reached: 'رد', no_answer: 'ما رد', wrong_number: 'رقم خطأ', busy: 'مشغول', callback: 'يبي اتصال لاحقاً', declined: 'اعتذر', pending: 'ما تأكدت النتيجة' }, attempt_channel: { call: 'اتصال', whatsapp: 'واتساب', email: 'إيميل', other: 'أخرى' } }, view: 'العرض', viewOne: 'بُعد واحد', viewPanel: 'لوحة كاملة' },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
@@ -4152,7 +4184,7 @@ export default {
       live: 'الحي الآن', restore: 'استعادة كمسودة', confirm: 'تأكيد: تستبدل المسودة الحالية', restored: 'رجعت المسودة للإصدار {{n}}. انشرها ليعمل.', empty: 'ما نُشر إصدار بعد.', by: 'نشره {{name}}', leads: '{{n}} عميل', draftLost: 'تتبدل المسودة الحالية',
     },
     journey: {
-      period: 'الفترة', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
+      period: 'الفترة', faceFunnel: 'المسار', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
       by: { label: 'التقسيم', campaign: 'الحملة', source: 'المصدر', device: 'الجهاز', version: 'الإصدار', page: 'الصفحة', day: 'اليوم' },
       step: { eligible: 'شاهدوا الصفحة', started: 'بدؤوا', attempted: 'ضغطوا إرسال', accepted: 'قُبلوا' },
       rate: { start_rate: 'بدء', completion_rate: 'إكمال', conversion_rate: 'تحويل' },
@@ -4305,6 +4337,8 @@ export default {
     },
   },
   tracking: {
+    adUrl: { title: 'رابط الإعلان', copy: 'انسخ رابط الإعلان', none: 'ما فيه ماكرو موثّق', api: 'يُضبط من واجهة المنصة', unconfirmed: 'غير مؤكد' },
+    deck: { funnel: 'المسار', trends: 'الاتجاه', ranked: 'الترتيب' },
     title: 'التتبع', new: 'رابط جديد', edit: 'الرابط', copy: 'نسخ', script: 'نسخ السكربت', copied: 'تم النسخ.',
     live: 'يعمل', off: 'متوقف', status: 'الحالة', recent: 'آخر الأحداث', name: 'اسم الرابط', channel: 'القناة', project: 'المشروع', kind: 'النوع',
     destination: 'وجهة الرابط',
@@ -4409,6 +4443,7 @@ export default {
   },
 
   qualify: {
+    rulesRead: { minutes: 'دقيقة', enough: 'يكفي {{n}} من غير الإلزامي' },
     title: 'التأهيل',
     yes: 'مؤهل',
     no: 'غير مؤهل',
@@ -4670,7 +4705,7 @@ export default {
     status: { queued: 'بالانتظار', sending: 'يُرسل', sent: 'أُرسل', delivered: 'وصل', bounced: 'ارتدّ', failed: 'فشل', logged: 'سُجّل فقط' },
   },
   centre: {
-    title: 'التواصل', studioTitle: 'الرسائل', fine: 'تمام',
+    title: 'التواصل', studioTitle: 'الرسائل', fine: 'تمام', deck: { state: 'الحالة' },
     tab: { digests: 'الملخصات', conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', whatsapp: 'واتساب', delivery: 'التسليم', log: 'السجل' },
     studio: { kind: 'النوع', templates: 'قوالبي', library: 'مكتبة جاهزة', gallery: 'معرض' },
     card: {
@@ -4768,6 +4803,7 @@ export default {
     view: { sources: 'مصادر العملاء', ads: 'حسابات الإعلانات', sheets: 'جداول جوجل', channels: 'واتساب والبريد والاتصال', api: 'مفاتيح API و MCP', webhooks: 'الويب هوك والسجل' },
     hub: {
       nextSync: 'المزامنة الجاية',
+      nothingYet: 'لم يصل شيء',
       notScheduled: 'غير مجدولة',
       endpointCount: 'وصل {{n}} عميل عبر هذا الرابط',
       channelsAdminOnly: 'إعدادات القنوات للمدير فقط.',
@@ -4975,7 +5011,7 @@ export default {
         chart: {funnel:'قمع المبيعات',velocity:'سرعة الحركة',campaign_quality:'جودة الحملات',platforms:'المنصات',lead_quality:'جودة العملاء',response_time:'زمن الاستجابة',revenue_by_quality:'الإيراد حسب الجودة'}},
       creatives: {
         field: {
-          revenue: 'الإيراد والربح',
+          revenue: 'الإيراد',
         },
       },
       campaigns: {
@@ -5015,7 +5051,7 @@ export default {
       },
       report: {
         section: {
-          breakdown: 'التفصيل حسب القيمة',
+          breakdown: 'التفصيل',
           kpi_volume: 'أرقام الحجم',
           kpi_cost: 'أرقام التكلفة',
           kpi_revenue: 'أرقام الإيراد',
@@ -5152,6 +5188,15 @@ export default {
     sizes: { sticker: 'ملصق', flyer: 'نشرة', poster: 'لوحة' },
     sizeHint: { sticker: 'A6 · على باب أو طاولة', flyer: 'A5 · في الفعاليات', poster: 'A4 · على الجدار' },
   },
+  sourceLevel: {
+    title: 'المصادر',
+    open: 'افتح العملاء',
+    registrations: 'التسجيلات',
+    kind: { ad: 'إعلان', form: 'نموذج', sheet: 'شيت', webhook: 'ويب هوك', chat: 'محادثة', import: 'استيراد', manual: 'يدوي', other: 'أخرى', unknown: 'غير معروف' },
+    step: { campaign: 'حملة', ad_set: 'مجموعة', ad: 'إعلان', form: 'نموذج' },
+    avail: { yes: 'يوفّرها', partial: 'أحيانًا', no: 'لا يوفّرها', unknown: 'غير معروف' },
+  },
+
   campaignOps: {
     tab: 'التشغيل', all: 'الكل', none: 'لا حملات بهذه الشروط', anyStatus: 'كل الحالات', status: 'الحالة',
     statusName: { active: 'نشطة', paused: 'موقوفة', ended: 'منتهية' },
@@ -5304,6 +5349,14 @@ export default {
     generalHint: 'اللغة والعملة والمنطقة الزمنية وطريقة الإسناد',
     scoringHint: 'ما الذي يرفع اهتمام العميل، وكم ننتظر قبل اعتباره بلا متابعة',
     firstContactTarget: 'هدف أول تواصل (دقيقة)',
+    inboundSilence: {
+      title: 'صمت الواتساب والبريد',
+      whatsapp: 'واتساب',
+      email: 'البريد',
+      auto: 'تلقائي',
+      hours: '{{count}} ساعة',
+      days: '{{count}} يوم',
+    },
     firstContactHint: 'بعدها يظهر العميل في «ما تم التواصل»',
 
     title: 'الإعدادات',
@@ -5534,7 +5587,7 @@ export default {
     windowCount: '{{count}} خلال {{days}} أيام',
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
-  orgBoard: { details: 'التفاصيل',
+  orgBoard: { filter: 'تصفية', details: 'التفاصيل',
     priority: 'الأخطر الآن',
     reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',
@@ -5567,7 +5620,8 @@ export default {
   platformAdmin: {
     readOnly: 'قراءة فقط',
     activity: { label: 'النشاط', real_estate: 'عقار (وحدات وحجوزات)', general: 'نشاط عام' },
-    svc: { health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', tokenExpiry: 'انتهاء التوكن', rejected: 'توقيع مرفوض ٧ أيام', sending: 'إرسال المنصة', sendingState: { ok: 'سليم', degraded: 'متعثر', failing: 'الدخول للبريد فاشل' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
+    alertsFace: 'تنبيهات', 
+    svc: { faceServices: 'الخدمات', health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', tokenExpiry: 'انتهاء التوكن', rejected: 'توقيع مرفوض ٧ أيام', sending: 'إرسال المنصة', sendingState: { ok: 'سليم', degraded: 'متعثر', failing: 'الدخول للبريد فاشل' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
       noCheck: 'ما انفحص بعد',       ready: 'جاهزة', blocked: 'محجوبة', degraded: 'متعثرة', workspaces: 'مساحات مربوطة', lastFailure: 'آخر فشل', fix: 'افتح وأصلح',
       adsWhat: '{{connected}} مساحة مربوطة، {{trouble}} تحتاج انتباه', adsNeed: '{{missing}} تنتظر المفاتيح، {{review}} تنتظر موافقة المنصة', adsTrouble: '{{count}} مساحة تعيد الربط',
       aiWhat: '{{calls}} طلب هذا الشهر في {{workspaces}} مساحة', mailWhat: 'إشعارات النظام', missingKeys: 'ناقص {{count}} مفتاح',
@@ -5917,6 +5971,8 @@ export default {
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
   ifacts: {
+    silenceAuto: 'تلقائي', silenceAfter: 'يوقف بعد',
+    inbound: { refused: 'توقيع مرفوض', stale: 'توقيت قديم', malformed: 'ما انقرأ', failed: 'ما عالجناه', replay: 'أُعيد إرساله', duplicate: 'موجود عندنا' },
     received: 'وصل', duplicates: 'مكرر', rejected: 'مرفوض', failed: 'فاشل', dead: 'متوقف', lag: 'آخر وصول', lastOk: 'آخر نجاح',
     never: 'ما صار', lastError: 'آخر خطأ', ownerNeeds: 'يلزم من المالك', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
     minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',
@@ -6026,6 +6082,8 @@ export default {
     outcome: 'كيف كانت؟',
     sla: { ok: 'أول تواصل: باقي {{time}}', late: 'تأخر أول تواصل {{time}}', min: '{{n}} د', hour: '{{n}} س' },
     stage: { title: 'نقل المرحلة', lostReason: 'سبب الخسارة', apply: 'تأكيد', moved: 'تحرك للمرحلة', open: 'غيّر المرحلة' },
+    whyChips: { qualified_0: 'ميزانية مناسبة', qualified_1: 'مهتم بالمشروع', appointment_0: 'طلب زيارة', appointment_1: 'اتفقنا على موعد', negotiation_0: 'يفاوض على السعر', negotiation_1: 'يقارن بعروض', won_0: 'وقّع العقد', won_1: 'دفع العربون' },
+    why: 'السبب', whyHint: 'سبب قصير (اختياري)',
   },
 
   decision: {
@@ -6055,5 +6113,9 @@ export default {
   },
   proposalOutcome: {
     title: 'الأثر', before: 'قبل', after: 'بعد', leads: 'عميل', qualified: 'مؤهل', waiting: 'القراءة بعد {{count}} أيام', none: '—',
+  },
+  proposalWhy: {
+    reason: 'السبب', evidence: 'الدليل', confidence: 'الثقة', leads: '{{count}} عميل', qualified: '{{count}} مؤهل', days: 'آخر {{count}} يوم',
+    level: { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }, open: 'افتح القائمة',
   },
 }

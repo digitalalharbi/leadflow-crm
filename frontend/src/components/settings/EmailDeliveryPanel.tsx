@@ -19,6 +19,8 @@ const PILL: Record<DeliveryStatus, StatusKey> = { queued: 'pending', sending: 'p
  * said, and a way to try a failed one again. A message that was only written to the log says so; it
  * is never called sent.
  */
+const PHONE_DELIVERIES = 3
+
 export function EmailDeliveryPanel() {
   const { t, i18n } = useTranslation()
   const { data, isError, refetch } = useEmailDeliveries()
@@ -26,6 +28,7 @@ export function EmailDeliveryPanel() {
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
   const [open, setOpen] = useState<string | null>(null)
+  const [allShown, setAllShown] = useState(false)
 
   const retry = useMutation({
     mutationFn: retryDelivery,
@@ -54,7 +57,7 @@ export function EmailDeliveryPanel() {
           </ul>
         </div>
 
-        <BoardGrid as="ul" fill min="14rem" testId="mail-providers">
+        <BoardGrid as="ul" fill min="8rem" testId="mail-providers">
           {data.providers.map((p) => (
             <BoardCard
               key={p.key}
@@ -74,9 +77,10 @@ export function EmailDeliveryPanel() {
           <EmptyState icon={<FileText className="size-6" />} title={t('emailDelivery.emptyTitle')} body={t('emailDelivery.emptyBody')} />
         ) : (
           <BoardGrid as="ul" fill min="22rem" testId="deliveries">
-            {data.deliveries.map((d) => (
+            {data.deliveries.map((d, index) => (
               <BoardCard
                 key={d.id}
+                className={!allShown && index >= PHONE_DELIVERIES ? 'max-sm:!hidden' : undefined}
                 as="li"
                 testId={`delivery-${d.id}`}
                 attrs={{ 'data-status': d.status }}
@@ -111,6 +115,11 @@ export function EmailDeliveryPanel() {
               />
             ))}
           </BoardGrid>
+        )}
+        {!allShown && data.deliveries.length > PHONE_DELIVERIES && (
+          <button type="button" onClick={() => setAllShown(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="deliveries-more">
+            {t('boards.more', { count: data.deliveries.length - PHONE_DELIVERIES })}
+          </button>
         )}
       </CardBody>
     </Card>

@@ -13,6 +13,16 @@ export interface ProposalOutcomeData {
   links: { before_leads: string | null; before_qualified: string | null; after_leads: string | null; after_qualified: string | null }
 }
 
+export interface ProposalWhyData {
+  reason: string
+  evidence: { action: string; leads: number; qualified: number }
+  sample: number
+  confidence: 'high' | 'medium' | 'low'
+  window_days: number
+  link: string | null
+  uses_ai: boolean
+}
+
 export interface Proposal {
   id: string
   action: string
@@ -20,6 +30,7 @@ export interface Proposal {
   status: ProposalStatus
   payload: Record<string, unknown>
   reason: string
+  why?: ProposalWhyData
   outcome?: ProposalOutcomeData | null
   expected_impact: string | null
   proposed_by: 'agent' | 'user'

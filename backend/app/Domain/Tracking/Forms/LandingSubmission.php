@@ -303,6 +303,7 @@ class LandingSubmission
             'project_id' => $link->project_id ?? $version->form->project_id,
             'form_name' => $def['name'],
             'form_id' => $version->form->uuid,
+            'form_version_id' => $version->id,
             'provider_lead_id' => $in['submission_id'],
             'click_id' => ClickIds::primary($clickIds),
             'visitor_id' => $visitor,

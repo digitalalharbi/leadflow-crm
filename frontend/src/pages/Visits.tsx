@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { CompactList } from '@/components/ui/CompactRow'
-import { EmptyState, ErrorState, PageHeader, Pagination, Skeleton } from '@/components/ui'
+import { Button, EmptyState, ErrorState, PageHeader, Pagination, Skeleton } from '@/components/ui'
 import { VisitsNow } from '@/components/visits/VisitsNow'
 import { VisitsBoard, type VisitsArea } from '@/components/visits/VisitsBoard'
 import { VisitCard } from '@/components/visits/VisitCard'
@@ -19,6 +19,8 @@ import { fetchReservations, fetchVisits, fetchVisitsSummary, VISIT_BUCKETS, type
  * reservation holds a unit until it is confirmed, sold, cancelled or lapses. The lists are the
  * work: what is waiting for a time, what happened and nobody said how it went, who did not come.
  */
+const PHONE_ROWS = 2
+
 export function VisitsPage() {
   const { t } = useTranslation()
   const user = useAuth((s) => s.user)
@@ -30,6 +32,7 @@ export function VisitsPage() {
   const [params] = useSearchParams()
   const [bucket, setBucket] = useState<VisitBucket>(VISIT_BUCKETS.find((b) => b === params.get('bucket')) ?? 'requested')
   const [page, setPage] = useState(1)
+  const [allRows, setAllRows] = useState(false)
 
   const visits = useQuery({ queryKey: ['visits', bucket, page], queryFn: () => fetchVisits(bucket, page), enabled: canVisits && area === 'visits' })
   const reservations = useQuery({ queryKey: ['reservations', 'open', page], queryFn: () => fetchReservations('open', page), enabled: canHolds && area === 'reservations' })
@@ -69,9 +72,13 @@ export function VisitsPage() {
         ) : (
           <CompactList testId={area === 'visits' ? 'visit-list' : 'reservation-list'}>
             {area === 'visits'
-              ? visits.data?.data.map((visit) => <VisitCard key={visit.id} visit={visit} />)
-              : reservations.data?.data.map((reservation) => <ReservationCard key={reservation.id} reservation={reservation} />)}
+              ? visits.data?.data.map((visit, index) => <VisitCard key={visit.id} visit={visit} className={!allRows && index >= PHONE_ROWS ? 'max-sm:hidden' : undefined} />)
+              : reservations.data?.data.map((reservation, index) => <ReservationCard key={reservation.id} reservation={reservation} className={!allRows && index >= PHONE_ROWS ? 'max-sm:hidden' : undefined} />)}
           </CompactList>
+        )}
+
+        {area !== 'calendar' && !allRows && (active.data?.data.length ?? 0) > PHONE_ROWS && (
+          <Button variant="ghost" className="w-full sm:hidden" onClick={() => setAllRows(true)} data-testid="visits-rows-more">{t('boards.more', { count: (active.data?.data.length ?? 0) - PHONE_ROWS })}</Button>
         )}
 
         {area !== 'calendar' && active.data?.meta && <Pagination meta={active.data.meta} onPageChange={setPage} />}

@@ -8,6 +8,7 @@ use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Automation\AutomationCentre;
 use App\Domain\Campaigns\CampaignRevenue;
 use App\Domain\Insights\AnomalyDetector;
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Leads\InterestEngine;
 use App\Domain\Leads\InterestSla;
 use App\Domain\Leads\LeadCounters;
@@ -104,6 +105,15 @@ class DigestComposer
             $stats[] = $this->stat('فشل الأتمتة', $failed, null, $failed > 0 ? 'bad' : null, link: '/automation');
         }
 
+        // Sources that stopped sending or reading, by the sync-health board's own status, for whoever may open integrations.
+        $quiet = collect();
+
+        if (Permissions::has($user, 'integrations.view')) {
+            $quiet = collect(app(SyncHealthBoard::class)->build()['sources'])
+                ->filter(fn (array $source) => $source['active'] && in_array($source['delivery']['status'] ?? null, ['silent', 'late', 'failing'], true))->values();
+            $stats[] = $this->stat('مصادر لا تصل منها عملاء', $quiet->count(), null, $quiet->isNotEmpty() ? 'bad' : null, link: '/integrations');
+        }
+
         return [
             'kind' => 'daily_sales',
             'title' => 'ملخص المبيعات اليومي',
@@ -114,6 +124,11 @@ class DigestComposer
                     'title' => 'ابدأ بهؤلاء',
                     'items' => $late->take(5)->map(fn (Lead $l) => $l->full_name.' — '.$this->level($l->interest_level))->values()->all(),
                     'links' => $late->take(5)->map(fn (Lead $l) => '/leads/'.$l->uuid)->values()->all(),
+                ],
+                $quiet->isEmpty() ? null : [
+                    'title' => 'مصادر تحتاج انتباهًا',
+                    'items' => $quiet->take(5)->map(fn (array $source) => ($source['name'] ?: $source['provider']))->all(),
+                    'links' => $quiet->take(5)->map(fn () => '/integrations')->all(),
                 ],
             ])),
         ];
@@ -139,12 +154,12 @@ class DigestComposer
 
         array_push(
             $stats,
-            $this->stat('العملاء', $c['leads']['current'], $c['leads']['change'], link: '/leads'),
-            $this->stat('مؤهلون', $c['qualified']['current'], $c['qualified']['change'], link: '/leads?view=qualified'),
-            $this->stat('مهتمون', $c['interested']['current'], $c['interested']['change'], link: '/leads?view=interested'),
+            $this->stat('العملاء', $c['leads']['current'], $c['leads']['change'], link: $this->cohort(null, $to->subDays(6)->startOfDay(), $to)),
+            $this->stat('مؤهلون', $c['qualified']['current'], $c['qualified']['change'], link: $this->cohort('qualified', $to->subDays(6)->startOfDay(), $to)),
+            $this->stat('مهتمون', $c['interested']['current'], $c['interested']['change'], link: $this->cohort('interested', $to->subDays(6)->startOfDay(), $to)),
             $this->stat('زيارات', $c['visits']['current'], $c['visits']['change'], link: '/visits'),
             $this->stat('حجوزات', $c['reservations']['current'], $c['reservations']['change'], link: '/visits'),
-            $this->stat('صفقات', $c['won']['current'], $c['won']['change'], link: '/leads?status=won'),
+            $this->stat('صفقات', $c['won']['current'], $c['won']['change'], link: $this->cohort('won', $to->subDays(6)->startOfDay(), $to)),
         );
 
         if ($this->sees($user, 'revenue')) {
@@ -179,12 +194,12 @@ class DigestComposer
         $change = fn (string $k) => ($last['totals'][$k] ?? 0) > 0 ? round(($this_['totals'][$k] - $last['totals'][$k]) / $last['totals'][$k] * 100, 1) : null;
 
         $stats = [
-            $this->stat('العملاء', $this_['totals']['leads'], $change('leads'), link: '/leads'),
-            $this->stat('مؤهلون', $this_['totals']['qualified'], $change('qualified'), link: '/leads?view=qualified'),
-            $this->stat('مهتمون', $this_['totals']['interested'], $change('interested'), link: '/leads?view=interested'),
+            $this->stat('العملاء', $this_['totals']['leads'], $change('leads'), link: $this->cohort(null, $to->subDays(6)->startOfDay(), $to)),
+            $this->stat('مؤهلون', $this_['totals']['qualified'], $change('qualified'), link: $this->cohort('qualified', $to->subDays(6)->startOfDay(), $to)),
+            $this->stat('مهتمون', $this_['totals']['interested'], $change('interested'), link: $this->cohort('interested', $to->subDays(6)->startOfDay(), $to)),
             $this->stat('زيارات', $this_['totals']['visit'], $change('visit'), link: '/visits'),
             $this->stat('حجوزات', $this_['totals']['reservation'], $change('reservation'), link: '/visits'),
-            $this->stat('صفقات', $this_['totals']['won'], $change('won'), link: '/leads?status=won'),
+            $this->stat('صفقات', $this_['totals']['won'], $change('won'), link: $this->cohort('won', $to->subDays(6)->startOfDay(), $to)),
         ];
 
         if ($this->sees($user, 'revenue')) {
@@ -223,12 +238,12 @@ class DigestComposer
         $failed = Permissions::has($user, 'automation.view') ? (int) (app(AutomationCentre::class)->summary(7)['cards']['failed']['value'] ?? 0) : null;
 
         $stats = [
-            $this->stat('عملاء جدد', $this_['leads'], $change('leads'), link: '/leads'),
-            $this->stat('مؤهلون', $this_['qualified'], $change('qualified'), link: '/leads?view=qualified'),
-            $this->stat('مهتمون', $this_['interested'], $change('interested'), link: '/leads?view=interested'),
+            $this->stat('عملاء جدد', $this_['leads'], $change('leads'), link: $this->cohort(null, $now->subDays(6)->startOfDay(), $now)),
+            $this->stat('مؤهلون', $this_['qualified'], $change('qualified'), link: $this->cohort('qualified', $now->subDays(6)->startOfDay(), $now)),
+            $this->stat('مهتمون', $this_['interested'], $change('interested'), link: $this->cohort('interested', $now->subDays(6)->startOfDay(), $now)),
             $this->stat('زيارات', $this_['visit'], $change('visit'), link: '/visits'),
             $this->stat('حجوزات', $this_['reservation'], $change('reservation'), link: '/visits'),
-            $this->stat('مبيعات', $this_['won'], $change('won'), link: '/leads?status=won'),
+            $this->stat('مبيعات', $this_['won'], $change('won'), link: $this->cohort('won', $now->subDays(6)->startOfDay(), $now)),
         ];
 
         if ($this->sees($user, 'revenue')) {
@@ -293,12 +308,12 @@ class DigestComposer
         $risk = $this->platformsAtRisk();
 
         $stats = [
-            $this->stat('عملاء جدد', $now['leads'], $change('leads'), link: '/leads'),
-            $this->stat('مؤهلون', $now['qualified'], $change('qualified'), link: '/leads?view=qualified'),
-            $this->stat('مهتمون', $now['interested'], $change('interested'), link: '/leads?view=interested'),
+            $this->stat('عملاء جدد', $now['leads'], $change('leads'), link: $this->cohort(null, $from, $to)),
+            $this->stat('مؤهلون', $now['qualified'], $change('qualified'), link: $this->cohort('qualified', $from, $to)),
+            $this->stat('مهتمون', $now['interested'], $change('interested'), link: $this->cohort('interested', $from, $to)),
             $this->stat('زيارات', $now['visit'], $change('visit'), link: '/visits'),
             $this->stat('حجوزات', $now['reservation'], $change('reservation'), link: '/visits'),
-            $this->stat('مبيعات', $now['won'], $change('won'), link: '/leads?status=won'),
+            $this->stat('مبيعات', $now['won'], $change('won'), link: $this->cohort('won', $from, $to)),
             $rateStat('نسبة التأهيل', 'qualified', '/reports'),
             $rateStat('نسبة الاهتمام', 'interested', '/reports'),
             $rateStat('نسبة الإغلاق', 'won', '/reports'),
@@ -353,7 +368,7 @@ class DigestComposer
                 $this->trackingIssues(),
                 $notes->isEmpty() ? null : [
                     'title' => 'ملاحظات الشهر',
-                    'items' => $notes->map(fn (Anomaly $a) => implode(' — ', array_filter([app(AnomalyDetector::class)->describe($a)['title'], app(AnomalyDetector::class)->describe($a)['body']])))->all(),
+                    'items' => $notes->map(fn (Anomaly $a) => implode(' — ', array_filter([app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['title'], app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['body']])))->all(),
                     'links' => $notes->map(fn (Anomaly $a) => app(AnomalyDetector::class)->describe($a)['link'])->all(),
                 ],
             ])),
@@ -491,6 +506,15 @@ class DigestComposer
     }
 
     /** @return array{label:string,value:string|int|float|null,change:?float,tone:?string,cost:bool,link:?string} */
+    /**
+     * The list behind a period figure: the leads that arrived in the window (the funnel's own cohort), narrowed to
+     * the funnel step when there is one. The step's SQL is LeadFunnel's, so the number and the list cannot differ.
+     */
+    private function cohort(?string $step, CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        return '/leads?'.http_build_query(array_filter(['funnel' => $step, 'date_from' => $from->toDateString(), 'date_to' => $to->toDateString()]));
+    }
+
     private function stat(string $label, string|int|float|null $value, ?float $change = null, ?string $tone = null, bool $cost = false, ?string $link = null): array
     {
         return ['label' => $label, 'value' => $value, 'change' => $change, 'tone' => $tone, 'cost' => $cost, 'link' => $link];

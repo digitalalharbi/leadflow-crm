@@ -45,4 +45,14 @@ describe('BoardCard', () => {
     screen.getByRole('button', { name: 'Open me' }).click()
     expect(opened).toBe(1)
   })
+  it('a long what text with a figure wraps the figure, never squeezes the text to a sliver', () => {
+    const long = 'نص طويل جدًا يصف ما حدث في هذه البطاقة ويحتاج أن يلتف على عدة أسطر دون أن ينضغط'
+    render(<BoardCard title="t" what={long} whatValue="1,100 / 1,000" decision="b" whatTestId="w" />)
+    const box = screen.getByTestId('w')
+    expect(box.className).toContain('flex-wrap')
+    const text = Array.from(box.querySelectorAll('span')).find((el) => el.textContent === long) as HTMLElement
+    expect(text.className).toContain('min-w-[4.5rem]')
+    expect(text.className).toContain('basis-0')
+    expect(box.textContent).toContain('1,100 / 1,000')
+  })
 })

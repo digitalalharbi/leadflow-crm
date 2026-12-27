@@ -45,7 +45,7 @@ class TenantSetting extends Model
         'sla_hot_minutes', 'sla_interested_minutes', 'sla_visit_minutes', 'sla_reservation_minutes',
         'quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end', 'max_contacts_per_day', 'contact_cooldown_minutes',
         'ai_api_key', 'ai_verified_at', 'ai_last_error',
-        'digest_centre',
+        'digest_centre', 'whatsapp_silent_after_hours', 'email_silent_after_hours',
         'presence_idle_minutes', 'sla_reassign_max', 'urgent_load_weight', 'team_capacity',
     ];
 

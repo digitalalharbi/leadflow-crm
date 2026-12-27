@@ -37,6 +37,7 @@ final class KpiRegistry
         'wrong_fit' => ['غير مناسب', 'مفتوح ومعلَّم غير مناسب'],
         'attention' => ['يحتاج انتباهًا', 'عملاء صفوف مركز القيادة، كل عميل مرة واحدة'],
         'attention_all' => ['يحتاج انتباهًا (الكل)', 'كما سبق مع عملاء بلا مسؤول لمن يرى الجميع'],
+        'team_waiting' => ['ينتظر الفريق', 'غير مغلق وتصنيفه أولوية أو حار أو مؤهل'],
         'reply_waiting' => ['ردّ ينتظرنا', 'العميل كتب أخيرًا ولم يُجَب'],
         'due_later_today' => ['متابعة لاحقًا اليوم', 'موعد متابعته بين الآن ونهاية اليوم'],
         'hot_unassigned' => ['ساخن بلا مسؤول', 'ساخن ولا مالك له'],
@@ -96,7 +97,28 @@ final class KpiRegistry
         'frequency' => ['التكرار', 'غير متاح من المنصة؛ لا يُحسب بمتوسط عبر المنصات'],
     ];
 
-    /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string}> */
+    /**
+     * Whether a figure may be offered on a link a client opens: a plain count of leads by what became of them, with no person, no
+     * money and no detail of how the team works. Every figure is listed here on purpose, true or false; `KpiRegistryTest` fails for one
+     * that is not, so a new figure is decided before it can reach a shared report. The link builder reads this from the server.
+     *
+     * @var array<string,bool>
+     */
+    public const EXTERNAL_SAFE = [
+        'new_today' => true, 'qualified' => true, 'interested' => true, 'hot' => true, 'replied' => true, 'ready' => true, 'not_qualified' => true,
+        'attempted' => true, 'reached' => true,
+        'contacted' => true, 'visit' => true, 'reservation' => true, 'won' => true,
+        'needs_human' => false, 'no_reply' => false, 'high_value' => false, 'stalled' => false, 'awaiting_contact' => false, 'uncontacted' => false,
+        'overdue' => false, 'needs_follow_up' => false, 'priority' => false, 'unassigned' => false, 'wrong_fit' => false, 'attention' => false,
+        'attention_all' => false, 'reply_waiting' => false, 'due_later_today' => false, 'hot_unassigned' => false, 'no_reply_48h' => false,
+        'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false,
+        'unattempted' => false, 'attempted_in_target' => false, 'won_revenue' => false,
+        // Ad figures: what was shown and what it brought are plain counts; anything that is a price or a spend is money.
+        'ad_impressions' => true, 'ad_clicks' => true, 'ad_ctr' => true, 'ad_reach' => true, 'ad_frequency' => true, 'ad_platform_leads' => true, 'ad_leads' => true, 'ad_qualified' => true,
+        'ad_spend' => false, 'ad_cpc' => false, 'ad_cpm' => false, 'ad_cpl' => false, 'ad_cost_per_qualified' => false,
+    ];
+
+    /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string,external_safe:?bool}> */
     public static function all(): array
     {
         $out = [];
@@ -122,14 +144,18 @@ final class KpiRegistry
             $out[] = ['key' => 'ad_'.$key, 'kind' => 'ad', 'label' => $label, 'formula' => $formula, 'source' => "AdKpis::{$key}", 'href' => '/campaigns'];
         }
 
-        return $out;
+        return array_map(fn (array $k) => $k + ['external_safe' => self::EXTERNAL_SAFE[$k['key']] ?? null], $out);
     }
 
-    /** One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report). */
-    public static function find(string $key): ?array
+    /**
+     * One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report).
+     * `$kind` says which figure is meant when two share a key: «qualified» is both a list of people qualified now (`lead`)
+     * and a funnel step that counts everyone who reached it (`step`); a funnel step must never borrow the list of the other.
+     */
+    public static function find(string $key, ?string $kind = null): ?array
     {
         foreach (self::all() as $k) {
-            if ($k['key'] === $key) {
+            if ($k['key'] === $key && ($kind === null || $k['kind'] === $kind)) {
                 return $k;
             }
         }

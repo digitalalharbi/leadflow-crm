@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Leads\LeadIngestionService;
 use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -132,9 +133,21 @@ class ProcessLeadImport implements ShouldQueue
             }
 
             try {
+                // A history import files each enquiry quietly under the date it was really made; a row without one is refused, never dated today.
+                $historicalAt = null;
+
+                if ($import->kind === Import::HISTORY) {
+                    $historicalAt = $this->historicalDate($mapped['received_at'] ?? null);
+
+                    if ($historicalAt === null) {
+                        throw new \RuntimeException('no_date');
+                    }
+                }
+
                 $result = $ingestion->ingest(
                     $tenant,
                     IncomingLead::fromArray(IntegrationProvider::CsvImport, $mapped, $raw),
+                    $historicalAt,
                 );
 
                 $status = match ($result->outcome) {
@@ -185,5 +198,16 @@ class ProcessLeadImport implements ShouldQueue
 
         // The uploaded file has served its purpose; do not keep customer PII around.
         Storage::delete($path);
+    }
+
+    private function historicalDate(?string $value): ?CarbonImmutable
+    {
+        try {
+            $date = $value === null || $value === '' ? null : CarbonImmutable::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $date === null || $date->isFuture() ? null : $date;
     }
 }

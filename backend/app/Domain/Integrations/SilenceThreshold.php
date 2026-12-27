@@ -28,6 +28,14 @@ final class SilenceThreshold
 
     public const OWNER_MIN_HOURS = 1;
 
+    /** The owner's own number for this source, clamped, or null when none is set (the measured rate or the type's default decides). */
+    public static function ownerHours(array $config): ?int
+    {
+        $owner = $config['silent_after_hours'] ?? null;
+
+        return is_numeric($owner) && (int) $owner >= self::OWNER_MIN_HOURS ? min((int) $owner, self::CAP_HOURS) : null;
+    }
+
     /** @return int hours of quiet after which the source is silent */
     public static function hours(IntegrationProvider $provider, array $config, int $arrivalsInWindow): int
     {

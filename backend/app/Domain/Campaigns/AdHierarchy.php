@@ -9,6 +9,7 @@ use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\Creative;
 use App\Models\Lead;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -95,8 +96,8 @@ final class AdHierarchy
         $expr = self::expr($level);
         $name = self::NAME[$level] ?? 'null';
         $query = self::apply($scoped(), $hier)->reorder()
-            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
-            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->when($dateFrom, fn ($q, $d) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $d)))
+            ->when($dateTo, fn ($q, $d) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $d)))
             ->leftJoin('lead_source_events as e', fn ($j) => $j->on('e.lead_id', '=', 'leads.id')->on('e.tenant_id', '=', 'leads.tenant_id'))
             ->selectRaw("{$expr} as ref, max(nullif({$name}, '')) as name, count(distinct leads.id) as leads, count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates")
             ->groupByRaw($expr)->toBase()->get();

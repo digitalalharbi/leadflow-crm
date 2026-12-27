@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Ingestion\IngestionInsights;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\IntegrationHealthReport;
+use App\Domain\Integrations\SilenceThreshold;
 use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Mail\AccountEmail;
 use App\Domain\Platform\PlatformAppCatalog;
@@ -290,6 +291,36 @@ class IntegrationController extends Controller
         ]);
 
         return ApiResponse::success(['integration' => new IntegrationResource($integration->fresh('webhookEndpoints'))]);
+    }
+
+    /**
+     * The owner's own number of quiet hours after which this pushed source counts as silent, or null to go back to the
+     * measured rate. Touches that one key and nothing else in the source's config (a whole-config save would wipe the
+     * tally of refused deliveries kept beside it). A source we pull has no silence: it is late by its schedule instead.
+     */
+    public function silence(Request $request, string $uuid)
+    {
+        $integration = Integration::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $integration);
+
+        $data = $request->validate(['hours' => ['present', 'nullable', 'integer', 'min:'.SilenceThreshold::OWNER_MIN_HOURS, 'max:'.SilenceThreshold::CAP_HOURS]]);
+
+        if ($this->registry->get($integration->provider)->pullsLeads()) {
+            return ApiResponse::error('A pulled source has no silence setting.', null, 422);
+        }
+
+        $config = (array) $integration->config;
+
+        if ($data['hours'] === null) {
+            unset($config['silent_after_hours']);
+        } else {
+            $config['silent_after_hours'] = (int) $data['hours'];
+        }
+
+        $integration->forceFill(['config' => $config])->save();
+        $this->audit->log('integration.silence_set', $request->user(), $integration, ['hours' => $data['hours']]);
+
+        return ApiResponse::success(['silence' => ['hours' => SilenceThreshold::hours($integration->provider, $config, 0), 'owner' => SilenceThreshold::ownerHours($config)]]);
     }
 
     /**

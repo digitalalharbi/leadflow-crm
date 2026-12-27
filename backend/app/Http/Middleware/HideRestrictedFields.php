@@ -49,6 +49,12 @@ class HideRestrictedFields
 
     private const PHONE = '/(?<![A-Za-z0-9\-])(?:(?:\+|00)?966[\s\-]?|0|٠)?[5٥](?:[\s\-]?[0-9٠-٩]){8}(?![A-Za-z0-9\-])/u';
 
+    /** The keys that carry a way to reach a person, for the places that build an answer without passing this middleware. @return list<string> */
+    public static function contactKeys(): array
+    {
+        return self::KEYS['contacts'];
+    }
+
     /** The text with any phone number or email address in it blanked. */
     public static function redact(?string $text): ?string
     {

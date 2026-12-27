@@ -1018,6 +1018,7 @@ export default {
       hint: 'كم تضيف كل إشارة، ومن أين تبدأ الأولوية والاهتمام المرتفع والمتوسط.',
       custom: 'مخصّص للمشروع',
       default: 'الافتراضي {{value}}',
+      partSignals: 'التفاعل', partActions: 'الإجراءات', partLines: 'الحدود',
       whatsapp_reply: 'ردّ واتساب',
       email_open: 'فتح البريد',
       email_click: 'ضغط رابط',
@@ -2397,6 +2398,7 @@ export default {
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
   },
   studio: {
+    look: 'المظهر',
     readOnly: 'تقدر تقرأ وتعاين، والتعديل للمدير',
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
@@ -3408,6 +3410,7 @@ export default {
     scopeAll: 'الكل', scopeKind: { source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, sourceName: { snapchat: 'سناب', meta: 'ميتا', tiktok: 'تيك توك', google: 'قوقل', linkedin: 'لينكدإن' },
   },
   agentChat: {
+    face: { chat: 'المحادثة', threads: 'سجل المحادثات', memory: 'يتذكّر' },
     memory: 'يتذكّر عنك', memoryHint: 'مثال: اختصر لي الأرقام',
     title: 'الوكلاء',
     aiOn: 'الذكاء الاصطناعي مفعّل',
@@ -3703,7 +3706,8 @@ export default {
     emptyTitle: 'ما فيه مشاريع',
     emptyBody: 'أضف مشروعك الأول لتتمكن من ربط العملاء به.',
   },
-  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة' } },
+  breakdown: { previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', attempt_result: 'نتيجة الاتصال', attempt_channel: 'طريقة التواصل' },
+    value: { attempt_result: { reached: 'رد', no_answer: 'ما رد', wrong_number: 'رقم خطأ', busy: 'مشغول', callback: 'يبي اتصال لاحقاً', declined: 'اعتذر', pending: 'ما تأكدت النتيجة' }, attempt_channel: { call: 'اتصال', whatsapp: 'واتساب', email: 'إيميل', other: 'أخرى' } } },
   reports: {
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
@@ -4152,7 +4156,7 @@ export default {
       live: 'الحي الآن', restore: 'استعادة كمسودة', confirm: 'تأكيد: تستبدل المسودة الحالية', restored: 'رجعت المسودة للإصدار {{n}}. انشرها ليعمل.', empty: 'ما نُشر إصدار بعد.', by: 'نشره {{name}}', leads: '{{n}} عميل', draftLost: 'تتبدل المسودة الحالية',
     },
     journey: {
-      period: 'الفترة', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
+      period: 'الفترة', faceFunnel: 'المسار', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
       by: { label: 'التقسيم', campaign: 'الحملة', source: 'المصدر', device: 'الجهاز', version: 'الإصدار', page: 'الصفحة', day: 'اليوم' },
       step: { eligible: 'شاهدوا الصفحة', started: 'بدؤوا', attempted: 'ضغطوا إرسال', accepted: 'قُبلوا' },
       rate: { start_rate: 'بدء', completion_rate: 'إكمال', conversion_rate: 'تحويل' },
@@ -4305,6 +4309,7 @@ export default {
     },
   },
   tracking: {
+    deck: { funnel: 'المسار', trends: 'الاتجاه', ranked: 'الترتيب' },
     title: 'التتبع', new: 'رابط جديد', edit: 'الرابط', copy: 'نسخ', script: 'نسخ السكربت', copied: 'تم النسخ.',
     live: 'يعمل', off: 'متوقف', status: 'الحالة', recent: 'آخر الأحداث', name: 'اسم الرابط', channel: 'القناة', project: 'المشروع', kind: 'النوع',
     destination: 'وجهة الرابط',
@@ -5534,7 +5539,7 @@ export default {
     windowCount: '{{count}} خلال {{days}} أيام',
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
-  orgBoard: { details: 'التفاصيل',
+  orgBoard: { filter: 'تصفية', details: 'التفاصيل',
     priority: 'الأخطر الآن',
     reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',
@@ -5567,7 +5572,8 @@ export default {
   platformAdmin: {
     readOnly: 'قراءة فقط',
     activity: { label: 'النشاط', real_estate: 'عقار (وحدات وحجوزات)', general: 'نشاط عام' },
-    svc: { health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', tokenExpiry: 'انتهاء التوكن', rejected: 'توقيع مرفوض ٧ أيام', sending: 'إرسال المنصة', sendingState: { ok: 'سليم', degraded: 'متعثر', failing: 'الدخول للبريد فاشل' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
+    alertsFace: 'تنبيهات', 
+    svc: { faceServices: 'الخدمات', health: { title: 'صحة المنصات', live: 'حي', sandbox: 'تجريبي', lastSync: 'آخر مزامنة', tokenExpiry: 'انتهاء التوكن', rejected: 'توقيع مرفوض ٧ أيام', sending: 'إرسال المنصة', sendingState: { ok: 'سليم', degraded: 'متعثر', failing: 'الدخول للبريد فاشل' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'تسجيل الدخول منتهي في {{count}} ربط', rate: 'حد الطلبات في {{count}} ربط', network: 'انقطاع اتصال في {{count}} ربط', other: 'خطأ غير مصنف في {{count}} ربط' }, platform: { meta: 'ميتا', tiktok: 'تيك توك', snapchat: 'سناب شات', google_ads: 'قوقل', linkedin: 'لينكدإن', x: 'إكس' } }, 
       noCheck: 'ما انفحص بعد',       ready: 'جاهزة', blocked: 'محجوبة', degraded: 'متعثرة', workspaces: 'مساحات مربوطة', lastFailure: 'آخر فشل', fix: 'افتح وأصلح',
       adsWhat: '{{connected}} مساحة مربوطة، {{trouble}} تحتاج انتباه', adsNeed: '{{missing}} تنتظر المفاتيح، {{review}} تنتظر موافقة المنصة', adsTrouble: '{{count}} مساحة تعيد الربط',
       aiWhat: '{{calls}} طلب هذا الشهر في {{workspaces}} مساحة', mailWhat: 'إشعارات النظام', missingKeys: 'ناقص {{count}} مفتاح',
@@ -5917,6 +5923,8 @@ export default {
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
   ifacts: {
+    silenceAuto: 'تلقائي', silenceAfter: 'يوقف بعد',
+    inbound: { refused: 'توقيع مرفوض', stale: 'توقيت قديم', malformed: 'ما انقرأ', failed: 'ما عالجناه', replay: 'أُعيد إرساله', duplicate: 'موجود عندنا' },
     received: 'وصل', duplicates: 'مكرر', rejected: 'مرفوض', failed: 'فاشل', dead: 'متوقف', lag: 'آخر وصول', lastOk: 'آخر نجاح',
     never: 'ما صار', lastError: 'آخر خطأ', ownerNeeds: 'يلزم من المالك', fields: 'الحقول', expires: 'ينتهي الربط', backoff: 'مهلة حتى', platformCount: 'عدد المنصة', awaiting: 'يحتاج مفاتيح المنصة',
     minutes: '{{n}} د', hours: '{{n}} س', days: '{{n}} يوم', coverageOf: 'آخر {{n}} يوم',

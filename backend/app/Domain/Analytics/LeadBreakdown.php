@@ -43,6 +43,22 @@ final class LeadBreakdown
         return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
     }
 
+    /**
+     * What the person who worked the lead last came to, and by which channel: the newest attempt (a person's call, WhatsApp or
+     * email, never an automatic message) of the lead. One expression for the breakdown and for the list filter it opens, so a
+     * row's count is the length of its list. Leads nobody has tried have no value.
+     */
+    public const ATTEMPT_KEYS = ['attempt_result' => 'attempt_result[]', 'attempt_channel' => 'attempt_channel[]'];
+
+    public static function attemptSql(string $dimension): string
+    {
+        $pick = $dimension === 'attempt_channel'
+            ? "case la.type when 'called' then 'call' when 'no_answer' then 'call' when 'whatsapp_clicked' then 'whatsapp' when 'whatsapp_sent' then 'whatsapp' when 'email_sent' then 'email' else 'other' end"
+            : 'la.attempt_outcome';
+
+        return "(select {$pick} from lead_activities la where la.lead_id = leads.id and la.tenant_id = leads.tenant_id and la.attempt_outcome is not null order by la.created_at desc, la.id desc limit 1)";
+    }
+
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
@@ -63,7 +79,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', ...array_keys(self::ATTEMPT_KEYS)]),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -90,6 +106,10 @@ final class LeadBreakdown
             $band = self::budgetBandSql();
             $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = 'budget_band[]';
+        } elseif (isset(self::ATTEMPT_KEYS[$dimension])) {
+            $expr = self::attemptSql($dimension);
+            $rows = (clone $query)->toBase()->selectRaw("{$expr} as value, count(*) as n")->groupBy(DB::raw($expr))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = self::ATTEMPT_KEYS[$dimension];
         } elseif (isset(self::COLUMNS[$dimension])) {
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();

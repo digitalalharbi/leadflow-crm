@@ -294,6 +294,9 @@ class LeadQueryBuilder
             ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))
             ->when($request->filled('purchase_timeline'), fn ($q) => $q->whereIn('leads.purchase_timeline', array_map('strval', (array) $request->input('purchase_timeline'))))
             ->when($request->filled('bedrooms'), fn ($q) => $q->whereIn('leads.bedrooms', array_map('strval', (array) $request->input('bedrooms'))))
+            // The newest attempt's result and channel, as the breakdown counts them.
+            ->when($request->filled('attempt_result'), fn ($q) => $q->whereRaw(LeadBreakdown::attemptSql('attempt_result').' in ('.implode(',', array_fill(0, count((array) $request->input('attempt_result')), '?')).')', array_map('strval', array_values((array) $request->input('attempt_result')))))
+            ->when($request->filled('attempt_channel'), fn ($q) => $q->whereRaw(LeadBreakdown::attemptSql('attempt_channel').' in ('.implode(',', array_fill(0, count((array) $request->input('attempt_channel')), '?')).')', array_map('strval', array_values((array) $request->input('attempt_channel')))))
             // The budget band the breakdown counts: the same expression, so a band's count is the length of its list.
             ->when($request->filled('budget_band'), function ($q) use ($request) {
                 $bands = array_values(array_intersect(array_map('strval', (array) $request->input('budget_band')), array_keys(LeadBreakdown::BUDGET_BANDS)));

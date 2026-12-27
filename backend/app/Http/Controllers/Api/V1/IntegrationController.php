@@ -243,6 +243,7 @@ class IntegrationController extends Controller
             ],
         );
 
+        $this->forgetRefusal($integration, $data['credentials'] ?? null);
         $driver = $this->registry->get($integration->provider);
         $integration->update(['status' => $this->resolveStatus($integration, $driver)]);
 
@@ -251,6 +252,18 @@ class IntegrationController extends Controller
         ]);
 
         return ApiResponse::created(['integration' => new IntegrationResource($integration->load('webhookEndpoints'))]);
+    }
+
+    /**
+     * New credentials end the wait a refused token earned: the next poll uses them, not a day from now.
+     *
+     * @param  array<string,mixed>|null  $credentials
+     */
+    private function forgetRefusal(Integration $integration, ?array $credentials): void
+    {
+        if ($credentials !== null && $credentials !== [] && ($integration->consecutive_failures > 0 || $integration->next_attempt_at !== null)) {
+            $integration->forceFill(['consecutive_failures' => 0, 'next_attempt_at' => null, 'last_error' => null])->save();
+        }
     }
 
     public function update(Request $request, string $uuid)
@@ -282,6 +295,7 @@ class IntegrationController extends Controller
 
         $integration->update($data);
 
+        $this->forgetRefusal($integration, $data['credentials'] ?? null);
         $driver = $this->registry->get($integration->provider);
         $integration->update(['status' => $this->resolveStatus($integration, $driver)]);
 

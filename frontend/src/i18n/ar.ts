@@ -3425,6 +3425,7 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   adAnalysis: {
+    quality: { title: 'جودة العملاء في كل مستوى', contacted: 'تواصلنا', qualified: 'مؤهل', opportunities: 'فرص', visits: 'زيارات', reservations: 'حجوزات', won: 'مبيعات', lost: 'خاسر' },
     assetClaims: 'ادعاء كل أصل',
     attribution: { title: 'مدى ثقتنا بالإسناد', arrived: 'وصل', unique: 'فريد', duplicates: 'منها {{count}} مكرر', uniqueTitle: 'أشخاص فريدون', verified: 'مؤكد', verifiedWhy: 'بمعرّفات المنصة نفسها', inferred: 'مستنتج', inferredWhy: 'من رابط أو نقرة', unattributed: 'مجهول', unattributedWhy: 'ما وصلنا دليل', none: 'ما انحسب', noneWhy: 'لم يُحسب إسناده بعد' },
     breakdownTitle: 'ليش خسرنا وآخر اتصال',

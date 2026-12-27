@@ -171,7 +171,7 @@ export default {
       'partner.created': 'New partner', 'partner.updated': 'Partner edited', 'partner.deleted': 'Partner deleted', 'anomaly.dismissed': 'Anomaly seen',
     },
   },
-  recommended: { why: { confidence: { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }, open: 'Open the list' }, view: { label: 'Outcome', all: 'All', taken: 'Taken', done: 'Done', better: 'Better', worse: 'Worse', acceptance: 'Acceptance rate' }, scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
+  recommended: { view: { label: 'Result', acceptance: 'Acceptance rate', taken: 'Taken', done: 'Done', better: 'Improved', worse: 'Worse' }, why: { open: 'Open the list', confidence: { low: 'Low confidence', medium: 'Medium confidence', high: 'High confidence' } }, scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
@@ -248,7 +248,7 @@ export default {
   share: {
     waProposal: { title: 'WhatsApp: {{name}}', search: 'Find a customer', created: 'Proposal is waiting for a decision', exists: 'The proposal already waits for a decision', hint: 'Nothing is sent before approval.', note: 'Approve it in the automation history; the message is the company name and the link only.', state: { awaiting: 'Awaiting decision', rejected: 'Rejected', sent: 'Sent', failed: 'Failed' } },
     whatsapp: 'WhatsApp',
-    breakdownBy: 'Break down by', customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
+    dimension: 'Split by', customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
     projectCreated: 'Report created',
     projectTitle: 'This project’s reports', projectHint: 'A live report on one link, or a frozen copy that does not change. Choose a type to make one.',
     intro: 'Live reports that open with a link — no sign-in. The numbers are always current.',
@@ -392,7 +392,6 @@ export default {
     },
   },
   simulation: {
-    list: { open: 'Show the leads', close: 'Hide the list', capped: 'First {{shown}} of {{total}}' },
     title: 'If this rule had run in the last {{days}} days',
     noExecution: 'Nothing is executed',
     period: 'Period',
@@ -409,6 +408,7 @@ export default {
     notifications: 'Notifications',
     held: { quiet_hours: 'Quiet hours', duplicate_message: 'Repeat message', brochure_repeat: 'Repeat brochure', max_frequency: 'Daily cap', cooldown: 'Cooldown', human_takeover: 'With a rep', project_paused: 'Project paused' },
     basis: 'Read from each lead as it was when the event happened, with the guardrails of that moment.',
+    list: { capped: 'Showing {{shown}} of {{total}} leads.' },
     capped: 'Sampled the first 500 leads.',
   },
   merge: {
@@ -3481,7 +3481,7 @@ export default {
     statusActive: 'Active', statusPaused: 'Paused', statusSoldOut: 'Sold out',
     emptyTitle: 'No projects yet', emptyBody: 'Add your first project so leads can be linked to it.',
   },
-  breakdown: { previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature', attempt_result: 'Call result', attempt_channel: 'How we reached out' },
+  breakdown: { other: 'Other', previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature', budget: 'Budget', purchase_purpose: 'Purpose', payment_method: 'Payment method', purchase_timeline: 'Purchase timeline', bedrooms: 'Bedrooms', attempt_result: 'Call result', attempt_channel: 'How we reached out' },
     value: { attempt_result: { reached: 'Answered', no_answer: 'No answer', wrong_number: 'Wrong number', busy: 'Busy', callback: 'Wants a call back', declined: 'Declined', pending: 'Result not confirmed' }, attempt_channel: { call: 'Call', whatsapp: 'WhatsApp', email: 'Email', other: 'Other' } } },
   reports: {
     insights: {
@@ -4659,7 +4659,7 @@ export default {
         chart: {funnel:'Sales funnel',velocity:'Velocity',campaign_quality:'Campaign quality',platforms:'Platforms',lead_quality:'Lead quality',response_time:'Response time',revenue_by_quality:'Revenue by quality'}},
       creatives: {
         field: {
-          revenue: 'Revenue and profit',
+          revenue: 'Revenue',
         },
       },
       campaigns: {
@@ -4699,7 +4699,7 @@ export default {
       },
       report: {
         section: {
-          breakdown: 'Breakdown by value',
+          breakdown: 'Breakdown',
           kpi_volume: 'Volume figures',
           kpi_cost: 'Cost figures',
           kpi_revenue: 'Revenue figures',

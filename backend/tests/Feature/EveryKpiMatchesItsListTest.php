@@ -42,7 +42,7 @@ class EveryKpiMatchesItsListTest extends TestCase
                     'interest_level' => ['none', 'interested', 'hot', 'visit_ready', 'reservation_ready'][$h('interest', 5)],
                     'qualification_status' => $h('unreach', 13) === 0 ? 'unreachable' : ['unqualified', 'partially_qualified', 'qualified', 'not_qualified', 'needs_review'][$h('qual', 5)],
                     'budget_max' => $h('value', 10) === 0 ? 900000000 : null,
-                    'automation_state' => $handed ? 'handed_off' : null,
+                    'automation_state' => $handed ? 'handed_off' : ($h('nurture', 5) === 0 ? Lead::AUTOMATION_NURTURING : null),
                     'handed_off_at' => $handed ? now()->subDay() : null,
                     'is_priority' => $h('prio', 7) === 0,
                     'wrong_fit' => $h('fit', 11) === 0,

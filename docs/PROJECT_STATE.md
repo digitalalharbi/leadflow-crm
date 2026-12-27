@@ -12,6 +12,18 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-27 22:15 UTC — autopilot: queue empty; `develop` (`12ca5fe9`) is still not releasable
+
+v0.9.28 is tagged (`33f7f4d6`), so queue item 4 is done. `main` = `90e698b3`, still not deployed (run 52012977348 stopped
+at the CI gate: `safari.spec.ts:80`, fixed by #1137 on `develop` only). On `develop` `12ca5fe9`, CI run 52175001410:
+Backend 47 failed, 4965 passed; Playwright shard 3/6 failed `reports-tabs.spec.ts:65` (both attempts). Unproven guess:
+the job ran at 21:51 UTC, already the next day in Riyadh, and `8a1c6621` had only 2 failures earlier that day, so many
+of the 47 may depend on the date; rerun in daytime before reading them as regressions. Open PRs #881, #893, #1157
+conflict; nothing was merged or released. By curl at 22:11 UTC `/` and `/api/v1/public/plans` 200,
+`/api/v1/email-messages` 401. Owner only, unchanged: `MAIL_PASSWORD`, `mohtam:demo-access`, plan prices, the Google
+sign-in invitation, the old demo workspace decision, the off-server backup destination. The interactive session disables
+`mohtam-autopilot`.
+
 ## 2026-12-27 (next autopilot run) — why `develop` `8a1c6621` is red: two PHPUnit failures
 
 The #1156 run (docs only, so the code is `develop`'s) finished the Backend job in about 22 minutes with 5010 passed,

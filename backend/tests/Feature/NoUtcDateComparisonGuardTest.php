@@ -15,16 +15,8 @@ class NoUtcDateComparisonGuardTest extends TestCase
     /** whereDate and its relatives on a time column. */
     private const FILTERS = ['app/Domain/Insights/AnomalyDetector.php' => 'M9: anomaly windows', 'app/Domain/Leads/LeadCounters.php' => 'M10: receivedSince (assigned_at)'];
 
-    /** `date(<time column>)` used to group a series by day: the series is zero-filled on the application date, one change with it. */
-    private const GROUPINGS = [
-        'app/Services/Analytics/DashboardAnalytics.php' => 'daily series',
-        'app/Http/Controllers/Api/V1/ProjectController.php' => 'project sparkline',
-        'app/Http/Controllers/Api/V1/DashboardController.php' => 'dashboard 14-day trend',
-        'app/Domain/Automation/AutomationCentre.php' => 'automation daily series',
-        'app/Domain/Automation/AutomationInsights.php' => 'automation outcomes by day',
-        'app/Domain/Ingestion/IngestionInsights.php' => 'ingestion daily series',
-        'app/Domain/Tracking/TrackingHealth.php' => 'tracking health daily series',
-    ];
+    /** `date(<time column>)` used to group a series by day. None are left: use `WorkspaceDay::sqlDay()` with `WorkspaceDay::lastDays()` for the zero-filled keys. */
+    private const GROUPINGS = [];
 
     /** @return array<string,list<int>> file => lines */
     private function find(string $pattern): array
@@ -55,7 +47,7 @@ class NoUtcDateComparisonGuardTest extends TestCase
 
     public function test_no_new_utc_date_grouping_of_a_time_column(): void
     {
-        $unlisted = array_diff_key($this->find('/\bdate\((leads\.)?(created_at|updated_at|won_at|lost_at|assigned_at|received_at)\)/'), self::GROUPINGS);
+        $unlisted = array_diff_key($this->find('/\bdate\((leads\.)?(created_at|updated_at|won_at|lost_at|assigned_at|received_at|occurred_at|happened_at)\)/'), self::GROUPINGS);
 
         $this->assertSame([], $unlisted, 'Group by the workspace day, not date(<UTC time>): '.json_encode($unlisted));
     }

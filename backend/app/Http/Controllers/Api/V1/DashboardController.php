@@ -225,17 +225,14 @@ class DashboardController extends Controller
     /** Last 14 days of inbound volume, zero-filled so the chart has no gaps. */
     private function dailyTrend(Builder $query): array
     {
-        $from = today()->subDays(13);
-
-        $rows = $query->where('created_at', '>=', $from)
-            ->select(DB::raw('date(created_at) as day'), DB::raw('count(*) as aggregate'))
+        $rows = $query->where('created_at', '>=', WorkspaceDay::daysAgo(13))
+            ->select(DB::raw(WorkspaceDay::sqlDay('created_at').' as day'), DB::raw('count(*) as aggregate'))
             ->groupBy('day')
             ->pluck('aggregate', 'day');
 
         $series = [];
 
-        for ($i = 0; $i < 14; $i++) {
-            $day = $from->copy()->addDays($i)->toDateString();
+        foreach (WorkspaceDay::lastDays(14) as $day) {
             $series[] = ['key' => $day, 'count' => (int) ($rows[$day] ?? 0)];
         }
 

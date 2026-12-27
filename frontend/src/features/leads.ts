@@ -34,11 +34,17 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** Stalled leads (LeadCounters 'stalled'), the list behind the pipeline's stalled numbers. */
+  stalled?: boolean
+  /** Qualification status keys, the list behind a qualification number. */
+  qualification_status?: string[]
+  /** Lost-reason keys, the list behind a win/loss row. */
+  lost_reason?: string[]
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
   /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
   source_channel?: string
-  source_kind?: 'received' | 'duplicates'
+  source_kind?: 'received' | 'duplicates' | 'all'
   source_days?: number
   /** The leads linked to one synced campaign or ad (their uuids): the list behind a campaign's or an ad's number on the marketing screens. */
   /** The platform's own ids, as a lead carries them: the list behind one step of its ad chain. */
@@ -47,10 +53,12 @@ export interface LeadFilters {
   ad_id?: string
   campaign_ref?: string[]
   ad_ref?: string[]
+  /** One branch of the ad hierarchy by the platform's own ids: source and the steps below it (an id, or `none` for no such step). The list behind a hierarchy number. */
+  hier?: Record<string, string>
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string
-  /** Reached this funnel step or a later one: qualified, interested, booked, visit, reservation, won. */
+  /** Reached this funnel step or a later one: contacted, qualified, interested, opportunity (qualified and not lost), booked, visit, reservation, won. */
   funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
@@ -64,6 +72,9 @@ export interface LeadFilters {
   page?: number
   per_page?: number
 }
+
+/** The funnel steps a lead list can be opened on (`?funnel=`): each is a server condition (LeadFunnel), in the order a lead moves through them. */
+export const FUNNEL_STEPS = ['contacted', 'qualified', 'interested', 'opportunity', 'booked', 'visit', 'reservation', 'won'] as const
 
 export interface CustomFieldDef {
   key: string
@@ -235,7 +246,7 @@ export function changeLeadStatus(
    * is still a sale, and refusing to close one until somebody knows the final
    * figure is how a CRM ends up with a stage people route around.
    */
-  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number },
+  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number; decision_reason?: string },
 ) {
   return apiPost<{ lead: Lead }>(`/leads/${id}/status`, { status, ...extra })
 }
@@ -422,8 +433,20 @@ export function fetchSameNumber(leadId: string) {
 /** The same person's leads in other projects: each its own opportunity, never merged. */
 export interface PersonOpportunity { id: string; project: string | null; project_id: string | null; status: LeadStatus | null; created_at: string | null }
 
-export function fetchPersonOpportunities(leadId: string) {
-  return apiGet<{ opportunities: PersonOpportunity[] }>(`/leads/${leadId}/opportunities`).then((d) => d.opportunities)
+export function fetchPersonOpportunities(leadId: string): Promise<PersonOpportunity[] & { total: number }> {
+  return apiGet<{ opportunities: PersonOpportunity[]; total?: number }>(`/leads/${leadId}/opportunities`).then((d) => Object.assign(d.opportunities, { total: d.total ?? d.opportunities.length }))
+}
+
+export interface PersonReservation { id: string; status: string; expires_at: string | null; amount: number | null; project: { id: string; name: string } | null; property: { id: string; title: string | null } | null }
+
+export function fetchLeadReservations(leadId: string) {
+  return apiGet<PersonReservation[]>('/reservations', { lead_id: leadId, per_page: 100 })
+}
+
+export interface PersonSale { id: string; project: string | null; amount: number | null; won_at: string | null; owner: string | null }
+
+export function fetchPersonSales(leadId: string) {
+  return apiGet<{ sales: PersonSale[] }>(`/leads/${leadId}/sales`).then((d) => d.sales)
 }
 
 export function mergeLead(leadId: string, duplicateId: string) {

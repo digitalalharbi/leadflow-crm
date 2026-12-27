@@ -4,6 +4,7 @@ namespace App\Domain\Agents;
 
 use App\Domain\Campaigns\CampaignMetrics;
 use App\Models\Campaign;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -40,7 +41,7 @@ class LeadsAgent
     /** @return list<Finding> campaigns whose quality fell */
     public function review(?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $rows = (new CampaignMetrics(null, $today->subDays(29), $today))->rows();
         $campaigns = Campaign::query()->whereIn('uuid', array_column($rows, 'id'))->get()->keyBy('uuid');
         $drops = [];

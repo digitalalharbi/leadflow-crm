@@ -29,7 +29,7 @@ export function PageHeader({
   title: string
   /** The second half of a greeting, in the quieter ink: "مرحبًا بعودتك، " + "مدير". */
   titleMuted?: string
-  subtitle?: string
+  subtitle?: ReactNode
   actions?: ReactNode
   /** Tabs and filter chips, in the same row as the title and the primary action (one header, not three bands). */
   filters?: ReactNode

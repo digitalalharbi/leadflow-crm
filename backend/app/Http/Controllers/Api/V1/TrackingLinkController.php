@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Tracking\AdMacros;
 use App\Domain\Tracking\CampaignLinkBoard;
 use App\Domain\Tracking\DestinationGuard;
 use App\Domain\Tracking\EntryLevels;
@@ -10,6 +11,7 @@ use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\LinkAnalytics;
 use App\Domain\Tracking\LinkBreakdown;
 use App\Domain\Tracking\LinkCentre;
+use App\Domain\Tracking\LinkDestinationCheck;
 use App\Domain\Tracking\LinkHealth;
 use App\Domain\Tracking\LinkRevisions;
 use App\Domain\Tracking\LinkStats;
@@ -153,6 +155,21 @@ class TrackingLinkController extends Controller
         ]));
     }
 
+    /**
+     * What to add to an ad's link on each platform so the ad's campaign, ad set and ad reach the customer: the link's address and the
+     * platform's own placeholders under our fixed keys. A placeholder the platform's documentation does not confirm is listed, not guessed.
+     */
+    public function macros(Request $request, string $uuid)
+    {
+        $link = TrackingLink::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $link);
+
+        return ApiResponse::success(['url' => $link->url(), 'platforms' => array_map(
+            fn (string $p) => AdMacros::template($p) + ['ad_url' => AdMacros::template($p)['params'] === null ? null : $link->url().'?'.AdMacros::template($p)['params']],
+            AdMacros::platforms(),
+        )]);
+    }
+
     /** Everything this link did — the counts, the rates, the funnel, the trend — and whether it can be trusted. */
     public function analytics(Request $request, string $uuid)
     {
@@ -227,6 +244,20 @@ class TrackingLinkController extends Controller
             ->map(fn (TrackingLinkRevision $r) => ['id' => $r->id, 'revision' => $r->revision, 'action' => $r->action, 'at' => $r->created_at->toIso8601String(), 'by' => $r->user?->name, 'reason' => $r->reason, 'changes' => $r->changes]);
 
         return ApiResponse::success(['revisions' => $rows, 'revision' => $link->revision]);
+    }
+
+    /** Open the final address once before anything is saved: nothing is stored, nothing is followed. */
+    public function previewTest(Request $request, LinkDestinationCheck $check)
+    {
+        $this->authorize('create', TrackingLink::class);
+
+        $f = $request->validate([
+            'url' => ['required', 'string', 'max:2000'],
+            'params' => ['nullable', 'array', 'max:20'],
+            'params.*' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return ApiResponse::success(['check' => $check->run($f['url'], $f['params'] ?? [])]);
     }
 
     /**

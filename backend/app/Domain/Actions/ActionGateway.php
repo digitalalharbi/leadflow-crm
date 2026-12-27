@@ -221,6 +221,7 @@ class ActionGateway
         }
 
         $proposal->update(['status' => ActionProposal::EXECUTED, 'executed_at' => now(), 'error' => null]);
+        rescue(fn () => app(ProposalOutcomes::class)->snapshot($proposal->refresh()), null, true);
         $this->applyLocally($proposal, $result['created_external_id'] ?? null);
     }
 

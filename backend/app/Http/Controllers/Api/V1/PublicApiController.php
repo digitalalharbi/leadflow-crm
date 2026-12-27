@@ -109,7 +109,7 @@ class PublicApiController extends Controller
             }
         }
 
-        $incoming = IncomingLead::fromArray(IntegrationProvider::GenericWebhook, [
+        $fields = [
             'full_name' => $data['full_name'] ?? null,
             'phone' => $data['phone'] ?? null,
             'email' => $data['email'] ?? null,
@@ -122,7 +122,10 @@ class PublicApiController extends Controller
             'utm_medium' => $data['utm_medium'] ?? null,
             'utm_campaign' => $data['utm_campaign'] ?? null,
             ...ClickIds::from($request->all()),
-        ]);
+        ];
+
+        // `_via` is what tells this key's leads from an external CRM's webhook on the source pages; the payload keeps it.
+        $incoming = IncomingLead::fromArray(IntegrationProvider::GenericWebhook, $fields, $fields + ['_via' => 'api_key']);
 
         $result = $this->ingestion->ingest($this->context->get(), $incoming);
 

@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * What the buyer told the form (purpose, payment, timeline, rooms, budget) as breakdown dimensions, from columns the lead
  * already carries. Every row's count is the length of the list its link opens, another workspace's answers are in none of it,
- * (the shared report's use of them comes with the report-breakdown section).
+ * and a shared report gets the counts with no list links.
  */
 class LeadBreakdownPurchaseTest extends TestCase
 {
@@ -67,5 +67,18 @@ class LeadBreakdownPurchaseTest extends TestCase
 
         $rooms = collect($this->actingAs($a['admin'])->getJson('/api/v1/analytics/breakdown?dimension=bedrooms')->json('data.rows'));
         $this->assertSame(2, $rooms->firstWhere('value', '3')['count']);
+    }
+
+    public function test_a_shared_report_carries_the_counts_and_no_list_links(): void
+    {
+        [$a] = $this->world();
+        $share = $this->actingAs($a['admin'])->postJson('/api/v1/report-shares', ['name' => 'شراء', 'template' => 'executive', 'layout' => [['key' => 'breakdown', 'on' => true]], 'days' => 7, 'filters' => ['dimension' => 'budget']])->assertCreated()->json('data.share');
+        $data = $this->getJson('/api/v1/shared/reports/'.basename($share['url']))->assertOk()->json('data.breakdown');
+
+        $this->assertSame('budget', $data['dimension']);
+        $this->assertSame(4, $data['total']);
+        foreach ($data['rows'] as $row) {
+            $this->assertNull($row['href'] ?? null);
+        }
     }
 }

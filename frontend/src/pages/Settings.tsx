@@ -18,6 +18,7 @@ import { SetupCheck } from '@/components/onboarding/SetupCheck'
 import { AnomalySettingsPanel } from '@/components/settings/AnomalySettingsPanel'
 import { EmailDeliveryPanel } from '@/components/settings/EmailDeliveryPanel'
 import { QualificationRulesPanel } from '@/components/settings/QualificationRulesPanel'
+import { InboundSilenceCard } from '@/components/settings/InboundSilenceCard'
 import { SelfApprovalPanel } from '@/components/settings/SelfApprovalPanel'
 import { PrivacyTab } from '@/components/settings/PrivacyTab'
 import { SlaRulesCard } from '@/components/settings/SlaRulesCard'
@@ -216,6 +217,7 @@ export function SettingsPage() {
             <BoardGrid fill min="22rem" testId="leads-cards">
               <LostReasonsPanel reasons={data.lost_reasons ?? []} />
               <CustomFieldsPanel fields={data.custom_fields ?? []} />
+              <InboundSilenceCard whatsapp={data.settings.whatsapp_silent_after_hours} email={data.settings.email_silent_after_hours} />
             </BoardGrid>
           )}
 

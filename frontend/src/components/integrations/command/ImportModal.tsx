@@ -4,6 +4,7 @@ import { Check, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import { Hint } from '@/components/boards/Hint'
+import { HistoryImportPanel, useHistoryImportEnabled } from '@/components/integrations/command/HistoryImportPanel'
 import { Button, Modal } from '@/components/ui'
 import { projectListQuery } from '@/features/leads'
 import { apiGet, apiPost, http } from '@/lib/api'
@@ -30,6 +31,8 @@ export function ImportModal({ open, onClose, projectFromLink: fromLink }: { open
   const [headers, setHeaders] = useState<string[]>([])
   const [targets, setTargets] = useState<string[]>([])
   const [mapping, setMapping] = useState<Record<string, string>>({})
+  const historyAllowed = useHistoryImportEnabled(open)
+  const [history, setHistory] = useState(false)
   const [result, setResult] = useState<{ imported: number; duplicates: number; failed: number } | null>(null)
 
   const upload = useMutation({
@@ -84,6 +87,7 @@ export function ImportModal({ open, onClose, projectFromLink: fromLink }: { open
     setHeaders([])
     setMapping({})
     setResult(null)
+    setHistory(false)
     onClose()
   }
 
@@ -99,7 +103,7 @@ export function ImportModal({ open, onClose, projectFromLink: fromLink }: { open
             <Button variant="ghost" onClick={reset}>{t('common.cancel')}</Button>
             <Button
               loading={process.isPending}
-              disabled={Object.keys(mapping).length === 0}
+              disabled={Object.keys(mapping).length === 0 || history}
               onClick={() => process.mutate()}
             >
               {t('imports.startImport')}
@@ -138,6 +142,12 @@ export function ImportModal({ open, onClose, projectFromLink: fromLink }: { open
         <div className="space-y-3">
           <Hint text={t('imports.mappingHint')} />
 
+          {historyAllowed && (
+            <OptionChips label={t('historyImport.mode')} testId="import-history-mode" value={history ? 'history' : ''} onChange={(key) => setHistory(key === 'history')}
+              options={[{ key: '', label: t('imports.title') }, { key: 'history', label: t('historyImport.mode') }]} />
+          )}
+          {history && <HistoryImportPanel importId={importId} mapping={mapping} />}
+
           <FilterChips
             label={t('imports.project')}
             allLabel={t('imports.noProject')}
@@ -160,7 +170,7 @@ export function ImportModal({ open, onClose, projectFromLink: fromLink }: { open
                   else delete next[header]
                   setMapping(next)
                 }}
-                options={[{ key: '', label: t('imports.ignore') }, ...targets.map((field) => ({ key: field, label: t(`leads.${field}`, { defaultValue: field }) }))]}
+                options={[{ key: '', label: t('imports.ignore') }, ...(history ? [...targets, 'received_at'] : targets).map((field) => ({ key: field, label: field === 'received_at' ? t('historyImport.date') : t(`leads.${field}`, { defaultValue: field }) }))]}
               />
             </div>
           ))}

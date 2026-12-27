@@ -15,6 +15,7 @@ use App\Services\Whatsapp\WhatsappManager;
 use App\Services\Whatsapp\WslaWhatsappProvider;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -422,8 +423,31 @@ class WhatsappSettingsController extends Controller
             'has_verify_token' => filled($credentials['verify_token'] ?? null),
             'webhook_url' => url('/api/v1/integrations/whatsapp/webhook'),
             'channel_state' => $this->manager->channelState($integration),
+            // What became of what Meta delivered to this number, by cause: nothing is shown as zero when nothing was counted.
+            'inbound' => $this->inboundTally($integration),
             'last_error' => $integration?->last_error,
             'last_synced_at' => $integration?->last_synced_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Refusals and failures counted for this workspace's own number, by cause (invalid_signature, processing_failed).
+     * Tenant scope applies to the table, so another workspace's tally can never appear here.
+     *
+     * @return array<string, array{count:int, last_at:?string}>
+     */
+    private function inboundTally(?Integration $integration): array
+    {
+        if ($integration === null) {
+            return [];
+        }
+
+        return WhatsappEvent::query()
+            ->where('event_type', WhatsappEvent::TYPE_REJECTED)
+            ->where('integration_id', $integration->id)
+            ->selectRaw('outcome, sum(occurrences) as n, max(last_seen_at) as last_at')
+            ->groupBy('outcome')->get()
+            ->mapWithKeys(fn ($row) => [(string) $row->outcome => ['count' => (int) $row->n, 'last_at' => $row->last_at ? Carbon::parse($row->last_at)->toIso8601String() : null]])
+            ->all();
     }
 }

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Integrations\DeadLetters;
 use App\Domain\Integrations\IntegrationHub;
+use App\Domain\Integrations\NonAdSources;
 use App\Domain\Integrations\SourceCoverage;
+use App\Domain\Integrations\SourceLifecycle;
 use App\Domain\Integrations\SourceQuestions;
 use App\Domain\LeadSources\FormCatalog;
 use App\Http\Controllers\Controller;
@@ -64,6 +66,16 @@ class IntegrationHubController extends Controller
         return ApiResponse::success(['coverage' => $coverage->read($data['channel'] ?? null, (int) ($data['days'] ?? 30))]);
     }
 
+    /** The four sources that need no platform keys (site, external CRM, QR and smart links, API key), each in one shape. */
+    public function sources(Request $request, NonAdSources $sources)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']]);
+
+        return ApiResponse::success(['sources' => $sources->read((int) ($data['days'] ?? 30))]);
+    }
+
     /** The questions a source's forms asked and how they were answered, as the platform named them. */
     public function questions(Request $request, SourceQuestions $questions)
     {
@@ -107,6 +119,14 @@ class IntegrationHubController extends Controller
         ]);
 
         return ApiResponse::success(['results' => $results]);
+    }
+
+    /** Connect, probe, sync, errors and retry for every source that is not an ad platform: one honest word each, this workspace's state. */
+    public function lifecycle(SourceLifecycle $lifecycle)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        return ApiResponse::success(['sources' => $lifecycle->read()]);
     }
 
     /** Rows a source delivered that stayed unreadable after five tries, one by one with the reason. */

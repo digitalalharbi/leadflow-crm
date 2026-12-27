@@ -32,3 +32,11 @@ describe('ProposalCard', () => {
     expect(screen.queryByTestId('proposal-reject')).not.toBeInTheDocument()
   })
 })
+
+describe('ProposalCard effect', () => {
+  it('shows the server-computed effect and that it waits', () => {
+    renderWithProviders(<ProposalCard proposal={{ ...base, effect: { kind: 'update_budget', spends: true, customers_tied: 3, from: 10000, to: 11000, change_pct: 10, status_from: null, status_to: null } }} currency="SAR" />)
+    expect(screen.getByTestId('proposal-effect').textContent).toContain('3')
+    expect(screen.getByTestId('proposal-effect-pct').textContent).toContain('10')
+  })
+})

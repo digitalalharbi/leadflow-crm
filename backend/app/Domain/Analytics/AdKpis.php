@@ -2,12 +2,15 @@
 
 namespace App\Domain\Analytics;
 
+use App\Domain\Campaigns\AdMetricAvailability;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Models\Ad;
 use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class AdKpis
 {
-    public const KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'contacted', 'qualified', 'opportunities', 'visits', 'reservations', 'won', 'lost', 'not_reached', 'qualified_rate', 'cpl', 'cost_per_qualified', 'cost_per_opportunity', 'cost_per_won', 'reach', 'frequency'];
+    public const KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'contacted', 'qualified', 'opportunities', 'visits', 'reservations', 'won', 'lost', 'not_reached', 'qualified_rate', 'cpl', 'cost_per_qualified', 'cost_per_opportunity', 'cost_per_won', 'reach', 'frequency', 'video_views', 'video_completion'];
 
     private const LEVEL = ['campaign' => ['campaign_id', 'campaign_ref_id', Campaign::class], 'ad_set' => ['ad_set_id', 'ad_set_ref_id', AdSet::class], 'ad' => ['ad_id', 'ad_ref_id', Ad::class]];
 
@@ -43,7 +46,7 @@ final class AdKpis
             ->groupBy($snapCol, 'platform', 'currency')->toBase()->get()->groupBy('ref');
 
         $scope = fn () => Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
-            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to);
+            ->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from))->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to));
         $crm = $scope()
             // One counting rule for every step: the funnel's own (LeadFunnel), so an ad's numbers equal the lists the funnel opens.
             ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where leads.first_attempt_at is not null and leads.first_reached_at is null) as not_reached, count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
@@ -60,7 +63,7 @@ final class AdKpis
                 continue;
             }
 
-            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c)] + ($breakdown ? ['breakdown' => $why[$id] ?? ['lost_reasons' => [], 'last_outcomes' => []]] : []);
+            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c), 'lists' => self::lists($level, $entity->uuid, $from, $to)] + ($breakdown ? ['breakdown' => $why[$id] ?? ['lost_reasons' => [], 'last_outcomes' => []]] : []);
         }
 
         return $out;
@@ -158,11 +161,45 @@ final class AdKpis
             'qualified_rate' => $leads > 0 ? ['value' => round($qual / $leads * 100, 1), 'reason' => null] : self::none('no_leads'),
             'cpl' => $ratio($spend, $leads, 0.01, 2, true),
             'cost_per_qualified' => $ratio($spend, $qual, 0.01, 2, true),
+            // Not stored today: `available_not_stored` where the platform documents the metric, `not_provided` where it does not.
+            'reach' => self::none(self::unstored($snapshotGroups, 'reach')),
+            'frequency' => self::none(self::unstored($snapshotGroups, 'frequency')),
+            'video_views' => self::none(self::unstored($snapshotGroups, 'video_views')),
+            'video_completion' => self::none(self::unstored($snapshotGroups, 'video_completion')),
             'cost_per_opportunity' => $ratio($spend, $opp, 0.01, 2, true),
             'cost_per_won' => $ratio($spend, $won, 0.01, 2, true),
-            'reach' => self::none('not_provided'),
-            'frequency' => self::none('not_provided'),
         ];
+    }
+
+    /**
+     * The lists behind the two figures that are leads of ours (`leads`, `qualified`): the entity's leads for the same dates, by the same
+     * filters the count was made with. The platform's own figures (spend, clicks, reach and so on) are not leads and have no list.
+     *
+     * @return array{leads:string,qualified:string}
+     */
+    private static function lists(string $level, string $uuid, string $from, string $to): array
+    {
+        $param = ['campaign' => 'campaign_ref', 'ad_set' => 'ad_set_ref', 'ad' => 'ad_ref'][$level];
+        $base = [$param => [$uuid], 'date_from' => $from, 'date_to' => $to];
+
+        return [
+            'leads' => '/leads?'.http_build_query($base, '', '&', PHP_QUERY_RFC3986),
+            'qualified' => '/leads?'.http_build_query($base + ['funnel' => 'qualified'], '', '&', PHP_QUERY_RFC3986),
+        ];
+    }
+
+    /** @param list<object>|null $groups */
+    private static function unstored(?array $groups, string $metric): string
+    {
+        $platforms = $groups ? array_unique(array_map(fn ($r) => PlatformCapabilities::sourceOf($r->platform) ?? $r->platform, $groups)) : [];
+
+        foreach ($platforms as $p) {
+            if (AdMetricAvailability::for($p)[$metric]['state'] === 'available_not_stored') {
+                return 'available_not_stored';
+            }
+        }
+
+        return 'not_provided';
     }
 
     private static function none(string $reason): array

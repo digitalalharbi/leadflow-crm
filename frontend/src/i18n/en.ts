@@ -32,6 +32,7 @@ export default {
     from: 'From', to: 'To', status: 'Status', active: 'Active', inactive: 'Inactive',
   },
   sourcePath: {
+    face: { steps: 'Steps', result: 'Result' },
     title: 'From lead to sale',
     open: 'Open the list',
     lost: 'Lost',

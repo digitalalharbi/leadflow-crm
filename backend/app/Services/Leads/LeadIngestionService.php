@@ -9,10 +9,12 @@ use App\Domain\Campaigns\CampaignResolver;
 use App\Domain\Contacts\ContactResolver;
 use App\Domain\Intake\IntakeLedger;
 use App\Domain\Leads\DuplicateMatcher;
+use App\Domain\Leads\LeadCountry;
 use App\Domain\LeadSources\LeadFormMappings;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Qualification\QualificationEngine;
 use App\Domain\Tracking\Attribution;
+use App\Domain\Tracking\AttributionKeys;
 use App\Domain\Tracking\EventRecorder;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
@@ -220,6 +222,8 @@ class LeadIngestionService
             'adset_id' => $incoming->adsetId,
             'ad_name' => $incoming->adName,
             'ad_id' => $incoming->adId,
+            // The provider's id of the video/image, only when the payload carried one: no back-filling, no guessing.
+            'asset_external_id' => AttributionKeys::asset($incoming->rawPayload),
             'form_name' => $incoming->formName,
             'form_id' => $incoming->formId,
             'click_id' => $incoming->clickId,
@@ -239,7 +243,7 @@ class LeadIngestionService
             'preferred_property_type' => $incoming->preferredPropertyType,
             'preferred_location' => $incoming->preferredLocation,
             'purchase_timeline' => $incoming->purchaseTimeline,
-        ] + $incoming->realEstate + [
+        ] + (LeadCountry::resolve($incoming->country, $incoming->geoSource, $phone, $incoming->region, $incoming->city) ?? []) + ['region' => $incoming->region] + $incoming->realEstate + [
             'provider' => $incoming->provider->value,
             'provider_lead_id' => $incoming->providerLeadId,
             'provider_payload' => $incoming->redactedPayload() ?: null,
@@ -355,6 +359,14 @@ class LeadIngestionService
         ], fn ($v) => $v !== null);
 
         $lead->fill($backfill);
+        // A country somebody stated replaces one the phone only hinted at; nothing replaces a stated one.
+        $said = LeadCountry::resolve($incoming->country, $incoming->geoSource, $phone, $lead->region ?: $incoming->region, $lead->city);
+
+        if ($said !== null && ($lead->country === null || ($lead->geo_source === LeadCountry::INFERRED && $said['geo_source'] !== LeadCountry::INFERRED))) {
+            $lead->fill($said);
+        }
+
+        $lead->region = $lead->region ?: $incoming->region;
         // They came back today: an ordinary lead from here on.
         $lead->history_imported_at = null;
         $lead->re_engaged_count = $lead->re_engaged_count + 1;
@@ -458,7 +470,13 @@ class LeadIngestionService
 
             CustomFieldValue::updateOrCreate(
                 ['custom_field_id' => $fields[$key]->id, 'lead_id' => $lead->id],
-                ['value' => (string) $value],
+                [
+                    'value' => (string) $value,
+                    // Which question, from which form: what a form-quality reading needs, kept beside the answer.
+                    'question' => mb_substr((string) ($incoming->customLabels[$key] ?? $fields[$key]->label), 0, 255),
+                    'form_version_id' => $incoming->formVersionId,
+                    'form_ref' => filled($incoming->formId) ? mb_substr((string) $incoming->formId, 0, 120) : null,
+                ],
             );
         }
     }

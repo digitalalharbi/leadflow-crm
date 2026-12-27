@@ -5,6 +5,7 @@ namespace App\Domain\Agents\Custom;
 use App\Domain\Agents\AgentToolbox;
 use App\Models\CustomAgent;
 use App\Models\CustomAgentRun;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Cron\CronExpression;
 use Illuminate\Validation\ValidationException;
@@ -98,7 +99,7 @@ final class CustomAgentGuardrails
             return 'paused';
         }
 
-        $today = CustomAgentRun::query()->where('custom_agent_id', $agent->id)->where('outcome', '!=', 'skipped')->where('created_at', '>=', now()->startOfDay())->count();
+        $today = CustomAgentRun::query()->where('custom_agent_id', $agent->id)->where('outcome', '!=', 'skipped')->where('created_at', '>=', WorkspaceDay::start())->count();
 
         return $today >= self::DAILY_RUNS ? 'daily_cap' : null;
     }

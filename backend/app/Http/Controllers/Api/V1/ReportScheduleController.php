@@ -39,7 +39,7 @@ class ReportScheduleController extends Controller
         $data = $this->validated($request, false);
         $this->assertAttachable($share, $data);
 
-        $schedule = new ReportSchedule(['report_share_id' => $share->id, 'created_by' => $request->user()->id] + $this->fields($data) + ['enabled' => $data['enabled'] ?? true]);
+        $schedule = new ReportSchedule(['report_share_id' => $share->id, 'created_by' => $request->user()->id] + $this->fields($data) + ['enabled' => $data['enabled'] ?? true, 'approved_recipients' => []]);
         $schedule->save();
         $this->schedules->arm($schedule);
 
@@ -56,6 +56,7 @@ class ReportScheduleController extends Controller
         $data = $this->validated($request, true);
         $this->assertAttachable($schedule->share, $data);
         $schedule->fill($this->fields($data));
+        $this->keepApprovalsOfRecipients($schedule);
 
         if (array_key_exists('enabled', $data)) {
             $schedule->enabled = (bool) $data['enabled'];
@@ -71,6 +72,32 @@ class ReportScheduleController extends Controller
         $this->audit->log('report_share.schedule_updated', $request->user(), $schedule->share, ['schedule' => $schedule->frequency, 'enabled' => $schedule->enabled, 'recipients' => count($schedule->recipients)]);
 
         return ApiResponse::success(['schedule' => $this->present($schedule->fresh())]);
+    }
+
+    /**
+     * A person in the workspace approves sending this report to addresses outside it. Only addresses already on the
+     * schedule can be approved, so an approval can never add a recipient.
+     */
+    public function approve(Request $request, string $uuid)
+    {
+        $schedule = ReportSchedule::where('uuid', $uuid)->with('share')->firstOrFail();
+        $this->authorize('update', $schedule->share);
+
+        $data = $request->validate(['recipients' => ['required', 'array', 'min:1', 'max:20'], 'recipients.*' => ['required', 'email:rfc']]);
+        $asked = array_map('strtolower', $data['recipients']);
+        $allowed = array_values(array_intersect($asked, array_map('strtolower', (array) $schedule->recipients)));
+        $schedule->approved_recipients = array_values(array_unique(array_merge((array) $schedule->approved_recipients, $allowed)));
+        $schedule->save();
+
+        $this->audit->log('report_share.schedule_recipients_approved', $request->user(), $schedule->share, ['schedule' => $schedule->frequency, 'approved' => count($allowed)]);
+
+        return ApiResponse::success(['schedule' => $this->present($schedule->fresh())]);
+    }
+
+    /** An approval belongs to the address: removing the address removes it. */
+    private function keepApprovalsOfRecipients(ReportSchedule $schedule): void
+    {
+        $schedule->approved_recipients = array_values(array_intersect(array_map('strtolower', (array) $schedule->approved_recipients), array_map('strtolower', (array) $schedule->recipients)));
     }
 
     public function destroy(Request $request, string $uuid)
@@ -145,7 +172,7 @@ class ReportScheduleController extends Controller
     {
         return [
             'id' => $s->uuid, 'frequency' => $s->frequency, 'weekday' => $s->weekday, 'month_day' => $s->month_day, 'send_hour' => $s->send_hour,
-            'recipients' => $s->recipients, 'message' => $s->message, 'attach' => $s->attach, 'enabled' => $s->enabled,
+            'recipients' => $s->recipients, 'members' => $s->memberRecipients(), 'pending' => $s->pendingRecipients(), 'message' => $s->message, 'attach' => $s->attach, 'enabled' => $s->enabled,
             'next_run_at' => $s->next_run_at?->toIso8601String(), 'last_run_at' => $s->last_run_at?->toIso8601String(), 'last_status' => $s->last_status,
         ];
     }

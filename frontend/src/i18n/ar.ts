@@ -65,6 +65,15 @@ export default {
     active: 'نشط',
     inactive: 'غير نشط',
   },
+  sourcePath: {
+    face: { steps: 'الخطوات', result: 'النتيجة' },
+    title: 'من العميل إلى البيع',
+    open: 'افتح القائمة',
+    lost: 'خسارة',
+    revenue: 'الإيراد',
+    unpriced: '{{count}} صفقات بلا قيمة',
+    step: { leads: 'عملاء', qualified: 'مؤهلون', interested: 'مهتمون', opportunity: 'فرص', visit: 'زيارات', reservation: 'حجوزات', won: 'مبيعات' },
+  },
   pwa: {
     offline: 'أنت غير متصل بالإنترنت. ما تراه قد لا يكون محدّثًا، ولن تُنفَّذ أي تغييرات حتى يعود الاتصال.',
     updateReady: 'يتوفر إصدار أحدث من «مهتم».', updateNow: 'حدّث الآن',

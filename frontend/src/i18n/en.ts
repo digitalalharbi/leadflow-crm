@@ -31,6 +31,15 @@ export default {
     copied: 'Copied', copyFailed: 'Could not copy', unassigned: 'Unassigned', showMore: 'Show more', date: 'Date',
     from: 'From', to: 'To', status: 'Status', active: 'Active', inactive: 'Inactive',
   },
+  sourcePath: {
+    face: { steps: 'Steps', result: 'Result' },
+    title: 'From lead to sale',
+    open: 'Open the list',
+    lost: 'Lost',
+    revenue: 'Revenue',
+    unpriced: '{{count}} deals without a value',
+    step: { leads: 'Leads', qualified: 'Qualified', interested: 'Interested', opportunity: 'Opportunities', visit: 'Visits', reservation: 'Reservations', won: 'Won' },
+  },
   pwa: {
     offline: 'You are offline. What you see may be out of date, and nothing can be changed until the connection is back.',
     updateReady: 'A newer version of Mohtam is ready.', updateNow: 'Update now',

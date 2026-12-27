@@ -75,6 +75,7 @@ export function SourceChain({ family, days, projectId }: { family: string; days:
                 key={a.id}
                 testId="chain-ad"
                 className="ps-6"
+                href={a.external_id ? `/ads/${encodeURIComponent(family)}/${encodeURIComponent(a.external_id)}` : undefined}
                 title={a.name}
                 subtitle={`${t('manager.reFunnel.qualified')} ${fmt(a.qualified)} / ${fmt(a.leads)} · ${t('campaigns.won')} ${fmt(a.won)}`}
                 figure={fmt(a.leads)}

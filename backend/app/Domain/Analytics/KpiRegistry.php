@@ -128,7 +128,7 @@ final class KpiRegistry
         'needs_human' => false, 'no_reply' => false, 'high_value' => false, 'stalled' => false, 'awaiting_contact' => false, 'uncontacted' => false,
         'overdue' => false, 'needs_follow_up' => false, 'priority' => false, 'unassigned' => false, 'wrong_fit' => false, 'attention' => false,
         'attention_all' => false, 'reply_waiting' => false, 'due_later_today' => false, 'hot_unassigned' => false, 'no_reply_48h' => false,
-        'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false, 'interest_late' => false, 'team_waiting' => false,
+        'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false, 'interest_late' => false, 'team_waiting' => false, 'automated' => false, 'queue' => false,
         'unattempted' => false, 'attempted_in_target' => false, 'won_revenue' => false,
         'rep_called' => false, 'rep_whatsapped' => false, 'rep_no_action' => false,
         // Ad figures: what was shown and what it brought are plain counts; anything that is a price or a spend is money.

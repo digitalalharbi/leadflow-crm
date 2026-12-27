@@ -9,6 +9,7 @@ use App\Models\ClientRule;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\TenantSetting;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -34,7 +35,7 @@ final class OperationalSignals
     /** @return list<array{kind:string,scope:string,severity:string,reason:string,evidence:array<string,float|int|string|null>,sample:int,confidence:string,link:?string,window:array{from:string,to:string}}> */
     public function detect(?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $yesterday = $today->subDay();
         $settings = TenantSetting::query()->first();
         $window = ['from' => $yesterday->subDays(6)->toDateString(), 'to' => $yesterday->toDateString()];

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,6 +21,15 @@ class WorkspaceDay
     public static function end(): Carbon
     {
         return now()->setTimezone(self::zone())->endOfDay()->utc();
+    }
+
+    /**
+     * The workspace's calendar date as a midnight, for rules that count whole days back from today: at 23:30 UTC it is
+     * already tomorrow in Riyadh, and `CarbonImmutable::today()` (UTC) would still say today.
+     */
+    public static function today(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(now()->setTimezone(self::zone())->toDateString());
     }
 
     /** The first instant of a calendar day (Y-m-d) in the workspace's zone, as UTC: what "from that day" compares stored times with. */

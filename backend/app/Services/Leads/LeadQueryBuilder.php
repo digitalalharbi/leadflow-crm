@@ -14,6 +14,7 @@ use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
 use App\Domain\Tracking\EntryLevels;
+use App\Domain\Tracking\Forms\FormAftercare;
 use App\Domain\Tracking\LeadOrigins;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
@@ -296,6 +297,27 @@ class LeadQueryBuilder
         $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
     }
 
+    private function applyFormAftercare(Builder $query, string $form, string $aftercare, mixed $from, mixed $to): void
+    {
+        $landing = Uuid::onlyValid([$form]) === [] ? null : LandingForm::query()->where('uuid', $form)->first();
+
+        if ($landing === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        [$step, $bucket] = array_pad(explode('.', $aftercare, 2), 2, '');
+
+        if (! in_array($step, FormAftercare::STEPS, true) || ! in_array($bucket, FormAftercare::BUCKETS, true)) {
+            $query->where('leads.landing_form_id', $landing->id);
+
+            return;
+        }
+
+        FormAftercare::apply($query, $landing, $step, $bucket, $from ? (string) $from : null, $to ? (string) $to : null);
+    }
+
     private function isDay(mixed $value): bool
     {
         return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
@@ -314,6 +336,9 @@ class LeadQueryBuilder
             ->when($request->filled('ids'), fn ($q) => $q->whereIn('leads.uuid', array_slice(Uuid::onlyValid($request->input('ids')), 0, self::MAX_IDS)))
             // The leads a rule matches right now: the very set the rule's card and the builder count (RuleMatcher).
             ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
+            // The people one form brought, and (with `aftercare=step.bucket`) the ones in that state after registering: the list behind
+            // a number on the form page, built by the very rule that counts it (FormAftercare). A form of another workspace matches nothing.
+            ->when($request->filled('landing_form'), fn ($q) => $this->applyFormAftercare($q, (string) $request->input('landing_form'), (string) $request->input('aftercare'), $request->input('date_from'), $request->input('date_to')))
             ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
             // One exact answer per field, whatever the field's type: `cfx[<key>][]=answer` (trimmed, case-folded, any of the spellings given).
             // The list behind a form-answer number (FormAnswerAnalytics), which counts the same trimmed lower-cased value.

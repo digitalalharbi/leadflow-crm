@@ -4109,6 +4109,7 @@ export default {
   },
 
   hub: {
+    aftercare: { title: 'بعد التسجيل', step: { assign: 'الإسناد', notify: 'التنبيه', reach: 'أول تواصل' }, def: { assign: 'صار له مسؤول؟', notify: 'انتبه أحد للعميل؟', reach: 'وصلنا له؟' }, bucket: { done: 'تم', approval: 'بانتظار اعتمادك', failed: 'تعذّر', waiting: 'مجدول', none: 'بدون سجل' } },
     answers: { compare: 'مقارنة النماذج', qualified: 'مؤهَّل', won: 'مباع', by: { platform: 'حسب المنصة', campaign: 'حسب الحملة' }, title: 'وش جاوب العملاء', unique: 'عميل', repeats: 'تسجيل مكرر', completeness: 'الاكتمال', free: 'كلام حر: يُعدّ ولا يُعرض', kinds: 'إجابات مختلفة', best: 'الأفضل تأهيلًا' },
     unmapped: { title: 'نماذج بلا ربط', count: '{{forms}} نموذج · {{leads}} عميل ينتظرون', leads: 'عملاء', noProject: 'بلا مشروع', connect: 'ربط بمشروع', pick: 'اختر المشروع', noProjects: 'لا مشاريع مطابقة' },
     builder: {

@@ -66,3 +66,7 @@ App keys (names only, `config/integrations.php`)
 
 Audit retention
 - Nothing prunes `audit_logs`: rows are kept without limit. That is right for a trail, but the table grows with every action. Adding a retention window deletes records, so it is an owner decision, and an archive-then-prune job would need a migration (own PR, with a restore test). Not started.
+
+## Access changes on the audit trail (pinned by `AccessChangesAreOnTheTrailTest`)
+
+Every change of who may do what writes a row in the workspace's own `audit_logs`: actor (`user_id`), target (`auditable`), and `changes.before` / `changes.after`. Found missing and fixed at source: `before` on `user.role_changed` (role and custom role), `access.role_updated`, `access.rules_changed`, `access.role_deleted`, `api_key.rotated/revoked`, every report-link state change (`revoked`, `paused`, `archived`, `regenerated`) and `sales_team.updated` (members before and after, so a person leaving a team is visible); `after` on role, key, person, link and team creation; `user.deleted` now says what the person held. No plain API key, password, link token or password hash appears in any row. The screen (`GET /audit`) is read by admin and manager only, and each workspace sees only its own rows. Not covered here: the platform owner's per-person module change (`PlatformAuditLog`, see `PersonModuleAccessAuditTest`).

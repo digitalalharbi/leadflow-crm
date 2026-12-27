@@ -159,8 +159,9 @@ class ReportShareController extends Controller
         $share = $this->shares()->where('uuid', $uuid)->firstOrFail();
         $this->authorize('update', $share);
 
+        $was = $share->status();
         $share->forceFill(['revoked_at' => now()])->save();
-        $this->audit->log('report_share.revoked', $request->user(), $share, ['after' => ['name' => $share->name]]);
+        $this->audit->log('report_share.revoked', $request->user(), $share, ['before' => ['name' => $share->name, 'status' => $was], 'after' => ['name' => $share->name, 'status' => $share->status()]]);
 
         return ApiResponse::success(['share' => $this->present($share->load('project', 'partner'))]);
     }
@@ -186,8 +187,9 @@ class ReportShareController extends Controller
         $share = $this->shares()->where('uuid', $uuid)->firstOrFail();
         $this->authorize('update', $share);
 
+        $was = $share->status();
         $share->forceFill($change)->save();
-        $this->audit->log($action, $request->user(), $share, ['after' => ['name' => $share->name, 'status' => $share->status()]]);
+        $this->audit->log($action, $request->user(), $share, ['before' => ['name' => $share->name, 'status' => $was], 'after' => ['name' => $share->name, 'status' => $share->status()]]);
 
         return ApiResponse::success(['share' => $this->present($share->load('project', 'partner'))]);
     }
@@ -255,10 +257,11 @@ class ReportShareController extends Controller
         $share = $this->shares()->where('uuid', $uuid)->firstOrFail();
         $this->authorize('update', $share);
 
+        $was = $share->status();
         $share->rotateToken();
         $share->revoked_at = null;
         $share->save();
-        $this->audit->log('report_share.regenerated', $request->user(), $share, ['after' => ['name' => $share->name]]);
+        $this->audit->log('report_share.regenerated', $request->user(), $share, ['before' => ['name' => $share->name, 'status' => $was, 'address' => 'previous'], 'after' => ['name' => $share->name, 'status' => $share->status(), 'address' => 'renewed']]);
 
         return ApiResponse::success(['share' => $this->present($share->load('project', 'partner'))]);
     }

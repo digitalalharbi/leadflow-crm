@@ -4685,7 +4685,7 @@ export default {
     status: { queued: 'بالانتظار', sending: 'يُرسل', sent: 'أُرسل', delivered: 'وصل', bounced: 'ارتدّ', failed: 'فشل', logged: 'سُجّل فقط' },
   },
   centre: {
-    title: 'التواصل', studioTitle: 'الرسائل', fine: 'تمام',
+    title: 'التواصل', studioTitle: 'الرسائل', fine: 'تمام', deck: { state: 'الحالة' },
     tab: { digests: 'الملخصات', conversations: 'المحادثات', approvals: 'الموافقات', studio: 'الرسائل', campaigns: 'الحملات', whatsapp: 'واتساب', delivery: 'التسليم', log: 'السجل' },
     studio: { kind: 'النوع', templates: 'قوالبي', library: 'مكتبة جاهزة', gallery: 'معرض' },
     card: {

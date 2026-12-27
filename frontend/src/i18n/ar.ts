@@ -4213,6 +4213,7 @@ export default {
     },
     public: publicPageAr.public,
     wizard: {
+    checkLink: 'اختبر الرابط', check: { https: 'اتصال آمن', public_host: 'عنوان عام', resolved: 'يُحَل', reachable: 'يفتح', utm: 'UTM على الرابط', ok: 'يفتح بسلام', reason: { invalid: 'العنوان غير صحيح', https_only: 'لازم https', not_public: 'العنوان غير عام ولا يُفتح', unresolved: 'ما نلقى العنوان', unreachable: 'ما فتح بالوقت المحدد', redirects: 'يحوّل إلى {{host}}', status: 'ردّ بخطأ', utm_missing: 'UTM غير مطابق لما في العنوان' } },
       title: 'رابط تتبّع جديد', madeTitle: 'رابطك جاهز', madeBody: 'تم إنشاؤه وهو يعمل الآن. استخدمه في أي مكان.',
       done: 'تم', back: 'رجوع', next: 'التالي', create: 'إنشاء الرابط', copy: 'نسخ الرابط', qr: 'رمز QR', preview: 'معاينة الصفحة', test: 'جرّب الرابط', analytics: 'فتح التحليلات',
       testHint: 'زر التجربة يفتح الوجهة الحقيقية ولا يُحسب نقرة.',
@@ -5006,11 +5007,6 @@ export default {
         action: {
           reassign: 'إعادة التعيين',
           export: 'التصدير',
-        },
-      },
-      creatives: {
-        field: {
-          revenue: 'الإيراد',
         },
       },
       partners: {

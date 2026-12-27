@@ -132,6 +132,69 @@ final class AdHierarchy
         })->sortBy(fn (array $r) => [$r['id'] === null ? 1 : 0, -$r['leads']])->values()->all();
     }
 
+    /** What a source family is, so ad platforms and every other door sit in one list with a mark and never sum reach. */
+    private const KIND = [
+        'meta' => 'ad', 'tiktok' => 'ad', 'snapchat' => 'ad', 'google_ads' => 'ad', 'linkedin' => 'ad', 'x' => 'ad',
+        'landing_page' => 'form', 'google_sheets' => 'sheet', 'webhook' => 'webhook', 'whatsapp' => 'chat',
+        'import' => 'import', 'manual' => 'manual', 'other' => 'other', 'unknown' => 'unknown',
+    ];
+
+    /**
+     * The top of the hierarchy: one row per source family, ad platforms and non-ad doors together, each with its mark
+     * (`kind`), the number of leads (the length of the list its `href` opens), registrations and duplicates, and the steps
+     * below it that this kind of source can ever give (`levels`; absent is said, not zeroed). Spend and reach are not here:
+     * they belong to ad platforms and are never added across them.
+     *
+     * @param  callable():Builder<Lead>  $scoped
+     * @return list<array<string,mixed>>
+     */
+    public static function sources(callable $scoped, ?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $raw = $scoped()->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->leftJoin('lead_source_events as e', fn ($j) => $j->on('e.lead_id', '=', 'leads.id')->on('e.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw("coalesce(nullif(leads.platform, ''), 'unknown') as platform, count(distinct leads.id) as leads, count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates")
+            ->groupByRaw("coalesce(nullif(leads.platform, ''), 'unknown')")->toBase()->get();
+
+        $families = [];
+
+        foreach ($raw as $r) {
+            $family = PlatformCapabilities::sourceOf($r->platform) ?? $r->platform;
+            $f = &$families[$family];
+            $f = ($f ?? ['leads' => 0, 'registrations' => 0, 'duplicates' => 0]);
+            $f['leads'] += (int) $r->leads;
+            $f['registrations'] += (int) $r->registrations;
+            $f['duplicates'] += (int) $r->duplicates;
+            unset($f);
+        }
+
+        $rows = [];
+
+        foreach ($families as $family => $f) {
+            $levels = [];
+            foreach (self::CAPABILITY as $level => $field) {
+                $levels[$level] = PlatformCapabilities::matrix()[$family][$field] ?? null;
+            }
+
+            $rows[] = [
+                'level' => 'source',
+                'id' => $family,
+                'kind' => self::KIND[$family] ?? 'other',
+                'leads' => $f['leads'],
+                'registrations' => $f['registrations'] > 0 ? $f['registrations'] : null,
+                'duplicates' => $f['registrations'] > 0 ? $f['duplicates'] : null,
+                // yes / partial / no per step, from the capability matrix; null where the source is not in it (a typed or imported row).
+                'levels' => $levels,
+                'href' => '/leads?'.http_build_query(array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => ['source' => $family]]),
+            ];
+        }
+
+        usort($rows, fn ($a, $b) => $b['leads'] <=> $a['leads']);
+
+        return $rows;
+    }
+
     /**
      * What one branch of the hierarchy became, step by step: leads, qualified, interested, opportunity, visit, reservation,
      * won (the funnel's own conditions), with the money of the won ones. Every step carries the list it counts (`href`

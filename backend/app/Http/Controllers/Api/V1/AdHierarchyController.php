@@ -21,7 +21,7 @@ class AdHierarchyController extends Controller
     {
         $this->authorize('export', Lead::class);
         $data = $request->validate([
-            'level' => ['required', 'in:'.implode(',', [...AdHierarchy::LEVELS, 'registration'])],
+            'level' => ['required', 'in:'.implode(',', [...AdHierarchy::LEVELS, 'registration', 'source'])],
             'hier' => ['nullable', 'array'],
             'hier.*' => ['nullable', 'string', 'max:191'],
             'date_from' => ['nullable', 'date'],
@@ -31,6 +31,10 @@ class AdHierarchyController extends Controller
         $user = $request->user();
         $scoped = fn () => Lead::query()->visibleTo($user);
         $hier = $data['hier'] ?? [];
+
+        if ($data['level'] === 'source') {
+            return ApiResponse::success(['level' => 'source', 'rows' => AdHierarchy::sources($scoped, $data['date_from'] ?? null, $data['date_to'] ?? null)]);
+        }
 
         if ($data['level'] === 'registration') {
             return ApiResponse::success(['level' => 'registration', 'rows' => AdHierarchy::registrations($scoped, $hier)]);

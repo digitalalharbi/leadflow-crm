@@ -23,6 +23,8 @@ export interface Anomaly {
   change_pct?: number | null
   /** The real list behind the figure, with the filters that make its length the figure. */
   href?: string | null
+  /** Why it was raised, in counts: the history compared, the records behind it and the line in force. */
+  why?: { rule: string; baseline_days: number; sample: number | null; threshold: number | null; threshold_unit: string | null; confidence: 'high' | 'medium' | 'low' } | null
   /** The platform that moved most against its own earlier daily average. */
   driver?: { platform: string; observed: number; expected: number } | null
 }

@@ -6,6 +6,7 @@ import { LinkWizard } from './LinkWizard'
 
 const createLink = vi.fn()
 const approveHost = vi.fn()
+const previewTestLink = vi.fn()
 
 vi.mock('@/features/leads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/leads')>()),
@@ -21,6 +22,7 @@ vi.mock('@/features/tracking', async (importOriginal) => ({
   fetchAttributionOptions: () => Promise.resolve({ campaigns: [{ id: 'c1', name: 'Summer Launch' }], ads: [], creatives: [], partners: [], reps: [], platforms: [] }),
   createLink: (...a: unknown[]) => createLink(...a),
   approveHost: (...a: unknown[]) => approveHost(...a),
+  previewTestLink: (...a: unknown[]) => previewTestLink(...a),
   testLink: () => Promise.resolve({ test: { live: true, allowed: true, type: 'landing_page', host: 'mohtam.test', resolved_url: null, open_url: null } }),
 }))
 vi.mock('@/features/hub', async (importOriginal) => ({
@@ -118,6 +120,24 @@ describe('the link builder', () => {
     await user.click(approve)
     expect(approveHost).toHaveBeenCalledWith('example.sa')
     expect(await screen.findByTestId('dest-approved')).toBeInTheDocument()
+  })
+
+  it('opens the final address once before saving, shows each check, and saves nothing', async () => {
+    previewTestLink.mockResolvedValue({ check: { ok: false, status: 302, final_url: 'https://example.sa/p?utm_source=facebook', host: 'example.sa', redirect_to: 'other.sa', reason: 'redirects', checks: { https: true, public_host: true, resolved: true, reachable: true, utm: true } } })
+    const user = userEvent.setup()
+    setup()
+    await toDestination(user)
+    await user.click(screen.getByTestId('dest-type-web'))
+    await user.type(screen.getByTestId('dest-url'), 'https://example.sa/p')
+    await user.click(screen.getByTestId('wizard-next'))
+    await user.click(screen.getByTestId('wizard-next'))
+    await user.click(await screen.findByTestId('wizard-preview-test'))
+
+    expect(await screen.findByTestId('wizard-preview-result')).toHaveAttribute('data-ok', 'false')
+    expect(screen.getByTestId('preview-check-utm')).toHaveAttribute('data-pass', 'true')
+    expect(screen.getByTestId('preview-verdict')).toHaveTextContent('other.sa')
+    expect(previewTestLink).toHaveBeenCalledWith('https://example.sa/p', expect.objectContaining({ utm_source: 'facebook' }))
+    expect(createLink).not.toHaveBeenCalled()
   })
 
   it('fills the UTMs a platform expects, and the campaign from its name', async () => {

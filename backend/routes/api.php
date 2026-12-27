@@ -148,6 +148,7 @@ use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuperAdmin\WslaCapturesController;
 use App\Http\Controllers\Api\V1\SuppressionController;
 use App\Http\Controllers\Api\V1\TaskController;
+use App\Http\Controllers\Api\V1\TemplateReplyController;
 use App\Http\Controllers\Api\V1\TestLeadController;
 use App\Http\Controllers\Api\V1\TrackBeaconController;
 use App\Http\Controllers\Api\V1\TrackingApprovedHostController;
@@ -521,6 +522,7 @@ Route::prefix('v1')->group(function () {
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);
             Route::post('/leads/{uuid}/messages', [LeadMessageController::class, 'store']);
+            Route::post('/leads/{uuid}/template-reply', [TemplateReplyController::class, 'store'])->middleware('throttle:30,1');
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
             Route::post('/leads/{uuid}/messages/{message}/cancel', [LeadMessageController::class, 'cancel'])->whereUuid('message');
             Route::post('/leads/{uuid}/messages/{message}/retry', [LeadMessageController::class, 'retry'])->whereUuid('message')->middleware('throttle:20,1');

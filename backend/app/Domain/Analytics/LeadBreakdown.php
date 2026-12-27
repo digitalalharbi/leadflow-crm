@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 final class LeadBreakdown
 {
     /** The columns a breakdown can be cut by; each is a filter the list already understands. */
-    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]',
+    public const COLUMNS = ['platform' => 'platform[]', 'status' => 'status[]', 'source' => 'source', 'interest_level' => 'interest_level[]', 'temperature' => 'temperature[]', 'campaign_name' => 'campaign_name', 'qualification_status' => 'qualification_status[]',
         // What the buyer told the form: columns the lead already carries, each with an exact-match list filter of the same name.
         'purchase_purpose' => 'purchase_purpose[]', 'payment_method' => 'payment_method[]', 'purchase_timeline' => 'purchase_timeline[]', 'bedrooms' => 'bedrooms[]'];
 
@@ -61,6 +61,9 @@ final class LeadBreakdown
 
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
+
+    /** A group smaller than this is never shown to a reader outside the workspace: a handful of people in one city is a person. */
+    public const HIDE_BELOW = 5;
 
     private const LIMIT = 50;
 
@@ -155,7 +158,7 @@ final class LeadBreakdown
      *
      * @return array{dimension:string,by:string,total:int,outside:int,rows:list<?string>,cols:list<?string>,cells:list<array{row:?string,col:?string,count:int,href:?string}>}|null
      */
-    public function cross(Request $request, User $user, string $dimension, string $by): ?array
+    public function cross(Request $request, User $user, string $dimension, string $by, ?int $hideBelow = null): ?array
     {
         if (! $this->crossable($dimension) || ! $this->crossable($by) || $dimension === $by) {
             return null;
@@ -180,6 +183,20 @@ final class LeadBreakdown
                 'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::crossParam($dimension) => $row, self::crossParam($by) => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
             ];
         })->values()->all();
+
+        if ($hideBelow !== null) {
+            // A reader outside the workspace: no cell, row or column under the threshold, and what is left over is withheld if it is small
+            // (the total minus what is shown must not single a small group out). Links are never given outside.
+            $rowTotal = collect($cells)->groupBy('row')->map(fn ($g) => (int) $g->sum('count'));
+            $colTotal = collect($cells)->groupBy('col')->map(fn ($g) => (int) $g->sum('count'));
+            $cells = array_values(array_filter($cells, fn ($c) => $c['count'] >= $hideBelow && ($rowTotal[(string) $c['row']] ?? 0) >= $hideBelow && ($colTotal[(string) $c['col']] ?? 0) >= $hideBelow));
+            $cells = array_map(fn ($c) => ['href' => null] + $c, $cells);
+            $rows = array_values(array_filter($rows, fn ($r) => collect($cells)->contains(fn ($c) => $c['row'] === $r)));
+            $cols = array_values(array_filter($cols, fn ($c2) => collect($cells)->contains(fn ($c) => $c['col'] === $c2)));
+            $outside = $total - (int) array_sum(array_column($cells, 'count'));
+
+            return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $outside >= $hideBelow ? $outside : null, 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
+        }
 
         return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $total - (int) array_sum(array_column($cells, 'count')), 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
     }

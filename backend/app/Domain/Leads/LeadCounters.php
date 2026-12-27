@@ -125,7 +125,7 @@ final class LeadCounters
         'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
-        'cohort_contacted', 'cohort_replied', 'cohort_unanswered', 'message_failed', 'interest_late',
+        'cohort_contacted', 'cohort_replied', 'cohort_unanswered', 'message_failed', 'interest_late', 'rep_called', 'rep_whatsapped', 'rep_no_action',
     ];
 
     /**
@@ -202,6 +202,10 @@ final class LeadCounters
             // Coming toward us: interested or better, and still open.
             'interested' => "({$open} and leads.interest_level in ('interested','hot','visit_ready','reservation_ready'))",
             // A message to this person failed in the last week: a failure from March is history, not a task.
+            // What the team did on a lead, from the activity log: a lead counts once per action type, however many times it was done.
+            'rep_called' => "(exists (select 1 from lead_activities ra where ra.tenant_id = leads.tenant_id and ra.lead_id = leads.id and ra.type = 'called'))",
+            'rep_whatsapped' => "(exists (select 1 from lead_activities ra where ra.tenant_id = leads.tenant_id and ra.lead_id = leads.id and ra.type = 'whatsapp_sent'))",
+            'rep_no_action' => "(not exists (select 1 from lead_activities ra where ra.tenant_id = leads.tenant_id and ra.lead_id = leads.id and ra.type in ('called','whatsapp_sent')))",
             'message_failed' => sprintf("({$open} and exists (select 1 from lead_messages lm where lm.tenant_id = leads.tenant_id and lm.lead_id = leads.id and lm.status = 'failed' and lm.created_at >= '%s'))", now()->utc()->subDays(7)->format('Y-m-d H:i:s')),
             // An interested lead nobody has answered within its level's window: the same clock as InterestSla,
             // with the same per-project threshold (Thresholds::sql is the SQL form of Thresholds::forLead).

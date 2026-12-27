@@ -51,6 +51,9 @@ final class KpiRegistry
         'unassessed' => ['لم يُقيَّم', 'مفتوح ولم يُحكم عليه بعد'],
         'unreachable' => ['تعذّر الوصول', 'مرّ كل تسلسل التواصل ولم يجب أحد'],
         'ready' => ['جاهز للإجراء', 'جاهز لزيارة أو حجز'],
+        'rep_called' => ['اتصلنا به', 'سجلنا له اتصالًا مرة أو أكثر، ويُعدّ مرة واحدة'],
+        'rep_whatsapped' => ['راسلناه واتساب', 'أرسلنا له واتساب مرة أو أكثر، ويُعدّ مرة واحدة'],
+        'rep_no_action' => ['بلا تواصل', 'لا اتصال ولا واتساب مسجّل'],
         'message_failed' => ['فشلت رسائلهم', 'مفتوح وفشلت له رسالة خلال آخر ٧ أيام'],
         'interest_late' => ['تجاوز مهلة الرد', 'مهتم ولم يجبه أحد خلال مهلة مستواه'],
     ];
@@ -127,6 +130,7 @@ final class KpiRegistry
         'attention_all' => false, 'reply_waiting' => false, 'due_later_today' => false, 'hot_unassigned' => false, 'no_reply_48h' => false,
         'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false, 'interest_late' => false, 'team_waiting' => false,
         'unattempted' => false, 'attempted_in_target' => false, 'won_revenue' => false,
+        'rep_called' => false, 'rep_whatsapped' => false, 'rep_no_action' => false,
         // Ad figures: what was shown and what it brought are plain counts; anything that is a price or a spend is money.
         'ad_impressions' => true, 'ad_clicks' => true, 'ad_ctr' => true, 'ad_reach' => true, 'ad_frequency' => true, 'ad_platform_leads' => true, 'ad_leads' => true, 'ad_qualified' => true,
         'ad_spend' => false, 'ad_cpc' => false, 'ad_cpm' => false, 'ad_cpl' => false, 'ad_cost_per_qualified' => false,

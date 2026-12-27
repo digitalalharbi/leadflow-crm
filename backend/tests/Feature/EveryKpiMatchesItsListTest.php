@@ -53,6 +53,11 @@ class EveryKpiMatchesItsListTest extends TestCase
                     'last_customer_message_at' => $h('inbound', 5) === 0 ? now()->subHours(2) : null,
                 ]);
 
+                // What the team did, from the activity log: some leads were called, some written to on WhatsApp, some both.
+                foreach (['called' => $h('call', 3) === 0, 'whatsapp_sent' => $h('wa', 4) === 0] as $type => $did) {
+                    $did && DB::table('lead_activities')->insert(['uuid' => (string) Str::uuid(), 'tenant_id' => $lead->tenant_id, 'lead_id' => $lead->id, 'type' => $type, 'created_at' => now(), 'updated_at' => now()]);
+                }
+
                 if ($h('failed', 10) === 3) {
                     DB::table('lead_messages')->insert(['uuid' => (string) Str::uuid(), 'tenant_id' => $lead->tenant_id, 'lead_id' => $lead->id, 'direction' => 'outbound', 'channel' => 'whatsapp', 'status' => 'failed', 'failed_at' => now()->subDay(), 'created_at' => now()->subDay(), 'updated_at' => now()->subDay()]);
                 }

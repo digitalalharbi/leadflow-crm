@@ -19,6 +19,7 @@ use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\LostReason;
 use App\Models\TrackingLink;
@@ -274,6 +275,8 @@ class LeadQueryBuilder
                 ->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates')
                 ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))))))
             ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
+            // The leads one form brought in, merged repeats left out: the list behind a form's answer numbers (FormAnswerAnalytics).
+            ->when($request->filled('landing_form'), fn ($q) => $q->whereNull('leads.merged_into_id')->whereIn('leads.landing_form_id', LandingForm::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('landing_form')))->select('id')))
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
             // "Reached this step or any later one", from the funnel's own conditions (LeadFunnel), so the count on a funnel and the list it opens cannot differ.

@@ -8,6 +8,7 @@ use App\Jobs\ProcessLeadImport;
 use App\Models\Import;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ImportController extends Controller
 {
+    public function __construct(private AuditLogger $audit) {}
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Import::class);
@@ -131,6 +134,7 @@ class ImportController extends Controller
             'status' => Import::PROCESSING,
         ]);
 
+        $this->audit->log('import.started', $request->user(), $import, ['after' => ['status' => Import::PROCESSING, 'columns' => count($data['mapping']), 'project' => ! empty($data['project_id'])]]);
         ProcessLeadImport::dispatch($import->id, $import->tenant_id)->onQueue('heavy');
 
         return ApiResponse::success(['import' => $this->present($import->fresh())], 'Import started.');

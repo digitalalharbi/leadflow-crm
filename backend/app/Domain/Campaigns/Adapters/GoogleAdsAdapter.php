@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns\Adapters;
 
 use App\Domain\Campaigns\AdPlatform;
+use App\Domain\Campaigns\Contracts\AdBreakdownSource;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use App\Support\GoogleAdsToken;
@@ -19,7 +20,7 @@ use RuntimeException;
  * Access tokens are minted from the refresh token and cached for their life.
  * Money is in micros. Hierarchy: campaign → ad group → ad group ad.
  */
-class GoogleAdsAdapter extends AbstractAdAdapter
+class GoogleAdsAdapter extends AbstractAdAdapter implements AdBreakdownSource
 {
     protected const SUPPORTED = ['pause', 'resume', 'update_budget', 'create_campaign', 'schedule'];
 
@@ -150,6 +151,52 @@ class GoogleAdsAdapter extends AbstractAdAdapter
             'revenue_minor' => (int) round(((float) ($r['metrics']['conversionsValue'] ?? 0)) * 100),
             'currency' => $account->currency,
         ], $rows);
+    }
+
+    public function breakdownDimensions(): array
+    {
+        return ['geo', 'placement', 'device', 'video'];
+    }
+
+    /** Geography from `geographic_view`, device and network (the placement Google exposes at campaign level) as segments. */
+    public function breakdowns(AdConnection $connection, AdAccount $account, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $range = sprintf("segments.date BETWEEN '%s' AND '%s'", $from->toDateString(), $to->toDateString());
+        $out = [];
+
+        foreach ([
+            'geo' => ["SELECT campaign.id, segments.date, geographic_view.country_criterion_id, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM geographic_view WHERE {$range}", fn ($r) => (string) ($r['geographicView']['countryCriterionId'] ?? '')],
+            'device' => ["SELECT campaign.id, segments.date, segments.device, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE {$range}", fn ($r) => (string) ($r['segments']['device'] ?? '')],
+            'placement' => ["SELECT campaign.id, segments.date, segments.ad_network_type, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE {$range}", fn ($r) => (string) ($r['segments']['adNetworkType'] ?? '')],
+        ] as $dimension => [$gaql, $value]) {
+            foreach ($this->query($connection, $account->external_id, $gaql) as $r) {
+                $m = $r['metrics'] ?? [];
+
+                if ($value($r) === '' || ! isset($r['campaign']['id'])) {
+                    continue;
+                }
+
+                $out[] = [
+                    'dimension' => $dimension, 'value' => $value($r), 'campaign_external_id' => (string) $r['campaign']['id'], 'date' => (string) ($r['segments']['date'] ?? ''),
+                    'spend_minor' => isset($m['costMicros']) ? self::minorFromMicros($m['costMicros']) : null,
+                    'impressions' => isset($m['impressions']) ? (int) $m['impressions'] : null,
+                    'clicks' => isset($m['clicks']) ? (int) $m['clicks'] : null,
+                    'leads' => isset($m['conversions']) ? (int) round((float) $m['conversions']) : null,
+                    'video_views' => null, 'video_completed' => null, 'currency' => $account->currency,
+                ];
+            }
+        }
+
+        // Video: views only. Google reports completion as a rate, not a count, so completed stays null.
+        foreach ($this->query($connection, $account->external_id, "SELECT campaign.id, segments.date, metrics.video_views FROM campaign WHERE {$range} AND metrics.video_views > 0") as $r) {
+            $out[] = [
+                'dimension' => 'video', 'value' => 'all', 'campaign_external_id' => (string) ($r['campaign']['id'] ?? ''), 'date' => (string) ($r['segments']['date'] ?? ''),
+                'spend_minor' => null, 'impressions' => null, 'clicks' => null, 'leads' => null,
+                'video_views' => (int) ($r['metrics']['videoViews'] ?? 0), 'video_completed' => null, 'currency' => $account->currency,
+            ];
+        }
+
+        return array_values(array_filter($out, fn ($r) => $r['campaign_external_id'] !== '' && $r['date'] !== ''));
     }
 
     public function leadForms(AdConnection $connection, AdAccount $account): ?array

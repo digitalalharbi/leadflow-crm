@@ -18,6 +18,7 @@ class MetricSnapshot extends Model
         'project_id', 'ad_account_id', 'platform', 'level', 'campaign_id', 'ad_set_id', 'ad_id',
         'date', 'spend_minor', 'impressions', 'clicks', 'leads', 'purchases', 'revenue_minor',
         'currency', 'raw',
+        'reach', 'frequency', 'video_views', 'video_p25', 'video_p50', 'video_p75', 'video_p100', 'video_avg_watch_seconds',
     ];
 
     protected function casts(): array
@@ -30,6 +31,14 @@ class MetricSnapshot extends Model
             'leads' => 'integer',
             'purchases' => 'integer',
             'revenue_minor' => 'integer',
+            'reach' => 'integer',
+            'frequency' => 'float',
+            'video_views' => 'integer',
+            'video_p25' => 'integer',
+            'video_p50' => 'integer',
+            'video_p75' => 'integer',
+            'video_p100' => 'integer',
+            'video_avg_watch_seconds' => 'float',
             'raw' => 'array',
         ];
     }

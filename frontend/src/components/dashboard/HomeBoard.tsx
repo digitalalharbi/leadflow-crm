@@ -496,7 +496,7 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
         </ul>
       )}
       {waiting.length > 2 && !allWaiting && (
-        <button type="button" className="pressable self-start rounded-full bg-[var(--color-chrome-fill)] px-3 py-1.5 text-[0.875rem] font-medium sm:hidden" onClick={() => setAllWaiting(true)} data-testid="attention-more">{t('common.more', { count: waiting.length - 2 })}</button>
+        <button type="button" className="pressable self-start rounded-full bg-[var(--color-chrome-fill)] px-3 py-1.5 text-[0.875rem] font-medium sm:hidden" onClick={() => setAllWaiting(true)} data-testid="attention-more">{t('boards.more', { count: waiting.length - 2 })}</button>
       )}
 
       {command.recommended.length === 0 ? (

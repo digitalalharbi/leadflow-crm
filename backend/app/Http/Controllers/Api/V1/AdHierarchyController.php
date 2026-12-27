@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Support\ApiResponse;
 use App\Support\CsvWriter;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 
 /**
@@ -83,7 +84,7 @@ class AdHierarchyController extends Controller
         $this->authorize('export', Lead::class);
         $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365'], 'compare' => ['nullable', 'boolean']]);
         $days = (int) ($data['days'] ?? 30);
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
         $out = AdDiscovery::build($request->user(), $from, now());
 
         // The window just before, in the same length. The key exists only when asked (comparison off = no key); a window with no leads is null, not zero.
@@ -101,7 +102,7 @@ class AdHierarchyController extends Controller
         $this->authorize('export', Lead::class);
         $days = max(1, min(365, (int) $request->input('days', 30)));
 
-        return ApiResponse::success(['traits' => AdDiscovery::contentTraits($request->user(), now()->subDays($days - 1)->startOfDay(), now())]);
+        return ApiResponse::success(['traits' => AdDiscovery::contentTraits($request->user(), WorkspaceDay::daysAgo($days - 1), now())]);
     }
 
     /** What discovery shows, as one file: a line per unqualified source, per shared content and per origin class, each with the number its list opens. */
@@ -109,7 +110,7 @@ class AdHierarchyController extends Controller
     {
         $this->authorize('export', Lead::class);
         $days = max(1, min(365, (int) $request->input('days', 30)));
-        $d = AdDiscovery::build($request->user(), now()->subDays($days - 1)->startOfDay(), now());
+        $d = AdDiscovery::build($request->user(), WorkspaceDay::daysAgo($days - 1), now());
 
         return response()->streamDownload(function () use ($d) {
             $out = fopen('php://output', 'w');

@@ -126,6 +126,7 @@ use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\SalesCapacityController;
 use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
+use App\Http\Controllers\Api\V1\SalesPaceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
 use App\Http\Controllers\Api\V1\SalesTeamController;
 use App\Http\Controllers\Api\V1\SavedViewController;
@@ -148,6 +149,7 @@ use App\Http\Controllers\Api\V1\SuperAdmin\TenantController;
 use App\Http\Controllers\Api\V1\SuperAdmin\WslaCapturesController;
 use App\Http\Controllers\Api\V1\SuppressionController;
 use App\Http\Controllers\Api\V1\TaskController;
+use App\Http\Controllers\Api\V1\TemplateReplyController;
 use App\Http\Controllers\Api\V1\TestLeadController;
 use App\Http\Controllers\Api\V1\TrackBeaconController;
 use App\Http\Controllers\Api\V1\TrackingApprovedHostController;
@@ -172,6 +174,7 @@ use App\Http\Controllers\EmailInboundController;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsurePlatformSession;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\PublicLinkHeaders;
 use App\Http\Middleware\RequireVerifiedEmail;
 use App\Http\Middleware\RequireWorkspaceMfa;
 use App\Support\ApiResponse;
@@ -239,8 +242,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/public/contact', [PublicContactController::class, 'store'])->middleware('throttle:5,1');
     // The price list. Public and read-only; no public route opens a company.
     Route::get('/public/plans', [PublicPlansController::class, 'plans'])->middleware('throttle:60,1');
-    Route::get('/shared/reports/{token}', SharedReportController::class)->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{40}');
-    Route::get('/shared/reports/{token}/export', [SharedReportController::class, 'export'])->middleware('throttle:20,1')->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/shared/reports/{token}', SharedReportController::class)->middleware([PublicLinkHeaders::class, 'throttle:60,1'])->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/shared/reports/{token}/export', [SharedReportController::class, 'export'])->middleware([PublicLinkHeaders::class, 'throttle:20,1'])->where('token', '[A-Za-z0-9]{40}');
 
     // A person's calendar feed, read by their calendar app. The secret in the address is the credential.
     Route::get('/public/calendar/{token}.ics', [CalendarController::class, 'publicFeed'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{48}');
@@ -406,6 +409,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/insights', [InsightController::class, 'index']);
             Route::get('/kpis', [InsightController::class, 'kpis']);
             Route::get('/analytics/breakdown', [InsightController::class, 'breakdown']);
+            Route::get('/analytics/periods', [InsightController::class, 'periods']);
             Route::get('/insights/recommendations', [InsightController::class, 'recommendations']);
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
@@ -520,6 +524,7 @@ Route::prefix('v1')->group(function () {
             // Conversation
             Route::get('/leads/{uuid}/messages', [LeadMessageController::class, 'index']);
             Route::post('/leads/{uuid}/messages', [LeadMessageController::class, 'store']);
+            Route::post('/leads/{uuid}/template-reply', [TemplateReplyController::class, 'store'])->middleware('throttle:30,1');
             Route::post('/leads/{uuid}/messages/preview', [LeadMessageController::class, 'preview']);
             Route::post('/leads/{uuid}/messages/{message}/cancel', [LeadMessageController::class, 'cancel'])->whereUuid('message');
             Route::post('/leads/{uuid}/messages/{message}/retry', [LeadMessageController::class, 'retry'])->whereUuid('message')->middleware('throttle:20,1');
@@ -544,6 +549,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/qualification/decision', [QualificationDecisionController::class, 'decide']);
             Route::post('/qualification/bulk', [QualificationDecisionController::class, 'bulk']);
             Route::get('/qualification/board', [QualificationDecisionController::class, 'board']);
+            Route::get('/qualification/rules', [QualificationRulesController::class, 'readable']);
             Route::get('/settings/qualification-rules', [QualificationRulesController::class, 'show']);
             Route::patch('/settings/qualification-rules', [QualificationRulesController::class, 'update']);
             Route::post('/settings/qualification-rules/run', [QualificationRulesController::class, 'run']);
@@ -555,6 +561,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
             Route::get('/sales/capacity', [SalesCapacityController::class, 'index']);
+            Route::get('/sales/pace', [SalesPaceController::class, 'index']);
             Route::get('/sales/goals', [SalesGoalController::class, 'index']);
             Route::put('/sales/goals', [SalesGoalController::class, 'update']);
             Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
@@ -671,6 +678,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/links/preview-test', [TrackingLinkController::class, 'previewTest'])->middleware('throttle:20,1');
             Route::post('/tracking/links', [TrackingLinkController::class, 'store']);
             Route::get('/tracking/links/{uuid}', [TrackingLinkController::class, 'show'])->whereUuid('uuid');
+            Route::get('/tracking/links/{uuid}/macros', [TrackingLinkController::class, 'macros'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/qr', [TrackingLinkController::class, 'qr'])->whereUuid('uuid');
             Route::get('/tracking/links/{uuid}/revisions', [TrackingLinkController::class, 'revisions'])->whereUuid('uuid');
             Route::post('/tracking/links/{uuid}/test', [TrackingLinkController::class, 'test'])->whereUuid('uuid');
@@ -718,6 +726,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/forms/{uuid}/publish', [LandingFormController::class, 'publish'])->whereUuid('uuid');
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
+            Route::get('/tracking/forms/{uuid}/aftercare', [LandingFormController::class, 'aftercare'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
             Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
@@ -833,6 +842,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'index']);
             Route::post('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'store']);
             Route::patch('/report-schedules/{uuid}', [ReportScheduleController::class, 'update']);
+            Route::post('/report-schedules/{uuid}/approve', [ReportScheduleController::class, 'approve']);
             Route::delete('/report-schedules/{uuid}', [ReportScheduleController::class, 'destroy']);
             Route::get('/email-deliveries', [EmailDeliveryController::class, 'index']);
             Route::post('/email-deliveries/{uuid}/retry', [EmailDeliveryController::class, 'retry']);
@@ -867,6 +877,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);
             Route::get('/campaigns/{uuid}', [CampaignController::class, 'show'])->whereUuid('uuid');
             Route::post('/campaigns/{uuid}/operate', [CampaignController::class, 'operate'])->whereUuid('uuid');
+            Route::get('/campaigns/{uuid}/breakdowns', [CampaignController::class, 'breakdowns'])->whereUuid('uuid');
             Route::get('/campaigns/{uuid}/tracking-health', [CampaignController::class, 'trackingHealth'])->whereUuid('uuid');
 
             // Nothing reaches an ad account except through here.
@@ -898,7 +909,9 @@ Route::prefix('v1')->group(function () {
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
+            Route::get('/ad-hierarchy/path', [AdHierarchyController::class, 'path']);
             Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
+            Route::get('/ad-discovery', [AdHierarchyController::class, 'discovery']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/drafts', [CreativeController::class, 'store'])->whereUuid('uuid');
@@ -947,6 +960,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
             Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
+            Route::get('/integrations/hub/lifecycle', [IntegrationHubController::class, 'lifecycle']);
             Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
             Route::get('/integrations/hub/dead-letters', [IntegrationHubController::class, 'deadLetters']);
@@ -1066,6 +1080,7 @@ Route::prefix('v1')->group(function () {
 
             Route::patch('/integrations/{uuid}', [IntegrationController::class, 'update']);
             Route::delete('/integrations/{uuid}', [IntegrationController::class, 'destroy']);
+            Route::patch('/integrations/{uuid}/silence', [IntegrationController::class, 'silence']);
             Route::post('/integrations/{uuid}/sync', [IntegrationController::class, 'sync']);
             Route::post('/integrations/{uuid}/history', [IntegrationController::class, 'history'])->middleware('throttle:3,1');
             Route::get('/integrations/{uuid}/catch-ups', [IntegrationCatchupController::class, 'index']);
@@ -1102,6 +1117,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/imports/{uuid}/history/dry-run', [HistoryImportController::class, 'dryRun'])->middleware('throttle:20,1');
             Route::post('/imports/{uuid}/history/approve', [HistoryImportController::class, 'approve'])->middleware('throttle:10,1');
             Route::post('/imports/{uuid}/history/rollback', [HistoryImportController::class, 'rollback'])->middleware('throttle:10,1');
+            Route::get('/imports/{uuid}/history/reconcile', [HistoryImportController::class, 'reconcile'])->middleware('throttle:30,1');
 
             /*
              * Sales demo helper. Registered only outside production: it creates a

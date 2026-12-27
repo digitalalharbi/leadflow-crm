@@ -6,6 +6,7 @@ use App\Models\Ad;
 use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -27,7 +28,7 @@ class CreativeAgent
     /** @return list<Finding> */
     public function review(?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $findings = [];
 
         $campaigns = Campaign::query()->whereNull('archived_at')->get()->keyBy('id');

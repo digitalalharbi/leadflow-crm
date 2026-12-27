@@ -8,6 +8,7 @@ use App\Models\Integration;
 use App\Models\Lead;
 use App\Services\Integrations\LeadPuller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -119,11 +120,59 @@ class XLeadExportTest extends TestCase
         $this->actingAs($this->b['admin'])->postJson('/api/v1/ad-connections/x/leads', ['account_id' => 'acct1'])->assertStatus(422);
     }
 
+    /** Synthetic history in an isolated test workspace: 70 days back is read as three windows, once each, and never leaks. */
+    public function test_a_history_start_reads_forward_in_thirty_day_windows_without_overlap_or_duplicates(): void
+    {
+        $i = $this->connect($this->a, 'a');
+        $other = $this->connect($this->b, 'b');
+        $from = now()->subDays(70)->toDateString();
+        DB::table('integrations')->where('id', $i->id)->update(['config' => json_encode(array_merge((array) $i->config, ['x_history_from' => $from]))]);
+        $windows = [];
+        Http::fake(function ($request) use (&$windows) {
+            $url = $request->url();
+
+            if (str_contains($url, '/lead_forms')) {
+                return Http::response(['data' => [['id' => 'f1']]]);
+            }
+
+            if ($request->method() === 'POST') {
+                parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+                $windows[] = [(int) $q['start_epoch'], (int) $q['end_epoch']];
+
+                return Http::response(['data' => ['id' => 'job'.count($windows)]]);
+            }
+
+            if (str_contains($url, '/download')) {
+                return Http::response([['FULL_NAME' => 'Synthetic '.count($windows), 'PHONE_NUMBER' => '05123456'.str_pad((string) count($windows), 2, '0', STR_PAD_LEFT)]]);
+            }
+
+            return Http::response(['data' => ['status' => 'COMPLETED']]);
+        });
+
+        for ($round = 0; $round < 8; $round++) {
+            $this->pull($this->a, $i);
+        }
+
+        $this->assertGreaterThanOrEqual(3, count($windows));
+        $this->assertSame(strtotime($from), $windows[0][0], 'the first window starts at the asked date');
+        $this->assertSame(30 * 86400, $windows[0][1] - $windows[0][0]);
+
+        foreach (array_slice($windows, 1, 2) as $n => $w) {
+            $this->assertSame($windows[$n][1], $w[0], 'each window starts where the last ended');
+        }
+
+        $this->assertGreaterThanOrEqual(2, Lead::withoutGlobalScopes()->where('tenant_id', $this->a['tenant']->id)->count(), 'each collected window brings its own people');
+        $this->assertSame(0, Lead::withoutGlobalScopes()->where('tenant_id', $this->b['tenant']->id)->count(), 'the other workspace holds nothing');
+        $this->assertArrayNotHasKey('catchup_from', Integration::withoutGlobalScopes()->find($i->id)->config);
+        $this->assertArrayNotHasKey('x_history_from', Integration::withoutGlobalScopes()->find($other->id)->config);
+    }
+
     public function test_the_matrix_says_what_x_really_offers(): void
     {
         $matrix = (new IntegrationCapabilities)->matrix();
 
         $this->assertNotNull($matrix['x']['lead_pull']['status']);
+        $this->assertNotNull($matrix['x']['history_import']['status'], 'history is read in windows, by the same export jobs');
         $this->assertSame('platform_has_no_push', $matrix['x']['webhook']['reason']);
         // X sign-in is built (OAuth 1.0a, each workspace approves for its own access pair): the cell holds a status, not a "not offered" reason.
         $this->assertNotNull($matrix['x']['oauth']['status']);

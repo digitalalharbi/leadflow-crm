@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ExternalLink, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DecisionCard, type ImpactStatus } from '@/components/ui'
 import { Hint, OptionChips } from '@/components/boards'
@@ -10,6 +10,7 @@ import { isExternal } from '@/lib/permissions'
 import { useAuth } from '@/stores/auth'
 import { fetchRecommendationImpact, fetchRecommendedActions, NEXT_STEP, SCOPE_KINDS, stepRecommendedAction, type ActionStep, type RecommendedAction } from '@/features/recommendedActions'
 import { formatNumber } from '@/lib/format'
+import { cn } from '@/lib/cn'
 
 /** Where an action stands on the question "did it work": not run, nothing to measure with, or the measured direction. */
 function impactStatus(a: RecommendedAction): ImpactStatus {
@@ -33,6 +34,8 @@ export function RecommendedActionList() {
   const user = useAuth((s) => s.user)
   const [scope, setScope] = useState('')
   const [view, setView] = useState('')
+  // On a phone one decision is shown at a time (the rest are one press away), so four cards are not four screens.
+  const [at, setAt] = useState(0)
   // The server answers only somebody who sees every lead and works here: a rep, a client or a broker does not ask.
   const allowed = user?.role !== 'sales' && !isExternal(user)
   const q = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: allowed })
@@ -61,6 +64,7 @@ export function RecommendedActionList() {
   const items = view && VIEWS[view] ? inScope.filter(VIEWS[view]) : inScope
 
   if (open.length === 0) return null
+  const here = Math.min(at, Math.max(0, items.length - 1))
 
   const num = (v: number) => formatNumber(v, i18n.language)
   const figure = (v: number | null) => (v === null ? null : num(v))
@@ -87,14 +91,21 @@ export function RecommendedActionList() {
           />
         )}
       </div>
+      {items.length > 1 && (
+        <div className="flex items-center justify-between gap-2 sm:hidden" data-testid="recommended-pager">
+          <button type="button" className="chrome-circle !size-9" aria-label={t('common.previous')} disabled={here === 0} onClick={() => setAt(here - 1)} data-testid="recommended-prev"><ChevronRight className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden /></button>
+          <span className="text-[0.875rem] font-semibold tabular-nums" dir="ltr">{here + 1} / {items.length}</span>
+          <button type="button" className="chrome-circle !size-9" aria-label={t('common.next')} disabled={here >= items.length - 1} onClick={() => setAt(here + 1)} data-testid="recommended-next"><ChevronLeft className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden /></button>
+        </div>
+      )}
       <div className="grid gap-2 sm:grid-cols-2">
-        {items.map((a) => {
+        {items.map((a, index) => {
           const next = NEXT_STEP[a.status]
           const subject = a.scope_kind && a.scope_ref ? `${t(`recommended.scope.${a.scope_kind}`)}: ${a.scope_ref}` : null
 
           return (
+            <div key={a.id} className={cn('min-w-0', index !== here && 'max-sm:hidden')}>
             <DecisionCard
-              key={a.id}
               testId={`recommended-${a.id}`}
               compact
               title={t(`recommended.action.${a.action}`, { defaultValue: a.action })}
@@ -120,6 +131,7 @@ export function RecommendedActionList() {
               // A figure appears once there is one to compare; a proposal or a channel fix with no metric shows no empty chip.
               impact={a.baseline === null ? undefined : { before: figure(a.baseline), after: figure(a.after), status: impactStatus(a) }}
             />
+            </div>
           )
         })}
       </div>

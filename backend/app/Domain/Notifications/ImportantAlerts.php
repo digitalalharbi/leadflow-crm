@@ -2,6 +2,7 @@
 
 namespace App\Domain\Notifications;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Messaging\DeliveryWatch;
@@ -211,6 +212,25 @@ class ImportantAlerts
         self::fromTemplate('reservation_intent', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
     }
 
+    /**
+     * Interested leads nobody answered in time, as one line to the managers: the number is LeadCounters' `interest_late`,
+     * the very list the link opens. Told once an episode (and louder after a day); closed when the list is empty.
+     */
+    public static function replyOverdueBacklog(int $count): void
+    {
+        if ($count <= 0) {
+            AlertLedger::recover('reply_overdue_backlog');
+
+            return;
+        }
+
+        if (AlertLedger::raise('reply_overdue_backlog', 240, 1440) === AlertLedger::QUIET) {
+            return;
+        }
+
+        self::fromTemplate('reply_overdue_backlog', self::managers(), ['count' => $count], null, '/leads?view=interest_late');
+    }
+
     /** A connected platform that has stopped delivering or reporting: once per platform per day, to the managers. */
     public static function trackingFailure(string $platform, string $label, string $why): void
     {
@@ -248,13 +268,17 @@ class ImportantAlerts
     }
 
     /** Something about spend or results moved far outside its normal range. One per kind of anomaly per day. */
-    public static function budgetAnomaly(string $key, string $title, string $body, ?string $link = '/campaigns'): void
+    public static function budgetAnomaly(string $key, string $title, string $body, ?string $link = '/campaigns', ?string $bodyWithoutMoney = null): void
     {
         if (AlertLedger::raise("budget_anomaly:{$key}", 1440, 2880) === AlertLedger::QUIET) {
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification('budget_anomaly', $title, $body, null, $link, 'warning'));
+        // A manager the workspace took spend from is told the same thing without the figure.
+        [$sees, $blind] = self::managers()->partition(fn (User $user) => Permissions::has($user, 'spend.view'));
+
+        self::send($sees, new ImportantNotification('budget_anomaly', $title, $body, null, $link, 'warning'));
+        self::send($blind, new ImportantNotification('budget_anomaly', $title, $bodyWithoutMoney ?? $body, null, $link, 'warning'));
     }
 
     public static function appointmentRequested(Lead $lead): void
@@ -286,10 +310,13 @@ class ImportantAlerts
             return;
         }
 
+        // The link opens that rule's own history (the failed steps are in it), not the whole automation screen.
+        $ruleUuid = $ruleId ? AutomationRule::query()->whereKey($ruleId)->value('uuid') : null;
+
         self::fromTemplate('automation_failed', self::managers(), [
             'rule_prefix' => fn (string $locale) => $ruleName ? ($locale === 'en' ? "Rule “{$ruleName}”: " : "القاعدة «{$ruleName}»: ") : '',
             'why' => fn (string $locale) => $why ?? ($locale === 'en' ? 'No action was carried out.' : 'لم يُنفَّذ إجراء.'),
-        ], null, '/automation');
+        ], null, $ruleUuid ? '/automation?tab=history&rule='.$ruleUuid : '/automation');
     }
 
     /** An agent the workspace wrote failed and its retries are spent: one message per agent per day, to the managers. */

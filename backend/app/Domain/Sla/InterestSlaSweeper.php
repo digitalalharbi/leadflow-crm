@@ -3,6 +3,7 @@
 namespace App\Domain\Sla;
 
 use App\Domain\Leads\InterestSla;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\AlertGate;
 use App\Domain\Notifications\AlertLedger;
 use App\Domain\Notifications\ImportantAlerts;
@@ -99,6 +100,7 @@ class InterestSlaSweeper
             });
 
         $this->closeReached();
+        ImportantAlerts::replyOverdueBacklog(LeadCounters::apply(Lead::query(), 'interest_late')->count());
 
         return $counts;
     }

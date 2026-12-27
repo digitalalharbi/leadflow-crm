@@ -11,6 +11,7 @@ use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
 use App\Services\Email\EmailManager;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -167,26 +168,24 @@ class AutomationCentre
 
     private function humanVsAutomated(int $days): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         $automated = AutomationActionLog::query()
             ->where('happened_at', '>=', $from)
             ->where('result', AutomationActionLog::COMPLETED)
-            ->selectRaw('date(happened_at) as day, count(*) as total')
-            ->groupBy(DB::raw('date(happened_at)'))
+            ->selectRaw(WorkspaceDay::sqlDay('happened_at').' as day, count(*) as total')
+            ->groupBy(DB::raw(WorkspaceDay::sqlDay('happened_at')))
             ->pluck('total', 'day');
 
         $human = LeadActivity::query()
             ->where('created_at', '>=', $from)
             ->whereNotNull('user_id')
             ->whereIn('type', self::HUMAN)
-            ->selectRaw('date(created_at) as day, count(*) as total')
-            ->groupBy(DB::raw('date(created_at)'))
+            ->selectRaw(WorkspaceDay::sqlDay('created_at').' as day, count(*) as total')
+            ->groupBy(DB::raw(WorkspaceDay::sqlDay('created_at')))
             ->pluck('total', 'day');
 
-        return collect(range($days - 1, 0))->map(function (int $ago) use ($automated, $human) {
-            $day = now()->subDays($ago)->toDateString();
-
+        return collect(WorkspaceDay::lastDays($days))->map(function (string $day) use ($automated, $human) {
             return ['date' => $day, 'automated' => (int) ($automated[$day] ?? 0), 'human' => (int) ($human[$day] ?? 0)];
         })->all();
     }

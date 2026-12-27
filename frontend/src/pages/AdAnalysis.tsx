@@ -8,6 +8,7 @@ import { AdChain } from '@/components/campaigns/ad/AdChain'
 import { AdPreview } from '@/components/campaigns/ad/AdPreview'
 import { AdDetailSheet } from '@/components/campaigns/ad/AdDetailSheet'
 import { AdAttribution } from '@/components/campaigns/ad/AdAttribution'
+import { AdQuality } from '@/components/campaigns/ad/AdQuality'
 import { AdBreakdown } from '@/components/campaigns/ad/AdBreakdown'
 import { AdKpiStrip } from '@/components/campaigns/ad/AdKpiStrip'
 import { useAdAttribution, useAdDetail, useAdHierarchy, useAdKpis } from '@/features/adHierarchy'
@@ -55,6 +56,8 @@ export function AdAnalysisPage() {
         why={t('adAnalysis.claimWhy')}
         action={mine ? { label: t('adAnalysis.openLeads'), href: mine.href } : undefined}
       />
+
+      <AdQuality source={source} adId={adId} from={isoDay(from)} to={isoDay(to)} />
 
       <AdAttribution data={attribution.data} />
 

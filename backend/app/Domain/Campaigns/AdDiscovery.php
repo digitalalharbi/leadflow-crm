@@ -6,12 +6,15 @@ use App\Domain\Agents\CreativeAgent;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Tracking\LeadOrigins;
+use App\Domain\Tracking\PlatformCapabilities;
 use App\Models\Ad;
 use App\Models\Campaign;
 use App\Models\Lead;
+use App\Models\MetricSnapshot;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /**
  * What the ad data says to look at, computed on the server so a screen, a digest and an alert read one answer:
@@ -62,6 +65,31 @@ final class AdDiscovery
     }
 
     /** @return list<array<string,mixed>> only creatives shared by two ads or more */
+    /**
+     * One content's ads grouped by platform family: what each platform says it brought (summed from its own ad-level snapshots,
+     * null when it sent none, never zero) beside the leads we received through those ads. Platforms are never merged.
+     *
+     * @param  Collection<int,Ad>  $group
+     * @param  Collection<int|string,object>  $crm  leads and qualified by ad_ref_id
+     * @return list<array<string,mixed>>
+     */
+    private static function byPlatform($group, $crm, string $from, string $to): array
+    {
+        $platformOf = Campaign::query()->whereIn('id', $group->pluck('campaign_id'))->pluck('platform', 'id');
+        $byFamily = $group->groupBy(fn ($ad) => PlatformCapabilities::sourceOf((string) ($platformOf[$ad->campaign_id] ?? '')) ?? (string) ($platformOf[$ad->campaign_id] ?? 'unknown'));
+
+        return $byFamily->map(function ($ads, $family) use ($crm, $from, $to) {
+            $snap = MetricSnapshot::query()->where('level', 'ad')->whereIn('ad_id', $ads->pluck('id'))->whereBetween('date', [$from, $to]);
+
+            return [
+                'platform' => $family,
+                'ads' => $ads->count(),
+                'claimed' => (clone $snap)->exists() ? (int) (clone $snap)->sum('leads') : null,
+                'received' => (int) $ads->sum(fn ($ad) => (int) ($crm[$ad->id]->leads ?? 0)),
+            ];
+        })->values()->all();
+    }
+
     public static function content(User $user, ?CarbonImmutable $today = null): array
     {
         $today ??= CarbonImmutable::today();
@@ -79,7 +107,9 @@ final class AdDiscovery
             ->selectRaw('leads.ad_ref_id as ad, count(*) as leads, count(*) filter (where '.LeadFunnel::stages()['qualified'].') as qualified')
             ->groupBy('leads.ad_ref_id')->toBase()->get()->keyBy('ad');
 
-        return $ads->map(function ($group) use ($stats, $crm) {
+        $from = $today->subDays(29)->toDateString();
+
+        return $ads->map(function ($group) use ($stats, $crm, $user, $from, $today) {
             $sum = array_fill_keys(['imp3', 'clk3', 'imp7', 'clk7', 'imp14', 'clk14'], 0);
             $seen = false;
             $leads = $qualified = 0;
@@ -99,6 +129,11 @@ final class AdDiscovery
                 'leads' => $leads, 'qualified' => $qualified,
                 'fatigue' => $fatigue, 'fatigue_reason' => $fatigue === null ? ($seen ? 'too_little_data' : 'no_spend_data') : null,
                 'href' => '/leads?'.http_build_query(['hier' => ['content' => $c->external_id]]),
+                // How sure the attribution of this content's leads is, and each platform's own claim beside what we received.
+                'attribution' => AdHierarchy::attribution(fn () => Lead::query()->visibleTo($user), ['content' => $c->external_id], $from, $today->toDateString())['classes'],
+                'by_platform' => self::byPlatform($group, $crm, $from, $today->toDateString()),
+                // One creative per ad is all that is stored: a dynamic multi-asset ad's separate asset claims are not provided.
+                'asset_claims' => ['value' => null, 'reason' => 'not_stored_per_asset'],
             ];
         })->sortByDesc(fn (array $r) => [$r['fatigue'] ?? -1, $r['leads']])->values()->all();
     }

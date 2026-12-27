@@ -15,7 +15,7 @@ vi.mock('@/features/adHierarchy', () => ({
     isLoading: false,
     data: [{ id: 'u', external_id: 'A1', name: longName, level: 'ad', kpis: {
       spend: cell(300), impressions: cell(50000), clicks: cell(600), ctr: cell(1.2), cpc: cell(0.5), cpm: cell(6),
-      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3),
+      platform_leads: cell(5), leads: cell(2), qualified: cell(0), cpl: cell(150), cost_per_qualified: cell(null, 'zero_denominator'), lost: cell(3), contacted: cell(2), opportunities: cell(1), visits: cell(0), reservations: cell(null, 'no_leads'), won: cell(0),
     }, breakdown: { lost_reasons: [{ key: 'price', label: 'السعر', count: 2 }, { key: 'unspecified', label: null, count: 1 }], last_outcomes: [{ outcome: 'no_answer', count: 1 }] } }],
   }),
   useAdHierarchy: (level: string) => ({
@@ -27,7 +27,7 @@ vi.mock('@/features/adHierarchy', () => ({
   useAdDiscovery: () => ({
     data: {
       unqualified_sources: [{ source: 'snapchat', family: 'snapchat', leads: 12, qualified: 0, qualified_share: 0, workspace_share: 50, lost: 0, href: '/leads?z' }],
-      content: [{ creative_id: 'CR1', name: 'محتوى', format: 'video', ads: 2, leads: 4, qualified: 1, fatigue: null, fatigue_reason: 'too_little_data', href: '/leads?c' }],
+      content: [{ creative_id: 'CR1', name: 'محتوى', format: 'video', ads: 2, leads: 4, qualified: 1, fatigue: null, fatigue_reason: 'too_little_data', href: '/leads?c', attribution: { verified: { count: 1, href: '/leads?v' }, inferred: { count: 2, href: '/leads?i' }, unattributed: { count: 1, href: '/leads?n' }, none: { count: 0, href: '/leads?z' } }, by_platform: [{ platform: 'meta', ads: 1, claimed: 7, received: 3 }, { platform: 'tiktok', ads: 1, claimed: null, received: 1 }], asset_claims: { value: null, reason: 'not_stored_per_asset' } }],
       origin_split: { total: 10, attributed: { count: 6, classes: [], href: '/leads?a' }, direct: { count: 2, classes: [], href: '/leads?d' }, unknown: { count: 2, classes: [], href: '/leads?u' } },
     },
   }),
@@ -54,6 +54,21 @@ describe('single ad page', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
     expect(screen.getByTestId('ad-claim').textContent).toContain('5')
     expect(screen.getByTestId('ad-claim').textContent).toContain('2')
+  })
+})
+
+describe('ad quality by level', () => {
+  it('shows each level with its steps as counts that open lists, and a dash where there is no figure', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    expect(screen.getByTestId('ad-quality-ad').textContent).toContain('2')
+    const link = screen.getByTestId('ad-quality-ad-opportunities')
+    expect(link.getAttribute('href')).toContain('funnel=opportunity')
+    expect(link.getAttribute('href')).toContain('hier%5Bad%5D=A1')
+    expect(screen.getByTestId('ad-quality-ad-reservations').textContent).toContain('—')
+    // A zero is a real count with no list to open; the level with no kpi row is a dash.
+    expect(screen.getByTestId('ad-quality-ad-visits').tagName).toBe('SPAN')
+    expect(screen.getByTestId('ad-quality-campaign').textContent).toContain('—')
+    expect(screen.queryByTestId('ad-quality-ad_set')).toBeNull()
   })
 })
 
@@ -99,5 +114,17 @@ describe('discovery panel', () => {
     expect(within(split).getByText('مجهول')).toBeTruthy()
     expect(screen.getAllByTestId('unqualified-source')).toHaveLength(1)
     expect(screen.getAllByTestId('shared-content-row')).toHaveLength(1)
+  })
+
+  it('splits one content by attribution that adds up, and keeps each platform claim apart with a dash where none was sent', () => {
+    mount(<DiscoveryPanel days={30} />)
+    const d = screen.getByTestId('content-detail')
+    const sum = ['verified', 'inferred', 'unattributed', 'none'].reduce((n, k) => n + Number(within(d).getByTestId(`content-attr-${k}`).textContent?.match(/\d+/g)?.pop()), 0)
+    expect(sum).toBe(4)
+    const claims = within(d).getAllByTestId('content-claim')
+    expect(claims).toHaveLength(2)
+    expect(claims[0].textContent).toContain('7')
+    expect(claims[1].textContent).toContain('—')
+    expect(within(d).getByTestId('content-asset-claims').textContent).toContain('—')
   })
 })

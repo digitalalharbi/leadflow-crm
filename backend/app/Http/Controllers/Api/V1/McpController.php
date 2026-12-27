@@ -10,6 +10,7 @@ use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnforcePermissions;
 use App\Http\Middleware\HideRestrictedFields;
 use App\Models\ActionProposal;
 use App\Models\ApiKey;
@@ -327,7 +328,7 @@ class McpController extends Controller
             ? MessageTemplate::query()->where('uuid', $arguments['template_id'])->where('channel', $channel)->active()->first()
             : null;
 
-        if (! $user || ! $lead || ! $template || ! $user->can('update', $lead)) {
+        if (! $user || ! $lead || ! $template || ! $user->can('update', $lead) || ! $this->personMay($user, 'POST', "leads/{$lead->uuid}/messages")) {
             return null;
         }
 
@@ -353,7 +354,7 @@ class McpController extends Controller
 
         if (! $user || ! $campaign || $reason === '' || ! in_array($action, ['pause', 'resume', 'update_budget'], true)
             || ($action === 'update_budget' && (! is_int($budget) || $budget < 1))
-            || ! $user->can('export', Lead::class)) {
+            || ! $user->can('export', Lead::class) || ! $this->personMay($user, 'POST', 'action-proposals')) {
             return null;
         }
 
@@ -363,6 +364,18 @@ class McpController extends Controller
         ], $user, 'assistant');
 
         return ['waiting_for_approval' => $proposal->status === ActionProposal::PENDING, 'status' => $proposal->status, 'id' => $proposal->uuid];
+    }
+
+    /**
+     * The permission table's answer for the person behind the key, to the very request that person would make on screen
+     * to do the same thing: a proposal is never a way around a role the person does not have.
+     */
+    private function personMay(User $user, string $method, string $path): bool
+    {
+        $request = Request::create('/api/v1/'.$path, $method);
+        $request->setUserResolver(static fn () => $user);
+
+        return ! app(EnforcePermissions::class)->refuses($request);
     }
 
     private function issuer(ApiKey $key): ?User

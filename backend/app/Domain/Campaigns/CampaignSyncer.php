@@ -8,7 +8,7 @@ use App\Models\AdConnection;
 use App\Models\Campaign;
 use App\Models\Creative;
 use App\Models\MetricSnapshot;
-use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -167,7 +167,7 @@ class CampaignSyncer
         }
 
         $snapshots = 0;
-        $to = CarbonImmutable::today();
+        $to = WorkspaceDay::today();
         $rows = $adapter->metrics($connection, $account, $to->subDays(max(1, $days) - 1), $to);
 
         DB::transaction(function () use ($rows, $campaigns, $adSets, $ads, $account, $platform, &$snapshots) {

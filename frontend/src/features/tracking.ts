@@ -409,6 +409,17 @@ export interface WeakCampaign { id: string; name: string; clicks: number; leads:
 
 export const fetchCentre = (days: number, channel?: string) => apiGet<LinkCentreData>('/tracking/centre', { days, ...(channel ? { channel } : {}) })
 
+export interface LinkPreviewCheck {
+  ok: boolean
+  status: number | null
+  final_url: string
+  host: string | null
+  redirect_to: string | null
+  reason: 'invalid' | 'https_only' | 'not_public' | 'unresolved' | 'unreachable' | 'redirects' | 'status' | 'utm_missing' | null
+  checks: { https: boolean; public_host: boolean; resolved: boolean; reachable: boolean; utm: boolean }
+}
+/** Open the final address once before it is saved. Nothing is stored. */
+export const previewTestLink = (url: string, params: Record<string, string>) => apiPost<{ check: LinkPreviewCheck }>('/tracking/links/preview-test', { url, params })
 export interface EntryLevelsData {
   total: number
   levels: { key: 'qr' | 'link' | 'form' | 'platform' | 'marked' | 'direct' | 'unknown'; leads: number; share: number | null }[]

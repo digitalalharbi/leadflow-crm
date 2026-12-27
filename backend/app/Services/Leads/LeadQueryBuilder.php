@@ -13,6 +13,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
+use App\Domain\Tracking\EntryLevels;
 use App\Domain\Tracking\LeadOrigins;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
@@ -387,6 +388,8 @@ class LeadQueryBuilder
 
                 return $start === null ? $q : $q->where('leads.created_at', '>=', WorkspaceDay::startOf(Carbon::parse($start)->setTimezone(WorkspaceDay::zone())->toDateString()));
             })
+            // The links centre's «how they arrived» rows open this: the same eligibility and the same CASE as EntryLevels counts by.
+            ->when(in_array($request->input('entry_level'), EntryLevels::LEVELS, true), fn ($q) => $q->whereRaw(LeadCounters::rule('attribution_eligible'))->whereRaw('('.EntryLevels::caseSql().') = ?', [(string) $request->input('entry_level')]))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
             ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))

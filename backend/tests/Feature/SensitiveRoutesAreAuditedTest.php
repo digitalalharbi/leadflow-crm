@@ -41,6 +41,7 @@ class SensitiveRoutesAreAuditedTest extends TestCase
         'POST tracking/forms/assets' => 'an image upload for a form; the form is audited when it changes',
         'POST tracking/forms/slug' => 'a check that an address is free',
         'POST tracking/forms/{uuid}/dry-run' => 'a dry run',
+        'POST tracking/links/preview-test' => 'checks an address a person typed before it is saved: one GET with no redirects followed, nothing is stored',
         'POST tracking/links/{uuid}/test' => 'a test call',
         'POST webhook-subscriptions/{uuid}/test' => 'a test call',
         'POST automation/dry-run' => 'a dry run',

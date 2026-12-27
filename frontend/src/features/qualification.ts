@@ -58,6 +58,11 @@ export function fetchQualificationRules() {
   return apiGet<QualificationRules>('/settings/qualification-rules')
 }
 
+/** The rules to read, for anyone who may see leads: nothing here changes them. */
+export function fetchReadableQualificationRules(project?: string | null) {
+  return apiGet<Omit<QualificationRules, 'reasons'>>('/qualification/rules', project ? { project } : {})
+}
+
 /** One project's own rules; a project without any follows the workspace's (`inherits_workspace`). */
 export function fetchProjectQualificationRules(project: string) {
   return apiGet<QualificationRules>('/settings/qualification-rules', project ? { project } : {})

@@ -800,7 +800,7 @@ class LiveReport
         // The period before is read only when the report compares: with comparison off the response carries no earlier figure at all.
         $before = $share->compare ? LeadFunnel::full($this->leads($share, $window, true)) : null;
 
-        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($counts, &$previous, $money, $spend, $audience, $before) {
+        return collect(LeadFunnel::FULL_STEPS)->map(function (string $step) use ($share, $window, $counts, &$previous, $money, $spend, $audience, $before) {
             $count = $counts[$step];
             $row = [
                 'key' => $step === 'visit' ? 'visits' : ($step === 'reservation' ? 'reservations' : $step),
@@ -812,9 +812,15 @@ class LiveReport
                 + ($before !== null ? ['previous' => ($before['leads'] ?? 0) > 0 ? (int) $before[$step] : null] : []);
             // The step's definition travels in the report itself (a link has no session to read /kpis with); the list it opens
             // only for the team, because a person with the link cannot open the workspace's leads.
-            if ($kpi = KpiRegistry::find($step)) {
+            if ($kpi = KpiRegistry::find($step, 'step')) {
                 $row['definition'] = $kpi['formula'];
-                $audience === 'team' && $row['href'] = $kpi['href'];
+                if ($audience === 'team' && ! $share->partner_id && ! $this->ownerOf($share)) {
+                    // The list carries the report's own slice (period, project, sources), or its length would not be the count.
+                    $row['href'] = $kpi['href'].'&'.http_build_query(array_filter([
+                        'date_from' => $window['from']->toDateString(), 'date_to' => $window['to']->toDateString(),
+                        'project_id' => $share->project?->uuid, 'platform' => $this->platformsOf($share) ?: null,
+                    ]), '', '&', PHP_QUERY_RFC3986);
+                }
             }
             $previous = $count;
 

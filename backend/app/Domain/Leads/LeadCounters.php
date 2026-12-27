@@ -43,6 +43,8 @@ use Illuminate\Database\Eloquent\Builder;
  *                      than our last contact, or we never contacted them).
  *   due_later_today    open and the next follow-up falls from now to the end of the workspace's day
  *                      (what is already past is `overdue`, so the two never share a lead).
+ *   team_waiting       not won, lost, invalid or no-response, and classified priority, hot or qualified: the dashboard
+ *                      journey's «ينتظر الفريق». Same meaning as before it was a rule; now it opens the list it counts.
  *   hot_unassigned     hot and nobody owns it: the leads to hand out first.
  *   no_reply_48h       we wrote, they did not answer, and two days have passed (no_reply is one day).
  *   due_today          open and the next follow-up falls on or before the end of the workspace's local today.
@@ -119,7 +121,7 @@ final class LeadCounters
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_later_today',
-        'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
+        'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today', 'team_waiting',
         'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
@@ -196,6 +198,7 @@ final class LeadCounters
                 "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at >= {$now} and leads.next_follow_up_at < '%s')",
                 $at->copy()->setTimezone($timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
             ),
+            'team_waiting' => "(leads.status not in ('won','lost','invalid','no_response') and (".LeadClassification::sql('leads').") in ('priority','hot','qualified'))",
             'hot_unassigned' => "({$open} and leads.temperature = 'hot' and leads.assigned_to is null)",
             'no_reply_48h' => "({$open} and leads.first_contact_at is not null and leads.first_response_at is null and coalesce(leads.last_contact_at, leads.first_contact_at) < {$now} - interval '2 days')",
             'due_today' => sprintf(

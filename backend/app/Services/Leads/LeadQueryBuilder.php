@@ -13,8 +13,10 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
+use App\Domain\Tracking\LeadOrigins;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
+use App\Models\AdSet;
 use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\ConversionExport;
@@ -308,12 +310,15 @@ class LeadQueryBuilder
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
             // "Reached this step or any later one", from the funnel's own conditions (LeadFunnel), so the count on a funnel and the list it opens cannot differ.
-            ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::stages()), fn ($q) => $q->whereRaw(LeadFunnel::stages()[(string) $request->input('funnel')]))
+            ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::openable()), fn ($q) => $q->whereRaw(LeadFunnel::openable()[(string) $request->input('funnel')]))
             // The leads of one campaign or one ad, by the id a report row carries (another workspace's id matches nothing: both queries are tenant-scoped).
             ->when($request->filled('campaign_ref'), fn ($q) => $q->whereIn('leads.campaign_ref_id', Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->select('id')))
+            ->when($request->filled('ad_set_ref'), fn ($q) => $q->whereIn('leads.ad_set_ref_id', AdSet::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_set_ref')))->select('id')))
             ->when($request->filled('ad_ref'), fn ($q) => $q->whereIn('leads.ad_ref_id', Ad::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_ref')))->select('id')))
             // One branch of the ad hierarchy by the platform's own ids (AdHierarchy), the list behind a hierarchy row's number.
             ->when(is_array($request->input('hier')), fn ($q) => AdHierarchy::apply($q, (array) $request->input('hier')))
+            // One class of "where did it come from" (LeadOrigins), the list behind the direct / unknown / attributed split.
+            ->when($request->filled('origin'), fn ($q) => LeadOrigins::apply($q, (array) $request->input('origin')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
             // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
@@ -395,8 +400,6 @@ class LeadQueryBuilder
                 'qualification_status',
                 (array) $request->input('qualification_status'),
             ))
-            // The funnel's «contacted» step is "reached, not recorded" (a stamp, a reply or any moved stage): its card opens exactly this.
-            ->when($request->input('funnel') === 'contacted', fn (Builder $q) => $q->whereRaw("(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')"))
             // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
             ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_contacted', 'cohort_replied', 'cohort_unanswered'], true) && ! $request->boolean('history'),
                 fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))

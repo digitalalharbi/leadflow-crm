@@ -2,6 +2,7 @@
 
 namespace App\Domain\Campaigns;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Tracking\PlatformCapabilities;
 use App\Models\Ad;
 use App\Models\AdAccount;
@@ -45,7 +46,8 @@ final class AdHierarchy
             'campaign' => "nullif(coalesce(nullif(leads.campaign_id, ''), ".$own('campaigns', 'campaign_ref_id').'), \'\')',
             'ad_set' => "nullif(coalesce(nullif(leads.adset_id, ''), ".$own('ad_sets', 'ad_set_ref_id').'), \'\')',
             'ad' => "nullif(coalesce(nullif(leads.ad_id, ''), ".$own('ads', 'ad_ref_id').'), \'\')',
-            'content' => '(select creatives.external_id from ads join creatives on creatives.id = ads.creative_id and creatives.tenant_id = leads.tenant_id where ads.id = leads.ad_ref_id and ads.tenant_id = leads.tenant_id)',
+            // The creative of the ad when the registry knows it, else the asset id the lead's own payload named.
+            'content' => "nullif(coalesce((select creatives.external_id from ads join creatives on creatives.id = ads.creative_id and creatives.tenant_id = leads.tenant_id where ads.id = leads.ad_ref_id and ads.tenant_id = leads.tenant_id), nullif(leads.asset_external_id, '')), '')",
             'form' => "nullif(coalesce(nullif(leads.form_id, ''), (select landing_forms.uuid::text from landing_forms where landing_forms.id = leads.landing_form_id and landing_forms.tenant_id = leads.tenant_id)), '')",
         };
     }
@@ -123,6 +125,55 @@ final class AdHierarchy
         })->sortBy(fn (array $r) => [$r['id'] === null ? 1 : 0, -$r['leads']])->values()->all();
     }
 
+    /**
+     * What one branch of the hierarchy became, step by step: leads, qualified, interested, opportunity, visit, reservation,
+     * won (the funnel's own conditions), with the money of the won ones. Every step carries the list it counts (`href`
+     * = the branch plus `funnel=<step>`), so a number is the length of its list. Money is absent (null) when the won leads
+     * carry no recorded value, never zero; lost is counted apart. It is the funnel of leads that arrived in the period.
+     *
+     * @param  callable():Builder<Lead>  $scoped
+     * @param  array<string,mixed>  $hier
+     * @return array<string,mixed>
+     */
+    public static function path(callable $scoped, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $stage = LeadFunnel::stages();
+        $row = self::apply($scoped(), $hier)->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->selectRaw("count(*) as leads,
+                count(*) filter (where {$stage['qualified']}) as qualified,
+                count(*) filter (where {$stage['interested']}) as interested,
+                count(*) filter (where {$stage['opportunity']}) as opportunity,
+                count(*) filter (where {$stage['visit']}) as visit,
+                count(*) filter (where {$stage['reservation']}) as reservation,
+                count(*) filter (where {$stage['won']}) as won,
+                count(*) filter (where leads.status = 'lost') as lost,
+                count(*) filter (where {$stage['won']} and leads.deal_value_minor is not null) as won_priced,
+                ".LeadFunnel::wonRevenueSelect())
+            ->toBase()->first();
+
+        $base = array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => $hier];
+        $href = fn (?string $funnel) => '/leads?'.http_build_query($base + ($funnel ? ['funnel' => $funnel] : []));
+        $steps = [];
+
+        foreach (['leads', 'qualified', 'interested', 'opportunity', 'visit', 'reservation', 'won'] as $key) {
+            $steps[] = ['key' => $key, 'count' => (int) $row->$key, 'href' => $href($key === 'leads' ? null : $key)];
+        }
+
+        $won = (int) $row->won;
+        $priced = (int) $row->won_priced;
+
+        return [
+            'branch' => $hier,
+            'steps' => $steps,
+            'lost' => ['count' => (int) $row->lost, 'href' => '/leads?'.http_build_query($base + ['status' => ['lost']])],
+            // Recorded deal values of the won leads; absent when none carries a value, and the unpriced ones are counted.
+            'revenue' => $won > 0 && $priced === 0 ? null : ((int) $row->leads > 0 ? round(((int) $row->revenue_minor) / 100, 2) : null),
+            'won_unpriced' => max(0, $won - $priced),
+        ];
+    }
+
     /** Why a step is absent: the platform never gives it, only a connected account can name it, or it was simply not sent. */
     public static function absence(string $level, ?string $family): string
     {
@@ -149,7 +200,7 @@ final class AdHierarchy
             'campaign' => [$blank($lead->campaign_id) ?? $lead->campaignRef?->external_id, $blank($lead->campaign_name) ?? $lead->campaignRef?->name],
             'ad_set' => [$blank($lead->adset_id) ?? $lead->adSetRef?->external_id, $blank($lead->adset_name) ?? $lead->adSetRef?->name],
             'ad' => [$blank($lead->ad_id) ?? $lead->adRef?->external_id, $blank($lead->ad_name) ?? $lead->adRef?->name],
-            'content' => [$lead->adRef?->creative?->external_id, $lead->adRef?->creative?->name],
+            'content' => [$lead->adRef?->creative?->external_id ?? $lead->asset_external_id, $lead->adRef?->creative?->name],
             'form' => [$blank($lead->form_id) ?? $lead->landingForm?->uuid, $blank($lead->form_name) ?? $lead->landingForm?->name],
         ];
 

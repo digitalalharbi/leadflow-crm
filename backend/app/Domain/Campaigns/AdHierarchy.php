@@ -91,7 +91,7 @@ final class AdHierarchy
      * @param  array<string,mixed>  $hier  the branch (source and the steps above)
      * @return list<array<string,mixed>>
      */
-    public static function rows(callable $scoped, string $level, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
+    public static function rows(callable $scoped, string $level, array $hier, ?string $dateFrom = null, ?string $dateTo = null, bool $quality = false): array
     {
         abort_unless(in_array($level, self::LEVELS, true), 422);
 
@@ -104,11 +104,18 @@ final class AdHierarchy
             ->selectRaw("{$expr} as ref, max(nullif({$name}, '')) as name, count(distinct leads.id) as leads, count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates")
             ->groupByRaw($expr)->toBase()->get();
 
+        // The same funnel rule M5's ad-kpis counts with (LeadFunnel), grouped by the same step, so a step equals the list its link opens.
+        $steps = $quality ? self::apply($scoped(), $hier)->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->selectRaw("{$expr} as ref, ".LeadFunnel::aggregateSelect(['contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
+            ->groupByRaw($expr)->toBase()->get()->keyBy(fn ($r) => (string) ($r->ref ?? '')) : collect();
+
         $source = (string) ($hier['source'] ?? '');
         $family = $source === '' ? null : (PlatformCapabilities::sourceOf($source) ?? $source);
         $names = self::syncedNames($level, $query->pluck('ref')->filter()->all());
 
-        return $query->map(function ($r) use ($level, $hier, $family, $names, $dateFrom, $dateTo) {
+        return $query->map(function ($r) use ($level, $hier, $family, $names, $dateFrom, $dateTo, $quality, $steps) {
             $href = '/leads?'.http_build_query(array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => array_merge($hier, [$level => $r->ref ?? 'none'])]);
 
             return [
@@ -121,7 +128,7 @@ final class AdHierarchy
                 'registrations' => (int) $r->registrations > 0 ? (int) $r->registrations : null,
                 'duplicates' => (int) $r->registrations > 0 ? (int) $r->duplicates : null,
                 'href' => $href,
-            ];
+            ] + ($quality ? ['quality' => self::stepsOf($steps->get((string) ($r->ref ?? '')))] : []);
         })->sortBy(fn (array $r) => [$r['id'] === null ? 1 : 0, -$r['leads']])->values()->all();
     }
 
@@ -235,6 +242,67 @@ final class AdHierarchy
             'revenue' => $won > 0 && $priced === 0 ? null : ((int) $row->leads > 0 ? round(((int) $row->revenue_minor) / 100, 2) : null),
             'won_unpriced' => max(0, $won - $priced),
         ];
+    }
+
+    /** The classes of how sure the attribution of a lead is: verified and inferred by evidence, unattributed by a stated reason, none when never computed. */
+    public const ATTRIBUTION = ['verified', 'inferred', 'unattributed', 'none'];
+
+    /** Keep the leads whose current attribution is in `$classes` (`none` = no current attribution row). Tenant-bound inside the subquery. */
+    public static function applyAttribution(Builder $query, array $classes): Builder
+    {
+        $classes = array_values(array_intersect(self::ATTRIBUTION, array_map('strval', $classes)));
+        if ($classes === []) {
+            return $query->whereRaw('1 = 0');
+        }
+        $has = fn ($q) => $q->selectRaw('1')->from('lead_attributions as la')->whereColumn('la.lead_id', 'leads.id')->whereColumn('la.tenant_id', 'leads.tenant_id')->where('la.is_current', true);
+        $real = array_values(array_diff($classes, ['none']));
+
+        return $query->where(function ($w) use ($classes, $real, $has) {
+            if ($real !== []) {
+                $w->whereExists(fn ($q) => $has($q)->whereIn('la.status', $real));
+            }
+            if (in_array('none', $classes, true)) {
+                $w->orWhereNotExists(fn ($q) => $has($q));
+            }
+        });
+    }
+
+    /**
+     * One ad's leads, split by how sure their attribution is. The parts add up to `leads` (the list the ad's number opens),
+     * registrations are every arrival and `unique` is the people among them; a figure with nothing behind it is null, never zero.
+     *
+     * @param  callable():Builder<Lead>  $scoped
+     * @param  array<string,mixed>  $hier
+     * @return array<string,mixed>
+     */
+    public static function attribution(callable $scoped, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $base = fn () => self::apply($scoped(), $hier)->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d));
+        $href = fn (?string $class) => '/leads?'.http_build_query(array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => $hier] + ($class ? ['attribution' => [$class]] : []));
+
+        $classes = [];
+        foreach (self::ATTRIBUTION as $class) {
+            $classes[$class] = ['count' => self::applyAttribution($base(), [$class])->count(), 'href' => $href($class)];
+        }
+        $unique = $base()->count();
+        $events = $base()->join('lead_source_events as e', fn ($j) => $j->on('e.lead_id', '=', 'leads.id')->on('e.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw('count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates')->toBase()->first();
+        $reg = (int) ($events->registrations ?? 0);
+
+        return [
+            'unique' => ['count' => $unique, 'href' => $href(null)],
+            'registrations' => $reg > 0 ? $reg : null,
+            'duplicates' => $reg > 0 ? (int) $events->duplicates : null,
+            'classes' => $classes,
+        ];
+    }
+
+    /** @return array<string,int>|null the funnel steps of one row; null when the row has no leads (a dash, never zeros) */
+    private static function stepsOf(?object $r): ?array
+    {
+        return $r === null ? null : collect(['contacted', 'qualified', 'opportunities', 'visits', 'reservations', 'won', 'lost'])->mapWithKeys(fn ($k) => [$k => (int) $r->{$k}])->all();
     }
 
     /** Why a step is absent: the platform never gives it, only a connected account can name it, or it was simply not sent. */

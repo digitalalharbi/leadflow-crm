@@ -174,6 +174,61 @@ final class AdHierarchy
         ];
     }
 
+    /** The classes of how sure the attribution of a lead is: verified and inferred by evidence, unattributed by a stated reason, none when never computed. */
+    public const ATTRIBUTION = ['verified', 'inferred', 'unattributed', 'none'];
+
+    /** Keep the leads whose current attribution is in `$classes` (`none` = no current attribution row). Tenant-bound inside the subquery. */
+    public static function applyAttribution(Builder $query, array $classes): Builder
+    {
+        $classes = array_values(array_intersect(self::ATTRIBUTION, array_map('strval', $classes)));
+        if ($classes === []) {
+            return $query->whereRaw('1 = 0');
+        }
+        $has = fn ($q) => $q->selectRaw('1')->from('lead_attributions as la')->whereColumn('la.lead_id', 'leads.id')->whereColumn('la.tenant_id', 'leads.tenant_id')->where('la.is_current', true);
+        $real = array_values(array_diff($classes, ['none']));
+
+        return $query->where(function ($w) use ($classes, $real, $has) {
+            if ($real !== []) {
+                $w->whereExists(fn ($q) => $has($q)->whereIn('la.status', $real));
+            }
+            if (in_array('none', $classes, true)) {
+                $w->orWhereNotExists(fn ($q) => $has($q));
+            }
+        });
+    }
+
+    /**
+     * One ad's leads, split by how sure their attribution is. The parts add up to `leads` (the list the ad's number opens),
+     * registrations are every arrival and `unique` is the people among them; a figure with nothing behind it is null, never zero.
+     *
+     * @param  callable():Builder<Lead>  $scoped
+     * @param  array<string,mixed>  $hier
+     * @return array<string,mixed>
+     */
+    public static function attribution(callable $scoped, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $base = fn () => self::apply($scoped(), $hier)->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d));
+        $href = fn (?string $class) => '/leads?'.http_build_query(array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => $hier] + ($class ? ['attribution' => [$class]] : []));
+
+        $classes = [];
+        foreach (self::ATTRIBUTION as $class) {
+            $classes[$class] = ['count' => self::applyAttribution($base(), [$class])->count(), 'href' => $href($class)];
+        }
+        $unique = $base()->count();
+        $events = $base()->join('lead_source_events as e', fn ($j) => $j->on('e.lead_id', '=', 'leads.id')->on('e.tenant_id', '=', 'leads.tenant_id'))
+            ->selectRaw('count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates')->toBase()->first();
+        $reg = (int) ($events->registrations ?? 0);
+
+        return [
+            'unique' => ['count' => $unique, 'href' => $href(null)],
+            'registrations' => $reg > 0 ? $reg : null,
+            'duplicates' => $reg > 0 ? (int) $events->duplicates : null,
+            'classes' => $classes,
+        ];
+    }
+
     /** Why a step is absent: the platform never gives it, only a connected account can name it, or it was simply not sent. */
     public static function absence(string $level, ?string $family): string
     {

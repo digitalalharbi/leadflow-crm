@@ -7,9 +7,11 @@ import { KpiHint } from '@/components/insights/KpiHint'
 import { AdChain } from '@/components/campaigns/ad/AdChain'
 import { AdPreview } from '@/components/campaigns/ad/AdPreview'
 import { AdDetailSheet } from '@/components/campaigns/ad/AdDetailSheet'
+import { AdAttribution } from '@/components/campaigns/ad/AdAttribution'
+import { AdQuality } from '@/components/campaigns/ad/AdQuality'
 import { AdBreakdown } from '@/components/campaigns/ad/AdBreakdown'
 import { AdKpiStrip } from '@/components/campaigns/ad/AdKpiStrip'
-import { useAdDetail, useAdHierarchy, useAdKpis } from '@/features/adHierarchy'
+import { useAdAttribution, useAdDetail, useAdHierarchy, useAdKpis } from '@/features/adHierarchy'
 import { formatNumber } from '@/lib/format'
 
 const DAYS = ['7', '30', '90']
@@ -28,6 +30,7 @@ export function AdAnalysisPage() {
   const to = new Date()
   const from = new Date(to.getTime() - (Number(days) - 1) * 86_400_000)
   const kpis = useAdKpis('ad', isoDay(from), isoDay(to), undefined, true)
+  const attribution = useAdAttribution(source, adId, isoDay(from), isoDay(to))
   const row = kpis.data?.find((r) => r.external_id === adId)
   const self = useAdHierarchy('ad', { source, ad: adId })
   const mine = self.data?.find((r) => r.id === adId)
@@ -53,6 +56,10 @@ export function AdAnalysisPage() {
         why={t('adAnalysis.claimWhy')}
         action={mine ? { label: t('adAnalysis.openLeads'), href: mine.href } : undefined}
       />
+
+      <AdQuality source={source} adId={adId} from={isoDay(from)} to={isoDay(to)} />
+
+      <AdAttribution data={attribution.data} />
 
       <AdBreakdown breakdown={row?.breakdown} lost={row?.kpis.lost?.value ?? null} />
 

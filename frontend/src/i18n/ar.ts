@@ -3488,6 +3488,9 @@ export default {
     col: { name: 'الاسم', platform: 'المنصة', spend: 'الصرف', leads: 'عملاء', qualified: 'مؤهلون', cpql: 'تكلفة المؤهل', roas: 'العائد', ctr: 'نسبة النقر', fatigue: 'الإرهاق', won: 'صفقات' },
   },
   adAnalysis: {
+    quality: { title: 'جودة العملاء في كل مستوى', contacted: 'تواصلنا', qualified: 'مؤهل', opportunities: 'فرص', visits: 'زيارات', reservations: 'حجوزات', won: 'مبيعات', lost: 'خاسر' },
+    assetClaims: 'ادعاء كل أصل',
+    attribution: { title: 'مدى ثقتنا بالإسناد', arrived: 'وصل', unique: 'فريد', duplicates: 'منها {{count}} مكرر', uniqueTitle: 'أشخاص فريدون', verified: 'مؤكد', verifiedWhy: 'بمعرّفات المنصة نفسها', inferred: 'مستنتج', inferredWhy: 'من رابط أو نقرة', unattributed: 'مجهول', unattributedWhy: 'ما وصلنا دليل', none: 'ما انحسب', noneWhy: 'لم يُحسب إسناده بعد' },
     breakdownTitle: 'ليش خسرنا وآخر اتصال',
     lostMark: 'خسارة',
     callMark: 'آخر اتصال',
@@ -3505,7 +3508,7 @@ export default {
     chainTitle: 'مسار الإعلان',
     level: { account: 'الحساب', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان', content: 'المحتوى', form: 'النموذج' },
     absent: { unavailable: 'المنصة لا توفّره', needs_connection: 'يحتاج ربط حساب إعلاني', missing: 'لم يصلنا' },
-    reason: { no_spend_data: 'لا بيانات إنفاق', zero_denominator: 'لا مقام', mixed_currency: 'عملتان مختلفتان', not_provided: 'غير متاح من المنصة' },
+    reason: { not_stored_per_asset: 'المنصة ما تعطي ادعاء لكل أصل عندنا', no_spend_data: 'لا بيانات إنفاق', zero_denominator: 'لا مقام', mixed_currency: 'عملتان مختلفتان', not_provided: 'غير متاح من المنصة' },
     kpi: { spend: 'الإنفاق', impressions: 'الظهور', clicks: 'النقرات', ctr: 'نسبة النقر', cpc: 'تكلفة النقرة', cpm: 'تكلفة الألف ظهور', platform_leads: 'عملاء المنصة', leads: 'وصلونا', qualified: 'المؤهلون', cpl: 'تكلفة العميل', cost_per_qualified: 'تكلفة المؤهل' },
     claimTitle: 'المنصة مقابل ما وصلنا',
     claimWhy: 'رقم المنصة ادعاؤها، والثاني من وصلنا فعلًا.',

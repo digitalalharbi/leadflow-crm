@@ -25,8 +25,20 @@ export interface LastOutcomePart { outcome: string; count: number }
 export interface AdBreakdown { lost_reasons: LostReasonPart[]; last_outcomes: LastOutcomePart[] }
 export interface AdKpiRow { id: string; external_id: string | null; name: string; level: string; kpis: Record<string, KpiCell>; breakdown?: AdBreakdown }
 
+export interface AttributionPart { count: number; href: string }
+export interface AdAttribution { unique: AttributionPart; registrations: number | null; duplicates: number | null; classes: Record<'verified' | 'inferred' | 'unattributed' | 'none', AttributionPart> }
+
 export interface DiscoverySource { source: string; family: string; leads: number; qualified: number; qualified_share: number | null; workspace_share: number | null; lost: number; href: string }
-export interface DiscoveryContent { creative_id: string; name: string | null; format: string | null; ads: number; leads: number; qualified: number; fatigue: number | null; fatigue_reason: string | null; href: string }
+export interface PlatformClaim { platform: string; ads: number; claimed: number | null; received: number }
+export interface DiscoveryContent {
+  creative_id: string; name: string | null; format: string | null; ads: number; leads: number; qualified: number; fatigue: number | null; fatigue_reason: string | null; href: string
+  /** The content's leads by how sure the attribution is; the parts add up to `leads` and each opens its list. */
+  attribution?: AdAttribution['classes']
+  /** Each platform's own claim beside what we received through its ads; null claim = the platform sent none. Never merged across platforms. */
+  by_platform?: PlatformClaim[]
+  /** A dynamic multi-asset ad's separate asset claims: not stored, so a dash with its reason. */
+  asset_claims?: { value: number | null; reason: string | null }
+}
 export interface OriginPart { count: number; classes: string[]; href: string }
 export interface Discovery {
   unqualified_sources: DiscoverySource[]
@@ -53,6 +65,17 @@ export function useAdKpis(level: 'campaign' | 'ad_set' | 'ad', from: string, to:
     queryKey: ['ad-kpis', level, from, to, platform ?? '', breakdown],
     queryFn: () => apiGet<{ rows: AdKpiRow[] }>('/ad-kpis', { level, from, to, platform: platform || undefined, breakdown: breakdown ? 1 : undefined }).then((r) => r.rows),
     enabled: allowed,
+  })
+}
+
+/** How sure the attribution of one ad's leads is; the parts add up to the unique leads and each opens its own list. */
+export function useAdAttribution(source: string, ad: string, from: string, to: string) {
+  const allowed = useCan()
+
+  return useQuery({
+    queryKey: ['ad-attribution', source, ad, from, to],
+    queryFn: () => apiGet<{ attribution: AdAttribution }>('/ad-attribution', { source, ad, from, to }).then((r) => r.attribution),
+    enabled: allowed && source !== '' && ad !== '',
   })
 }
 

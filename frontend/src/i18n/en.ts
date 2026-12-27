@@ -1623,7 +1623,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
-    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow' },
+    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow', rank: 'Ranking' },
     marketing: {
       open: 'Open its leads',
       owner: 'Marketing manager',

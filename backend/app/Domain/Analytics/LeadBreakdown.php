@@ -47,6 +47,17 @@ final class LeadBreakdown
         return "(case when {$amount} is null then null ".implode(' ', $cases).' end)';
     }
 
+    /** What a rep did to reach the lead, as recorded in the activity log (not what the customer said they prefer). */
+    public const CONTACT_METHODS = ['called', 'whatsapp_sent', 'whatsapp_clicked', 'email_sent'];
+
+    /** The lead's first recorded human contact, as SQL: a key from CONTACT_METHODS, or null when nobody has reached out. */
+    public static function contactMethodSql(): string
+    {
+        $types = "'".implode("','", self::CONTACT_METHODS)."'";
+
+        return "(select a.type from lead_activities a where a.tenant_id = leads.tenant_id and a.lead_id = leads.id and a.user_id is not null and a.type in ({$types}) order by a.created_at asc, a.id asc limit 1)";
+    }
+
     /**
      * What the person who worked the lead last came to, and by which channel: the newest attempt (a person's call, WhatsApp or
      * email, never an automatic message) of the lead. One expression for the breakdown and for the list filter it opens, so a
@@ -101,7 +112,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', ...array_keys(self::ATTEMPT_KEYS), ...array_keys(self::geo()), 'rep_action']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'contact_method', 'budget', ...array_keys(self::ATTEMPT_KEYS), ...array_keys(self::geo()), 'rep_action']),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -159,7 +170,11 @@ final class LeadBreakdown
             return $this->repAction($query, $carry);
         }
 
-        if (isset(self::geo()[$dimension])) {
+        if ($dimension === 'contact_method') {
+            $method = self::contactMethodSql();
+            $rows = (clone $query)->toBase()->selectRaw("{$method} as value, count(*) as n")->groupBy(DB::raw($method))->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = 'contact_method[]';
+        } elseif (isset(self::geo()[$dimension])) {
             $column = 'leads.'.$dimension;
             $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = self::geo()[$dimension];

@@ -394,6 +394,12 @@ class LeadQueryBuilder
             ->when($request->filled('city') && isset(LeadBreakdown::geo()['city']), fn ($q) => $q->whereIn('leads.city', array_map('strval', (array) $request->input('city'))))
             ->when($request->filled('geo_source') && isset(LeadBreakdown::geo()['geo_source']), fn ($q) => $q->whereIn('leads.geo_source', array_map('strval', (array) $request->input('geo_source'))))
             ->when($request->filled('geo_precision') && isset(LeadBreakdown::geo()['geo_precision']), fn ($q) => $q->whereIn('leads.geo_precision', array_map('strval', (array) $request->input('geo_precision'))))
+            // What a rep actually did first (from the activity log): the same expression the breakdown counts.
+            ->when($request->filled('contact_method'), function ($q) use ($request) {
+                $methods = array_values(array_intersect(array_map('strval', (array) $request->input('contact_method')), LeadBreakdown::CONTACT_METHODS));
+
+                return $q->whereRaw(LeadBreakdown::contactMethodSql().' in ('.implode(',', array_fill(0, max(1, count($methods)), '?')).')', $methods ?: ['-']);
+            })
             // What the buyer told the form (exact values the column already holds): the breakdown's rows open these lists.
             ->when($request->filled('purchase_purpose'), fn ($q) => $q->whereIn('leads.purchase_purpose', array_map('strval', (array) $request->input('purchase_purpose'))))
             ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))

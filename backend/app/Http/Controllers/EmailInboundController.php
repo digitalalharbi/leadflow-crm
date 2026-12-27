@@ -43,6 +43,8 @@ class EmailInboundController extends Controller
         $expected = (string) config('services.email_inbound.secret');
 
         if ($expected === '' || ! hash_equals($expected, $secret)) {
+            $this->countRefusal();
+
             return ApiResponse::error('not_found', null, 404);
         }
 
@@ -75,6 +77,20 @@ class EmailInboundController extends Controller
         // Always a 200 for something we understood: providers retry anything
         // else, and an unmatched reply will not match better the second time.
         return ApiResponse::success($handled);
+    }
+
+    /**
+     * A refused delivery, counted rather than stored. The path secret is one for the whole platform, so a refusal
+     * belongs to no workspace: it is a tally with no workspace, no secret and no message content, read on the
+     * platform's service-health board with the other refused deliveries. A failure to count never changes the answer.
+     */
+    private function countRefusal(): void
+    {
+        try {
+            WhatsappEvent::recordRejection(null, null, null, 'email_inbound_bad_secret');
+        } catch (\Throwable) {
+            // The answer to the caller is the same either way.
+        }
     }
 
     /**

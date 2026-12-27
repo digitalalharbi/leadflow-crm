@@ -15,6 +15,7 @@ import {
 } from '@/features/automation'
 import { useUi } from '@/stores/ui'
 import { useApiError } from '@/hooks/useApiError'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import {
   Button, Card, CardBody, CompactList, Drawer, EmptyState, ErrorState, Modal,
   PageHeader, SkeletonCards, Tabs,
@@ -41,6 +42,8 @@ import { FilterChips } from '@/components/boards/FilterChips'
  * able to see what it would match before switching it on is the difference
  * between a feature people use and one they disable after the first surprise.
  */
+const PHONE_RULES = 2
+
 const TABS = ['rules', 'templates', 'history', 'routines', 'agents', 'sequence'] as const
 
 export function AutomationPage() {
@@ -60,11 +63,13 @@ export function AutomationPage() {
   // An alert links here with `?tab=history&rule=<id>`: open that rule's history.
   const [params] = useSearchParams()
   const linkedRule = /^[0-9a-f-]{36}$/i.test(params.get('rule') ?? '') ? (params.get('rule') as string) : ''
+  const phone = useIsPhone()
   const [tab, setTab] = useState<'rules' | 'templates' | 'history' | 'routines' | 'agents' | 'sequence'>(TABS.find((key) => key === params.get('tab')) ?? 'rules')
   const [days, setDays] = useState(7)
   const [search, setSearch] = useState('')
   // The rules board's one filter: the state a rule is in, or the ready-made ones not installed yet.
   const [stateFilter, setStateFilter] = useState('')
+  const [allShown, setAllShown] = useState(false)
   // A home card links here with `?tab=history&result=…&window=7&pending=1`: the list opens already filtered like the count.
   const linkedResult = (['completed', 'waiting', 'failed', 'skipped', 'needs_human', 'recovered'] as const).find((r) => r === params.get('result')) ?? ''
   const [historyResult, setHistoryResult] = useState<HistoryResult | ''>(linkedResult)
@@ -216,6 +221,7 @@ export function AutomationPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Tabs
+              dense
               testId="automation-tabs"
               value={tab}
               onChange={(key) => setTab(key as typeof tab)}
@@ -254,7 +260,7 @@ export function AutomationPage() {
                           { key: 'failed', label: t('charts.automation.failed'), color: 'var(--color-status-lost)' },
                         ]}
                       />
-                      <div style={{ height: 190 }}><AutomationActivityChart days={insights.data.daily} /></div>
+                      <AutomationActivityChart days={insights.data.daily} height={phone ? 120 : 190} />
                     </div>
                   ) : undefined
                 }
@@ -305,10 +311,11 @@ export function AutomationPage() {
             ) : (
               <CompactList testId="rules-list" label={t('automation.rulesTitle')}>
                 <>
-                  {shownRules.map((rule) => (
+                  {shownRules.map((rule, index) => (
                     <RuleRow
                       key={rule.id}
                       rule={rule}
+                      className={!allShown && index >= PHONE_RULES ? 'max-sm:hidden' : undefined}
                       match={matchCounts.data?.counts[rule.id] ?? null}
                       waiting={waitingOf(rule)}
                       busy={toggle.isPending && toggle.variables?.rule.id === rule.id}
@@ -322,6 +329,11 @@ export function AutomationPage() {
                   ))}
                 </>
               </CompactList>
+            )}
+            {!allShown && shownRules.length > PHONE_RULES && (
+              <button type="button" onClick={() => setAllShown(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="rules-more">
+                {t('boards.more', { count: shownRules.length - PHONE_RULES })}
+              </button>
             )}
           </section>
 

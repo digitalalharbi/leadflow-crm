@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns\Adapters;
 
 use App\Domain\Campaigns\AdPlatform;
+use App\Domain\Campaigns\Contracts\AdBreakdownSource;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use Carbon\CarbonInterface;
@@ -23,7 +24,7 @@ use RuntimeException;
  * query syntax — List(), (key:value) — is built by hand, because a general URL
  * encoder would escape the parentheses LinkedIn needs to see.
  */
-class LinkedInAdsAdapter extends AbstractAdAdapter
+class LinkedInAdsAdapter extends AbstractAdAdapter implements AdBreakdownSource
 {
     private const BASE = 'https://api.linkedin.com/rest';
 
@@ -142,6 +143,36 @@ class LinkedInAdsAdapter extends AbstractAdAdapter
                 'currency' => $account->currency,
             ];
         }, $elements), fn ($r) => $r['campaign_external_id'] !== '' && $r['date'] !== ''));
+    }
+
+    /** LinkedIn's member-country pivot is read for the account as a whole; per-campaign geography is not combined with it. */
+    public function breakdownDimensions(): array
+    {
+        return ['geo'];
+    }
+
+    public function breakdowns(AdConnection $connection, AdAccount $account, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $range = sprintf('(start:(year:%d,month:%d,day:%d),end:(year:%d,month:%d,day:%d))', $from->year, $from->month, $from->day, $to->year, $to->month, $to->day);
+        $accountUrn = rawurlencode('urn:li:sponsoredAccount:'.$account->external_id);
+
+        $elements = $this->get($connection, "/adAnalytics?q=analytics&pivot=MEMBER_COUNTRY_V2&timeGranularity=DAILY&dateRange={$range}&accounts=List({$accountUrn})"
+            .'&fields=costInLocalCurrency,impressions,clicks,oneClickLeads,dateRange,pivotValues')['elements'] ?? [];
+
+        return array_values(array_filter(array_map(function ($e) use ($account) {
+            $d = $e['dateRange']['start'] ?? null;
+            $country = self::idFromUrn($e['pivotValues'][0] ?? '');
+
+            return [
+                'dimension' => 'geo', 'value' => $country, 'campaign_external_id' => '',
+                'date' => $d ? sprintf('%04d-%02d-%02d', $d['year'], $d['month'], $d['day']) : '',
+                'spend_minor' => isset($e['costInLocalCurrency']) ? (int) round(((float) $e['costInLocalCurrency']) * 100) : null,
+                'impressions' => isset($e['impressions']) ? (int) $e['impressions'] : null,
+                'clicks' => isset($e['clicks']) ? (int) $e['clicks'] : null,
+                'leads' => isset($e['oneClickLeads']) ? (int) $e['oneClickLeads'] : null,
+                'video_views' => null, 'video_completed' => null, 'currency' => $account->currency,
+            ];
+        }, $elements), fn ($r) => $r['value'] !== '' && $r['date'] !== ''));
     }
 
     public function leadForms(AdConnection $connection, AdAccount $account): ?array

@@ -112,7 +112,7 @@ export function PlatformPage() {
       />
 
       <div className="mb-4">
-        <Tabs testId="platform-tabs" value={section} onChange={setSection} items={SECTIONS.map((key) => ({ key, label: t(`platformAdmin.sections.${key}`) }))} />
+        <Tabs dense testId="platform-tabs" value={section} onChange={setSection} items={SECTIONS.map((key) => ({ key, label: t(`platformAdmin.sections.${key}`) }))} />
       </div>
 
       {section === 'services' && <ServiceCentre />}

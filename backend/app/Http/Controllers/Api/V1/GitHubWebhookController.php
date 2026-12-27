@@ -12,6 +12,7 @@ use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Where GitHub tells مهتم what happened.
@@ -42,10 +43,11 @@ class GitHubWebhookController extends Controller
         $delivery = (string) $request->header('X-GitHub-Delivery', '');
         $event = (string) $request->header('X-GitHub-Event', '');
 
-        // Unscoped: there is no tenant context yet, the key establishes it.
-        $mapping = $this->context->withoutScope(
+        // Unscoped: there is no tenant context yet, the key establishes it. The key column is a uuid: a value of any other
+        // shape cannot be a key, and must not reach the query (it would raise a database error and a different answer).
+        $mapping = Str::isUuid($key) ? $this->context->withoutScope(
             fn () => ProjectRepository::where('webhook_key', $key)->first()
-        );
+        ) : null;
 
         if (! $mapping || blank($delivery) || blank($event)) {
             // Deliberately the same answer as a bad signature: a probe must not

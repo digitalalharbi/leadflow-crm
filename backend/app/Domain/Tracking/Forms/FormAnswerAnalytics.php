@@ -146,11 +146,13 @@ class FormAnswerAnalytics
         $values = $ids->isEmpty() ? collect() : DB::table('custom_field_values')->whereIn('lead_id', $ids)->whereIn('custom_field_id', $fields->pluck('id'))
             ->whereNotNull('value')->where('value', '!=', '')->get(['custom_field_id', 'lead_id', 'value'])->groupBy('custom_field_id');
 
+        // The list a number opens takes the workspace's calendar days, so the days are read in its zone, not in UTC.
+        $day = fn (Carbon $at): string => $at->copy()->setTimezone(WorkspaceDay::zone())->toDateString();
         $out = [];
 
         foreach ($fields as $field) {
             $rows = $values->get($field->id, collect());
-            $out[] = $this->field($field, $rows, $outcome, $unique, ['form' => $form->uuid, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
+            $out[] = $this->field($field, $rows, $outcome, $unique, ['form' => $form->uuid, 'from' => $day($from), 'to' => $day($to)]);
         }
 
         $answered = collect($out)->pluck('answered_rate')->filter(fn ($v) => $v !== null);

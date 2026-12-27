@@ -66,6 +66,25 @@ export function setSalesGoal(payload: { period: string; metric: GoalMetric; targ
   return apiPut<unknown>('/sales/goals', payload)
 }
 
+export interface PaceCell { count: number; href: string | null }
+export interface PaceRow {
+  kind: 'person' | 'team'
+  id: string
+  name: string
+  received: PaceCell
+  attempted: PaceCell
+  reached: PaceCell
+  won: PaceCell
+  /** What the month's won goal asks of the days so far in the window; null when the person has no goal (never a miss). */
+  expected_won: number | null
+  pace: 'ahead' | 'behind' | null
+}
+export interface SalesPace { window: 'day' | 'week'; from: string; to: string; days: number; rows: PaceRow[] }
+
+export function fetchSalesPace(window: 'day' | 'week') {
+  return apiGet<SalesPace>(`/sales/pace?window=${window}`)
+}
+
 export function removeSalesGoal(id: string) {
   return apiDelete<unknown>(`/sales/goals/${id}`)
 }

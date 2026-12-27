@@ -2626,6 +2626,11 @@ export default {
     title: 'Team load', unassigned: '{{count}} unassigned', heavy: 'Carrying more than the team', fine: 'Normal load', share: '{{n}}% of the team’s leads',
     stalled: 'Their stalled leads', overdue: 'Their overdue follow-ups', stalledShort: 'Stalled', overdueShort: 'Late',
   },
+  leadPeriods: { title: 'Leads by period', today: 'Today', yesterday: 'Yesterday', last7: '7 days', last30: '30 days', since_launch: 'Since first lead' },
+  salesPace: {
+    title: 'Team pace', day: 'Today', week: 'This week', received: 'Received', attempted: 'Tried', reached: 'Reached', won: 'Won',
+    ahead: 'Ahead of goal', behind: 'Behind goal', expected: 'Expected {{n}}', team: 'Team', none: 'No activity yet',
+  },
   salesGoals: {
     title: "This month's goals", none: 'No goal this month', metric: 'Goal type', won: 'Deals', revenue: 'Revenue', who: 'For',
     team: 'Team', target: 'Target', save: 'Save', remove: 'Remove', dealsUnit: 'deals', sar: 'SAR', behind: 'Behind pace',

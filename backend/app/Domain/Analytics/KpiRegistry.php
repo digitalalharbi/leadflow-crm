@@ -134,6 +134,8 @@ final class KpiRegistry
         // Ad figures: what was shown and what it brought are plain counts; anything that is a price or a spend is money.
         'ad_impressions' => true, 'ad_clicks' => true, 'ad_ctr' => true, 'ad_reach' => true, 'ad_frequency' => true, 'ad_platform_leads' => true, 'ad_leads' => true, 'ad_qualified' => true,
         'ad_spend' => false, 'ad_cpc' => false, 'ad_cpm' => false, 'ad_cpl' => false, 'ad_cost_per_qualified' => false,
+        // The later steps of the ad funnel and their costs: not offered on a client's link until the owner decides to.
+        'ad_contacted' => false, 'ad_opportunities' => false, 'ad_visits' => false, 'ad_reservations' => false, 'ad_won' => false, 'ad_lost' => false, 'ad_not_reached' => false, 'ad_qualified_rate' => false, 'ad_cost_per_opportunity' => false, 'ad_cost_per_won' => false, 'ad_video_views' => false, 'ad_video_completion' => false,
     ];
 
     /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string,external_safe:?bool}> */

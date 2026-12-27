@@ -14,7 +14,8 @@ jobs:
   test:
     name: PHP 8.4
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The suite takes 16 to 28 minutes depending on the runner; at 30 a slow one was cut off before the end.
+    timeout-minutes: 45
 
     services:
       postgres:

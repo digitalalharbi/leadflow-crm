@@ -31,6 +31,7 @@ use App\Models\Project;
 use App\Models\TenantSetting;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -366,7 +367,7 @@ class CampaignController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function window(Request $request): array
     {
-        $to = $request->filled('date_to') ? CarbonImmutable::parse($request->input('date_to')) : CarbonImmutable::today();
+        $to = $request->filled('date_to') ? CarbonImmutable::parse($request->input('date_to')) : WorkspaceDay::today();
         $days = min(max((int) $request->input('days', 30), 1), 365);
         $from = $request->filled('date_from') ? CarbonImmutable::parse($request->input('date_from')) : $to->subDays($days - 1);
 

@@ -237,6 +237,25 @@ class ImportantAlerts
         ));
     }
 
+    /**
+     * Interested leads nobody answered in time, as one line to the managers: the number is LeadCounters' `interest_late`,
+     * the very list the link opens. Told once an episode (and louder after a day); closed when the list is empty.
+     */
+    public static function replyOverdueBacklog(int $count): void
+    {
+        if ($count <= 0) {
+            AlertLedger::recover('reply_overdue_backlog');
+
+            return;
+        }
+
+        if (AlertLedger::raise('reply_overdue_backlog', 240, 1440) === AlertLedger::QUIET) {
+            return;
+        }
+
+        self::fromTemplate('reply_overdue_backlog', self::managers(), ['count' => $count], null, '/leads?view=interest_late');
+    }
+
     /** A connected platform that has stopped delivering or reporting: once per platform per day, to the managers. */
     public static function trackingFailure(string $platform, string $label, string $why): void
     {

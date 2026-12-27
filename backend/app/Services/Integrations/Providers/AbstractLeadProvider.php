@@ -10,6 +10,7 @@ use App\Models\Integration;
 use App\Services\Integrations\RateLimited;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 abstract class AbstractLeadProvider implements LeadProviderInterface
 {
@@ -49,10 +50,10 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
         return [];
     }
 
-    /** @var array{pages:int} what the last `fetch()` did, read by the puller for the sync history */
+    /** @var array{pages:int, partial?:string} what the last `fetch()` did, read by the puller for the sync history */
     protected array $stats = ['pages' => 0];
 
-    /** @return array{pages:int} */
+    /** @return array{pages:int, partial?:string} */
     public function lastStats(): array
     {
         return $this->stats;
@@ -78,6 +79,24 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
 
             throw new \RuntimeException($label.' error: '.(in_array($code, [102, 190], true) ? 401 : $response->status()));
         }
+    }
+
+    /**
+     * The source refused us as a whole (credential, scope or rate), not one page or one form of it. Those end the read: more
+     * pages would only repeat the refusal. Anything else that goes wrong part-way is a partial read.
+     */
+    protected function refusesWholeSource(\Throwable $e): bool
+    {
+        return $e instanceof RateLimited || preg_match('/\b(401|403|429)\b/', $e->getMessage()) === 1;
+    }
+
+    /**
+     * What came back before a later page or form failed is kept and taken, and the failure is said out loud: the puller
+     * then files the rows but does not move the "last read" time, so the part that failed is asked for again.
+     */
+    protected function markPartial(\Throwable|string $reason): void
+    {
+        $this->stats['partial'] = Str::limit($reason instanceof \Throwable ? $reason->getMessage() : $reason, 200);
     }
 
     /** How many pages a read may walk: the whole history on request, one page for a source never read, otherwise a generous cap. */

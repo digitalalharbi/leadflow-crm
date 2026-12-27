@@ -48,14 +48,14 @@ class LeadPuller
      * opens its back-off, and never marks it refused: the live sync's state belongs to the live sync.
      *
      * @param  (callable(array<string,mixed>):void)|null  $progress
-     * @return array{fetched:int, created:int, duplicates:int, skipped:int, updated:int, pages:int, rejected:int, failed:int, error:?string, processed:int, latest_at:?CarbonImmutable}
+     * @return array{fetched:int, created:int, duplicates:int, skipped:int, updated:int, pages:int, rejected:int, failed:int, error:?string, processed:int, latest_at:?CarbonImmutable, partial:?string}
      */
     public function pull(Tenant $tenant, Integration $integration, bool $history = false, ?CarbonImmutable $catchUpFrom = null, ?callable $progress = null): array
     {
         $result = [
             'fetched' => 0, 'created' => 0, 'duplicates' => 0,
             'skipped' => 0, 'updated' => 0, 'pages' => 0, 'rejected' => 0, 'failed' => 0, 'error' => null,
-            'processed' => 0, 'latest_at' => null,
+            'processed' => 0, 'latest_at' => null, 'partial' => null,
         ];
 
         // WhatsApp shares this table and is not a lead source, so ask before
@@ -125,6 +125,9 @@ class LeadPuller
             // of showing a green connection that has not delivered a lead in days.
             if (preg_match('/\b(401|403)\b/', $e->getMessage()) === 1) {
                 $update['status'] = Integration::ERROR;
+                // Only a person reconnecting changes that answer, so the scheduled poll does not knock every few minutes:
+                // one quiet check a day, in case access was restored on the platform's side, and "reconnect" until then.
+                $update['next_attempt_at'] = now()->addHours(24);
             }
 
             $integration->forceFill($update)->save();
@@ -140,6 +143,8 @@ class LeadPuller
 
         $result['fetched'] = count($rows);
         $result['pages'] = (int) ($provider->lastStats()['pages'] ?? 0);
+        // A later page or one form failed on its own: what came back is taken below, but the source is not "read up to now".
+        $result['partial'] = $provider->lastStats()['partial'] ?? null;
 
         foreach ($rows as $row) {
             $rowKey = $this->rowKey((array) $row);
@@ -197,14 +202,19 @@ class LeadPuller
         }
 
         if ($catchUpFrom === null) {
+            /*
+             * A partial read keeps the old "last read" time: moving it would shrink the next window past the part that
+             * failed, and what was never fetched would be lost without a trace. What was fetched is deduped by id next time.
+             */
             $integration->forceFill([
-                'last_synced_at' => now(), 'last_error' => null,
+                'last_synced_at' => $result['partial'] === null ? now() : $integration->last_synced_at,
+                'last_error' => $result['partial'] === null ? null : Str::limit('partial: '.$result['partial'], 500),
                 'consecutive_failures' => 0, 'next_attempt_at' => null,
             ])->save();
         }
 
-        // A poll that found nothing new is the ordinary case, hundreds of times a day: it is not history.
-        if ($result['created'] + $result['duplicates'] + $result['failed'] + $result['rejected'] + $result['updated'] > 0) {
+        // A poll that found nothing new is the ordinary case, hundreds of times a day: it is not history. A partial read always is.
+        if ($result['partial'] !== null || $result['created'] + $result['duplicates'] + $result['failed'] + $result['rejected'] + $result['updated'] > 0) {
             $this->recordRun($tenant, $integration, $result, $windowFrom);
         }
 
@@ -239,8 +249,13 @@ class LeadPuller
                 'skipped' => $result['skipped'],
                 'pages' => $result['pages'],
                 'window_from' => $windowFrom,
-                'failed' => $result['failed'] + $result['rejected'],
-                'error' => $result['error'] === null ? null : Str::limit($result['error'], 290),
+                // A partial read counts as one failure so the board says "partial" and not "ok".
+                'failed' => $result['failed'] + $result['rejected'] + (($result['partial'] ?? null) !== null ? 1 : 0),
+                'error' => match (true) {
+                    $result['error'] !== null => Str::limit($result['error'], 290),
+                    ($result['partial'] ?? null) !== null => Str::limit('partial: '.$result['partial'], 290),
+                    default => null,
+                },
                 'ran_at' => now(),
             ]));
         } catch (Throwable $e) {

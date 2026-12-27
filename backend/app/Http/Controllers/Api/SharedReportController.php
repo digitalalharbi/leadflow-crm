@@ -11,6 +11,7 @@ use App\Models\ReportShare;
 use App\Models\ReportShareView;
 use App\Models\Tenant;
 use App\Support\ApiResponse;
+use App\Support\PersonalTextScrubber;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -48,7 +49,7 @@ class SharedReportController extends Controller
             $this->countView($request, $share);
         }
 
-        return ApiResponse::success($data + ['workspace' => $brand]);
+        return ApiResponse::success(PersonalTextScrubber::payload($data) + ['workspace' => $brand]);
     }
 
     /**
@@ -109,6 +110,7 @@ class SharedReportController extends Controller
 
         $format = in_array($request->query('format'), ['csv', 'xlsx'], true) ? (string) $request->query('format') : 'csv';
         $payload = $share->isSnapshot() ? $share->frozen_payload : $this->context->withTenant($tenant, fn () => $this->live($request, $share->setRelation('tenant', $tenant)));
+        $payload = PersonalTextScrubber::payload($payload);
         $locale = (string) ($tenant?->settings?->locale ?? 'ar');
         $name = (Str::slug($share->name) ?: 'report').'-'.now()->toDateString().'.'.$format;
 

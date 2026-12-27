@@ -433,6 +433,18 @@ class UserController extends Controller
             'scoped' => $r->project_scoped, 'external' => $r->external, 'base_role' => $r->base_role, 'grants' => $r->grants ?? [],
         ]);
 
-        return ApiResponse::success(['roles' => array_merge(Permissions::matrix(), $built->all()), 'resources' => config('permissions.resources'), 'actions' => config('permissions.actions')]);
+        $roles = array_merge(Permissions::matrix(), $built->all());
+
+        // Names, descriptions and the two flags are what every screen needs to label a person. The detailed
+        // permission table is only for someone who may see users (they hand roles out); anyone else gets it empty.
+        if (! Permissions::has($request->user(), 'users.view')) {
+            return ApiResponse::success([
+                'roles' => array_map(fn (array $r) => array_merge($r, ['grants' => (object) []]), $roles),
+                'resources' => [],
+                'actions' => [],
+            ]);
+        }
+
+        return ApiResponse::success(['roles' => $roles, 'resources' => config('permissions.resources'), 'actions' => config('permissions.actions')]);
     }
 }

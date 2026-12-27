@@ -64,7 +64,7 @@ export interface ReportComponent {
 
 export interface ReportLayoutTemplate { id: string; name: string; layout: LayoutItem[]; compare: boolean; days: number }
 
-export interface ReportFilters { from?: string; to?: string; platforms?: string[]; /** The breakdown section's dimension (a column or `cf:<key>`); the source when absent. */ dimension?: string }
+export interface ReportFilters { from?: string; to?: string; platforms?: string[]; /** The breakdown section's dimension: a fixed column, the budget bands or `cf:<field>`. */ dimension?: string }
 
 export interface ReportShare {
   id: string

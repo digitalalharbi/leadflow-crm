@@ -19,7 +19,7 @@ const TONE: Record<ReservationStatus, 'info' | 'success' | 'warning' | 'danger' 
 }
 
 /** A unit held for a lead, with the three things that can happen to it. */
-export function ReservationCard({ reservation }: { reservation: Reservation }) {
+export function ReservationCard({ reservation, className }: { reservation: Reservation; className?: string }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
@@ -56,7 +56,7 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
   const tone: Tone = lapsing ? 'bad' : reservation.status === 'pending' ? 'warn' : reservation.status === 'confirmed' ? 'good' : 'neutral'
 
   return (
-    <RowShell testId={`reservation-${reservation.id}`} status={reservation.status} tone={tone} row={(
+    <RowShell className={className} testId={`reservation-${reservation.id}`} status={reservation.status} tone={tone} row={(
       <CompactRow
         title={reservation.lead?.full_name ?? '—'}
         subtitle={[reservation.project?.name, reservation.property?.title].filter(Boolean).join(' · ') || t('visits.noUnit')}

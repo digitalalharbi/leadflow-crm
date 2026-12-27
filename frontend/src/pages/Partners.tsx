@@ -28,6 +28,7 @@ export function PartnersPage() {
 
   const [type, setType] = useState<'' | PartnerType>('')
   const [days, setDays] = useState(90)
+  const [allShown, setAllShown] = useState(false)
   const [editing, setEditing] = useState<Partner | 'new' | null>(null)
   const [linkFor, setLinkFor] = useState<Partner | null>(null)
   const [statementFor, setStatementFor] = useState<Partner | null>(null)
@@ -91,7 +92,7 @@ export function PartnersPage() {
           </Card>
         )}
         <BoardGrid as="ul" min="19rem" testId="partner-list" className="list-none p-0">
-          {partners.map((partner) => {
+          {partners.map((partner, index) => {
             const s = partner.stats
             const rate = percentOf(s.won, s.leads)
             const hasMoney = seesRevenue
@@ -100,6 +101,7 @@ export function PartnersPage() {
             return (
               <BoardCard
                 key={partner.id}
+                className={!allShown && index >= 2 ? 'max-sm:!hidden' : undefined}
                 as="li"
                 testId={`partner-${partner.id}`}
                 tone={tone}
@@ -156,6 +158,11 @@ export function PartnersPage() {
             )
           })}
         </BoardGrid>
+        {!allShown && partners.length > 2 && (
+          <button type="button" onClick={() => setAllShown(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="partners-more">
+            {t('boards.more', { count: partners.length - 2 })}
+          </button>
+        )}
         </>
       )}
 

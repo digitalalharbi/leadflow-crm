@@ -210,6 +210,8 @@ class IntegrationHub
             'rows_out' => $this->out($key),
             'failed' => $failed,
             'error' => $hasError ? mb_substr((string) $row['last_error'], 0, 200) : null,
+            // Whose problem it is (credential, permission, timeout, server, provider, data), so a card's error is never a bare text.
+            'error_category' => $hasError ? self::category((string) $row['last_error']) : null,
             'action' => $truth['action'],
             'can_pause' => $pullable && $integration !== null && $integration->is_active,
             'paused' => $truth['paused'],

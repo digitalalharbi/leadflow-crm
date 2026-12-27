@@ -19,13 +19,13 @@ class BrainFactory
         $own = $tenant?->settings?->ai_api_key;
 
         if (filled($own)) {
-            return new ClaudeBrain((string) $own);
+            return new GuardedBrain(new ClaudeBrain((string) $own));
         }
 
         if (($why = $this->quota->refusal($tenant)) !== null) {
             return new BlockedBrain($why === AiQuota::CLOSED && ! filled(config('services.anthropic.key')) ? 'no_api_key' : $why);
         }
 
-        return new MeteredBrain(new ClaudeBrain((string) config('services.anthropic.key')), $tenant, $this->quota);
+        return new GuardedBrain(new MeteredBrain(new ClaudeBrain((string) config('services.anthropic.key')), $tenant, $this->quota));
     }
 }

@@ -210,6 +210,7 @@ class AppointmentController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             'property_id' => ['nullable', 'string'],
             'override_conflicts' => ['nullable', 'boolean'],
+            'decision_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         $lead = Lead::where('uuid', $data['lead_id'])->firstOrFail();
@@ -219,6 +220,7 @@ class AppointmentController extends Controller
             'duration_minutes' => $data['duration_minutes'] ?? 60,
             'location' => $data['location'] ?? null,
             'notes' => $data['notes'] ?? null,
+            'decision_reason' => $data['decision_reason'] ?? null,
             'property_id' => ! empty($data['property_id']) ? Property::where('uuid', $data['property_id'])->value('id') : null,
         ], fn ($value) => $value !== null);
 
@@ -313,6 +315,7 @@ class AppointmentController extends Controller
             'reason' => ['nullable', 'string', 'max:2000'],
             'location' => ['nullable', 'string', 'max:255'],
             'override_conflicts' => ['nullable', 'boolean'],
+            'decision_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         try {

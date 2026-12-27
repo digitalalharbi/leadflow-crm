@@ -10,6 +10,7 @@ import { AreaTrend, Donut, RingProgress, type DonutSegment } from '@/components/
 import type { AutomationSummary, HistoryResult } from '@/features/automation'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { FailureCards } from './FailureCards'
 
 type CardKey = keyof AutomationSummary['cards']
@@ -53,6 +54,7 @@ export function AutomationBoard({
   activity?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
+  const phone = useIsPhone()
   const [chart, setChart] = useState<ChartKey | ''>('')
   // The per-rule activity is the first view when it exists; it arrives after the summary, so the default is worked out each time.
   const view: ChartKey = chart === '' || (chart === 'activity' && !activity) ? (activity ? 'activity' : 'humanVsAuto') : chart
@@ -87,15 +89,15 @@ export function AutomationBoard({
         <CardBody className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="t-card-title flex items-center gap-1">{t('automation.summaryTitle')}</h2>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               {/* Honest by construction: no data, no figure; with data it is labelled an estimate. */}
-              <span data-testid="automation-workload" className="inline-flex items-center gap-1.5">
+              <span data-testid="automation-workload" className="inline-flex min-w-0 max-w-full items-center gap-1.5">
                 <MetricPill
                   label={t('automation.workload.title')}
                   value={<span data-testid="workload-minutes">{data.workload?.estimated_minutes == null ? '—' : t('automation.workload.minutes', { n: formatNumber(data.workload.estimated_minutes, i18n.language) })}</span>}
                   tone="neutral"
                 />
-                <span className="rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.75rem] font-semibold tabular-nums text-[var(--color-ink-muted)]" dir="ltr" title={t('automation.workload.estimate')} data-testid="workload-share">
+                <span className="shrink-0 rounded-full bg-[var(--color-chrome-fill)] px-2 py-0.5 text-[0.75rem] font-semibold tabular-nums text-[var(--color-ink-muted)]" dir="ltr" title={t('automation.workload.estimate')} data-testid="workload-share">
                   {data.workload?.share == null ? '—' : `${data.workload.share}%`}
                 </span>
               </span>
@@ -111,16 +113,16 @@ export function AutomationBoard({
 
           <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)]">
             {/* The hint is a button of its own, so it sits beside the drill-down button, never inside it. */}
-            <div className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-3 lg:w-44">
+            <div className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] bg-[var(--color-surface-muted)] p-3 max-sm:flex-row max-sm:justify-between max-sm:p-2 lg:w-44">
               <span className="flex items-center gap-1 text-[0.875rem] font-semibold">{t('automation.chart.success')}<Hint text={t('automation.chart.successHint')} /></span>
               <button
                 type="button"
                 onClick={() => onDrill(failed > 0 ? 'failed' : '')}
-                className="pressable flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-control)]"
+                className="pressable flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-control)] max-sm:w-auto max-sm:flex-row max-sm:gap-3"
                 data-testid="automation-success"
               >
-              <RingProgress value={rate ?? 0} size={104} thickness={11} tone={ringTone} label={t('automation.chart.success')}>
-                <span className="text-[1.5rem] font-extrabold tabular-nums" dir="ltr">{rate === null || rate === undefined ? '—' : `${rate}%`}</span>
+              <RingProgress value={rate ?? 0} size={phone ? 60 : 104} thickness={phone ? 8 : 11} tone={ringTone} label={t('automation.chart.success')}>
+                <span className={cn('font-extrabold tabular-nums', phone ? 'text-[1.0625rem]' : 'text-[1.5rem]')} dir="ltr">{rate === null || rate === undefined ? '—' : `${rate}%`}</span>
               </RingProgress>
               <span data-testid="automation-failed" className={cn('text-[0.8125rem] font-semibold tabular-nums', failed > 0 && 'text-[var(--color-danger)]')}>
                 {t('automation.chart.failed')} · {formatNumber(failed, i18n.language)}
@@ -137,7 +139,7 @@ export function AutomationBoard({
                     key={key}
                     type="button"
                     onClick={() => onDrill(drill)}
-                    className="pressable flex min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2.5 text-start hover:border-[var(--brand)]"
+                    className={cn('pressable flex min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-2.5 text-start hover:border-[var(--brand)]', (key === 'failed' || key === 'inactive_rules') && 'max-sm:hidden')}
                     data-testid={`card-${key}`}
                     title={t(`automation.card.${key}`)}
                   >

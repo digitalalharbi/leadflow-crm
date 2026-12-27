@@ -242,15 +242,7 @@ class AutomationRuleController extends Controller
     /** Whether the rule, as it now reads, can send to a customer in any branch. */
     private function reachesCustomers(AutomationRule $rule): bool
     {
-        foreach (array_merge((array) $rule->actions, (array) $rule->else_actions) as $action) {
-            $type = $action['type'] ?? '';
-
-            if (isset(RuleConflicts::MESSAGE_ACTIONS[$type]) || $type === 'share_report' || ($type === 'share_file' && ($action['send'] ?? true))) {
-                return true;
-            }
-        }
-
-        return false;
+        return $rule->reachesCustomers();
     }
 
     /**

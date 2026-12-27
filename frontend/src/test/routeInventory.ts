@@ -33,4 +33,6 @@ export const NOT_SWEPT = [
   '/reports/share/:token', '/r/:token', '/dev/design-system', '*',
   // A company's id comes from the workspace's own companies, which the fixtures do not seed; covered by CompanyDetail.test.tsx.
   '/companies/:id',
+  // A source page is opened by its fixed key (website, external_crm, qr, api_key) from /integrations; swept by roleSweep.test.tsx and NonAdSources tests.
+  '/integrations/sources/:key',
 ]

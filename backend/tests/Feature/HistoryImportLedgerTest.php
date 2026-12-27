@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Import;
 use App\Models\Lead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,5 +110,17 @@ class HistoryImportLedgerTest extends TestCase
         $import = $this->upload($this->a);
 
         $this->actingAs($this->a['admin'])->postJson("/api/v1/imports/{$import->uuid}/history/dry-run", ['mapping' => ['phone' => 'phone']])->assertStatus(422);
+    }
+
+    public function test_the_screen_is_offered_only_to_an_admin_of_a_named_workspace(): void
+    {
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/imports/history/status')->assertOk()->assertJsonPath('data.enabled', true);
+        $this->actingAs($this->b['admin'])->getJson('/api/v1/imports/history/status')->assertOk()->assertJsonPath('data.enabled', false);
+
+        $rep = $this->makeUser($this->a['tenant'], Role::Sales);
+        $this->actingAs($rep)->getJson('/api/v1/imports/history/status')->assertOk()->assertJsonPath('data.enabled', false);
+
+        config(['integrations.history_import.workspaces' => []]);
+        $this->actingAs($this->a['admin'])->getJson('/api/v1/imports/history/status')->assertJsonPath('data.enabled', false);
     }
 }

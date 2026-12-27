@@ -28,42 +28,32 @@ No gap found by reading. These paths are covered by existing tests where they ex
 
 Session lifetime and revocation beyond what `SECURITY.md` lists; app-key naming and rotation screens (names only, never values); the audit trail's retention. None was changed.
 
-## Open owner decision: what a sales rep may read in Settings (no behaviour changed)
+## Owner decision, applied 27 Dec: Settings by responsibility
 
-`config/permissions.php` gives the sales role `settings.view`, so a rep today can read five Settings screens' data: `GET /settings`, `/settings/inbox-auto-replies`, `/settings/self-approval`, `/settings/qualification-rules` and `/readiness/email-dns`. They cannot change any of them (proved by `RoleAreaSweepTest`, #959, which asks every settings write route as a rep).
+The owner ruled that the Settings screens are not open to every internal role. Integrations, security, users, permissions and administration stay with the roles that are trusted with them; the sales rep reads only the qualification criteria their work needs and changes no general rule. Applied on the server (`RoutePermission`, `EnforcePermissions`, `config/permissions.php`) and in the front-end role table; `SettingsByResponsibilityTest` proves it on the real routes, and a second workspace shows that what one sets is not read by the other.
 
-The question for the owner: should a rep see the qualification rules (how a score is made) and the auto-reply and self-approval settings, or only the managers? Reading them lets a rep understand why a lead scored as it did; hiding them removes a view of how the workspace is run. Nothing was changed. If the owner chooses to hide them, the change is to take `settings.view` from the sales role for those routes (or give them their own area) and update `RoleAreaSweepTest` and `src/test/roleSweep.test.tsx` in the same PR.
-
-### What each role gets from the five Settings reads (measured, 26 Dec, no behaviour changed)
-
-Each role asked `GET` on the five routes, in one workspace, on `develop`. 200 = answered, 403 = refused.
+Measured on the real routes (200 = read, 403 = refused); the same table is asserted in the test.
 
 | Role | `/settings` | `/settings/inbox-auto-replies` | `/settings/self-approval` | `/settings/qualification-rules` | `/readiness/email-dns` |
 | --- | --- | --- | --- | --- | --- |
 | admin | 200 | 200 | 200 | 200 | 200 |
 | manager | 200 | 200 | 200 | 200 | 200 |
-| sales | 200 | 200 | 200 | 200 | 200 |
-| marketing_manager | 200 | 200 | 200 | 200 | 200 |
-| sales_manager | 200 | 200 | 200 | 200 | 200 |
-| project_manager | 200 | 200 | 200 | 200 | 200 |
-| finance | 200 | 200 | 200 | 200 | 200 |
+| sales_manager | 403 | 200 | 403 | 200 | 200 |
+| marketing_manager | 403 | 200 | 403 | 403 | 200 |
+| project_manager | 403 | 403 | 403 | 200 | 403 |
+| finance | 403 | 403 | 403 | 403 | 403 |
+| sales | 403 | 403 | 403 | 200 (read only) | 403 |
 | client_viewer | 403 | 403 | 403 | 403 | 403 |
 | broker_viewer | 403 | 403 | 403 | 403 | 403 |
 
-Reading it: every internal role reads all five, so the open question is wider than the sales rep: the answer to "should a rep see qualification rules" also decides it for finance, marketing and project roles. External windows (client, broker) see none. Writes on these routes are refused for a sales rep (`RoleAreaSweepTest`, #959). Custom roles built on `/access` follow their matrix (`CustomRoleSweepTest`, #962).
+How it works
+- Qualification criteria are read by whoever works leads (`leads.execute`); the auto-replies and the mail DNS check by whoever runs messaging (`automation.view`). Both are read-only alternatives to `settings.view`, so a workspace-built role that holds `settings.view` still reads them. Every write stays with `settings`.
+- The settings screen itself and self-approval need `settings.view`, which is now held by admin and manager only (the table no longer lists it for sales, marketing, sales manager, project manager and finance).
+- The sales rep is decided by a long-standing policy rather than by the table, so `RoutePermission::closedToRep` closes everything under `settings/` and `readiness/` for them except reading the qualification criteria.
+- Writes on all five are refused for every role below a manager (`SettingsByResponsibilityTest`).
+- Exports and external report links do not read these settings; client and broker windows were already refused all five.
 
-## Sessions, app keys and audit retention (read from code, 2026-12-26; not executed)
-
-Sessions
-- Token lifetime: `SANCTUM_EXPIRATION` defaults to 30 days; a sign-in without "remember me" gets 12 hours (`AuthController::login`). Expired tokens are pruned daily (`sanctum:prune-expired --hours=24` in `routes/console.php`).
-- Ending sessions: a password change, an email change (all but the current one), deactivating or removing a person, and suspending a workspace delete their tokens. The person's device list (`AccountSecurityController`, tokens named `spa-%`) lists and ends sessions one by one or all others.
-- Role or permission changes need no revocation: permissions are computed from the user on each request, so a demotion applies on the next call. Support (impersonation) sessions are separate tokens, ended from `ImpersonationController`.
-- Gap found: none that needs a migration. Not checked by a test here: that a role downgrade takes effect on a token issued before it (the design implies it; worth one test in CI).
-
-App keys (names only, `config/integrations.php`)
-- Ad and mailbox apps: `META_APP_ID/SECRET/VERIFY_TOKEN`, `TIKTOK_APP_ID/SECRET`, `SNAPCHAT_CLIENT_ID/SECRET`, `LINKEDIN_CLIENT_ID/SECRET`, `X_CONSUMER_KEY/SECRET`, `GOOGLE_ADS_CLIENT_ID/SECRET/DEVELOPER_TOKEN`, `GOOGLE_SHEETS_CLIENT_ID/SECRET`, `MAILBOX_GOOGLE_*`, `MAILBOX_MICROSOFT_*`.
-- Naming follows each provider's own words (`APP_ID`, `CLIENT_ID`, `CONSUMER_KEY`), which is consistent per provider and not worth renaming. Rotation: workspace API keys, webhook secrets, report links and sheet ping tokens each have their own rotate path; the platform app keys rotate only on the server's `.env.production` (owner).
-
+Before this change (measured the same way on `develop`): all seven internal roles answered 200 on all five routes.
 Audit retention
 - Nothing prunes `audit_logs`: rows are kept without limit. That is right for a trail, but the table grows with every action. Adding a retention window deletes records, so it is an owner decision, and an archive-then-prune job would need a migration (own PR, with a restore test). Not started.
 

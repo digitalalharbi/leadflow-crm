@@ -60,8 +60,11 @@ class RoleSettingsExportsLinksTest extends AdSectionsFixture
             }
         }
 
-        // A rep cannot rewrite the qualification of a customer who is not theirs.
+        // A rep cannot rewrite the qualification of a customer who is not theirs, and can rewrite their own.
         $rep = User::factory()->create(['tenant_id' => $a['tenant']->id, 'role' => Role::Sales]);
+        $repsLead = $this->asTenant($a['tenant'], fn () => Lead::create(['full_name' => 'Reps own', 'phone_normalized' => '+966551119999', 'status' => 'new', 'assigned_to' => $rep->id]));
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($rep)->patchJson("/api/v1/leads/{$repsLead->uuid}/qualification", ['preferred_location' => 'الرياض'])->assertOk();
         $this->app['auth']->forgetGuards();
         $this->actingAs($rep)->patchJson("/api/v1/leads/{$someoneElses->uuid}/qualification", ['preferred_location' => 'x'])->assertForbidden();
         $this->app['auth']->forgetGuards();

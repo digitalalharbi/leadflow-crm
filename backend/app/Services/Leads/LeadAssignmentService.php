@@ -2,7 +2,9 @@
 
 namespace App\Services\Leads;
 
+use App\Domain\Leads\LoadRules;
 use App\Domain\Leads\WorkloadBalancer;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Sla\BusinessHours;
 use App\Enums\ActivityType;
 use App\Enums\Role;
@@ -171,7 +173,8 @@ class LeadAssignmentService
             ->orderBy('id');
 
         $available = $base()->available()->get();
-        $pool = $available->isNotEmpty() ? $available : $base()->where('is_active', true)->get();
+        $settings = LoadRules::settings($tenant);
+        $pool = $available->isNotEmpty() ? LoadRules::observed($available, $settings) : $base()->where('is_active', true)->get();
 
         if ($pool->isEmpty()) {
             $this->unassignedReason = 'nobody_available';
@@ -206,7 +209,16 @@ class LeadAssignmentService
             $pool = $room;
         }
 
-        $settings = $tenant->settings ?? TenantSetting::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
+        // A team at its own ceiling is full for everyone on it, whatever each person's own cap says.
+        $underTeam = LoadRules::underTeamCeiling($tenant, $pool, $settings, $this->workload);
+
+        if ($underTeam->isEmpty()) {
+            $this->unassignedReason = 'at_capacity';
+
+            return $underTeam;
+        }
+
+        $pool = $underTeam;
         $onShift = $pool->filter(fn (User $user) => BusinessHours::forPerson($user, $settings)->isOpenAt(now()))->values();
 
         return $onShift->isNotEmpty() ? $onShift : $pool;
@@ -462,6 +474,10 @@ class LeadAssignmentService
         }
 
         $lead->save();
+
+        if ($assignee) {
+            ImportantAlerts::leadOwned($lead);
+        }
 
         if ($assignee && $previous !== $assignee->id) {
             $this->activities->log(

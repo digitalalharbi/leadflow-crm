@@ -63,6 +63,11 @@ class SettingsController extends Controller
                 'sla_interested_minutes' => $tenant->settings?->sla_interested_minutes,
                 'sla_visit_minutes' => $tenant->settings?->sla_visit_minutes,
                 'sla_reservation_minutes' => $tenant->settings?->sla_reservation_minutes,
+                // Distribution rules, all off until set: observed presence, hand-over rounds, urgent weight, team ceilings.
+                'presence_idle_minutes' => $tenant->settings?->presence_idle_minutes,
+                'sla_reassign_max' => (int) ($tenant->settings?->sla_reassign_max ?? 1),
+                'urgent_load_weight' => (int) ($tenant->settings?->urgent_load_weight ?? 1),
+                'team_capacity' => (object) ($tenant->settings?->team_capacity ?? []),
             ],
             'thresholds' => Thresholds::describe($tenant->settings),
             'subscription' => [
@@ -159,6 +164,13 @@ class SettingsController extends Controller
             'sla_visit_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
             'sla_reservation_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10080'],
 
+            // Who may be given a lead, how often a silent one moves, what an urgent one weighs, and team ceilings.
+            'presence_idle_minutes' => ['sometimes', 'nullable', 'integer', 'min:5', 'max:1440'],
+            'sla_reassign_max' => ['sometimes', 'integer', 'min:1', 'max:5'],
+            'urgent_load_weight' => ['sometimes', 'integer', 'min:1', 'max:10'],
+            'team_capacity' => ['sometimes', 'nullable', 'array', 'max:50'],
+            'team_capacity.*' => ['integer', 'min:1', 'max:5000'],
+
             // First-contact targets by source and for priority leads; the strictest that applies wins.
             'sla_rules' => ['sometimes', 'nullable', 'array:by_source,priority_minutes'],
             'sla_rules.by_source' => ['sometimes', 'array', 'max:'.SlaRules::MAX_SOURCES],
@@ -179,6 +191,11 @@ class SettingsController extends Controller
         if (array_key_exists('stage_labels', $data)) {
             $kept = array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', (array) $data['stage_labels']), fn ($v) => $v !== '');
             $data['stage_labels'] = $kept === [] ? null : $kept;
+        }
+
+        if (array_key_exists('team_capacity', $data)) {
+            $kept = array_filter((array) $data['team_capacity'], fn ($cap, $team) => is_string($team) && trim($team) !== '' && mb_strlen($team) <= 60, ARRAY_FILTER_USE_BOTH);
+            $data['team_capacity'] = $kept === [] ? null : $kept;
         }
 
         $tenant->settings->update($data);

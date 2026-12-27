@@ -9,10 +9,11 @@ const base = { signal_kind: 'anomaly', signal_ref: null, reason: 'ارتفع ا�
 vi.mock('@/features/recommendedActions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/recommendedActions')>()),
   fetchRecommendedActions: () => Promise.resolve({ actions: [
-    { ...base, id: 'p', action: 'assign_leads', sensitive: false, status: 'proposed', baseline: null, after: null },
+    { ...base, id: 'p', action: 'assign_leads', sensitive: false, status: 'proposed', baseline: null, after: null, why: { source: 'assignment_delay', confidence: 'medium', period: { from: '2026-12-01', to: '2026-12-14' }, evidence: { observed: 4, expected: 0, sample: 4 }, link: '/leads?assigned_to=unassigned' } },
     { ...base, id: 'e', action: 'follow_up', sensitive: false, status: 'executed', baseline: 10, after: 4, improved: true, scope_kind: 'campaign', scope_ref: 'c-9' },
     { ...base, id: 'd', action: 'pause_campaign', sensitive: true, status: 'dismissed', baseline: null, after: null },
   ] }),
+  fetchRecommendationImpact: () => Promise.resolve({ impact: { causal: false, proposed: 3, accepted: 1, executed: 1, dismissed: 1, acceptance_pct: null, execution_pct: 100, measured: 1, moved_right: 1, unchanged: 0, moved_wrong: 0 } }),
   stepRecommendedAction: (id: string, kind: string) => step(id, kind),
 }))
 
@@ -60,5 +61,25 @@ describe('RecommendedActionList', () => {
     fireEvent.click(screen.getByTestId('recommended-p-action'))
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['campaign-advice'] }))
     expect(spy).toHaveBeenCalledWith({ queryKey: ['recommended-actions'] })
+  })
+
+  it('counts what became of the cards with chips over the cards shown, and a missing rate is a dash', async () => {
+    renderWithProviders(<RecommendedActionList />)
+    await screen.findByTestId('recommended-p')
+    await waitFor(() => expect(screen.getByTestId('recommended-acceptance')).toHaveTextContent('—'))
+    expect(screen.getByTestId('recommended-view-better')).toHaveTextContent('1')
+    expect(screen.getByTestId('recommended-view-worse')).toHaveTextContent('0')
+    fireEvent.click(screen.getByTestId('recommended-view-better'))
+    expect(screen.queryByTestId('recommended-p')).toBeNull()
+    expect(screen.getByTestId('recommended-e')).toBeInTheDocument()
+  })
+
+  it('shows why a card exists: confidence, the counts it saw and the list behind it, and nothing when there is no finding', async () => {
+    renderWithProviders(<RecommendedActionList />)
+    await screen.findByTestId('recommended-p')
+    expect(screen.getByTestId('recommended-why-p')).toHaveTextContent('4')
+    expect(screen.getByTestId('recommended-why-p').querySelector('[data-confidence="medium"]')).not.toBeNull()
+    expect(screen.getByTestId('recommended-why-link-p')).toHaveAttribute('href', '/leads?assigned_to=unassigned')
+    expect(screen.queryByTestId('recommended-why-e')).toBeNull()
   })
 })

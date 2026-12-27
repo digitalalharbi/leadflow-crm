@@ -69,6 +69,18 @@ class MyDayTest extends TestCase
         ]));
     }
 
+    /**
+     * A moment that is still ahead and still today in the workspace's day. Five minutes from now, except in the last five
+     * minutes of the day (CI ran at 23:55 Riyadh time), where five minutes from now is tomorrow: then half of what is left.
+     */
+    private function laterToday(): Carbon
+    {
+        $end = now()->setTimezone(LeadCounters::timezoneFor($this->t['admin']))->endOfDay();
+        $soon = now()->addMinutes(5);
+
+        return $soon->lt($end) ? $soon : now()->addSeconds((int) (now()->diffInSeconds($end) / 2));
+    }
+
     private function day(): array
     {
         return $this->actingAs($this->t['admin'])->getJson('/api/v1/my-day')->assertOk()->json('data');
@@ -83,7 +95,7 @@ class MyDayTest extends TestCase
         $late = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(3)]);
         $this->followUp($late, now()->subHours(5));
         $today = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(3)]);
-        $this->followUp($today, now()->addMinutes(5));
+        $this->followUp($today, $this->laterToday());
         // On two lists at once: still one row, under the more urgent kind.
         $both = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'last_contact_at' => now()->subDay(), 'last_customer_message_at' => now()->subMinutes(30)]);
         $this->followUp($both, now()->subHour());
@@ -129,7 +141,7 @@ class MyDayTest extends TestCase
         $late = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(3)]);
         $this->followUp($late, now()->subHours(5));
         $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDay(), 'last_customer_message_at' => now()->subHour()]);
-        $this->followUp($this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDay()]), now()->addMinutes(5));
+        $this->followUp($this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDay()]), $this->laterToday());
 
         $counts = $this->day()['counts'];
 
@@ -147,7 +159,7 @@ class MyDayTest extends TestCase
     public function test_due_later_today_never_shares_a_lead_with_overdue_while_due_today_still_includes_it(): void
     {
         $past = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->subHours(3)]);
-        $later = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->addMinutes(5)]);
+        $later = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => $this->laterToday()]);
         $tomorrow = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->addDay()]);
 
         $ids = fn (string $rule) => $this->asTenant($this->t['tenant'], fn () => LeadCounters::apply(Lead::query(), $rule)->pluck('uuid')->all());

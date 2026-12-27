@@ -338,12 +338,12 @@ export function FormBuilderPage() {
       <Tabs testId="builder-panes" value={pane} onChange={setPane} items={PANES.map((k) => ({ key: k, label: t(`hub.builder.panes.${k}`) }))} className="mb-3" />
 
       {pane === 'build' && (
-        <div className="grid gap-3 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_22rem]">
-          <aside className="order-2 max-md:hidden lg:order-none lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto" aria-label={t('hub.builder.library.title')}>
+        <div className="grid gap-3 md:grid-cols-[11rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)_19rem] xl:grid-cols-[14rem_minmax(0,1fr)_22rem]">
+          <aside data-scroll-area className="order-2 max-md:hidden md:order-none lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto" aria-label={t('hub.builder.library.title')}>
             {canEdit && <Library presets={presets?.presets ?? []} used={doc.fields.map((f) => f.key)} onAddType={(ty) => addTyped(ty)} onAddPreset={(k) => addPreset(k)} />}
           </aside>
           <p className="t-caption md:hidden" data-testid="builder-phone-note">{t('hub.builder.phoneNote')}</p>
-          <section className="order-1 min-w-0 max-md:hidden lg:order-none" aria-label={t('hub.builder.canvas.title')}>
+          <section className="order-1 min-w-0 max-md:hidden md:order-none" aria-label={t('hub.builder.canvas.title')}>
             <Canvas draft={doc} selection={selection} onSelect={setSelection} multi={multi} onDrop={drop}
               onFieldOp={(op, key) => draftOp((d) => (op === 'delete' ? removeField(d, key) : op === 'duplicate' ? duplicateField(d, key) : nudgeField(d, key, op === 'up' ? -1 : 1)))}
               onRowOp={(op, rowId, sectionId) => draftOp((d) => {
@@ -356,7 +356,7 @@ export function FormBuilderPage() {
               onSectionOp={(op, sectionId) => draftOp((d) => (op === 'delete' ? deleteSection(d, sectionId) : op === 'add-row' ? addRow(d, sectionId, 9999) : moveSection(d, sectionId, op === 'up' ? -1 : 1)))} />
             {canEdit && <Button className="mt-3" variant="secondary" onClick={() => draftOp(addSection)} data-testid="add-section">{multi ? t('hub.builder.canvas.addStep') : t('hub.builder.canvas.addSection')}</Button>}
           </section>
-          <aside className="order-3 min-w-0 rounded-2xl bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)] lg:col-span-2 xl:col-span-1 xl:max-h-[calc(100dvh-12rem)] xl:overflow-y-auto" aria-label={t('hub.builder.settings')}>{settingsPane}</aside>
+          <aside data-scroll-area className="order-3 min-w-0 rounded-2xl bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)] md:col-span-2 lg:col-span-1 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto" aria-label={t('hub.builder.settings')}>{settingsPane}</aside>
         </div>
       )}
 

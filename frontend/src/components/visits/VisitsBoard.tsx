@@ -53,7 +53,7 @@ export function VisitsBoard({ area, bucket, counts, holds, onPick, canVisits = t
             data-testid={tileBucket ? `visit-bucket-${tileBucket}` : `tab-${tileArea}`}
             onClick={() => onPick(tileArea, tileBucket)}
             className={cn(
-              'pressable flex min-w-0 flex-[1_1_9rem] flex-col gap-1.5 rounded-[var(--radius-card)] border p-2.5 text-start transition-colors',
+              'pressable flex min-w-0 flex-[1_1_7rem] flex-col gap-1.5 rounded-[var(--radius-card)] border p-2.5 text-start transition-colors',
               on ? 'border-transparent bg-[var(--brand)] text-[var(--brand-ink)] shadow-[var(--shadow-card)]' : 'border-[var(--color-line)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]',
             )}
           >

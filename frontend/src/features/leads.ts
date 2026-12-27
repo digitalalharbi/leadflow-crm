@@ -58,7 +58,7 @@ export interface LeadFilters {
   /** Any link claimed them first ('1') or none did ('0'). */
   touched?: '0' | '1'
   touch_channel?: string
-  /** Reached this funnel step or a later one: qualified, interested, booked, visit, reservation, won. */
+  /** Reached this funnel step or a later one: contacted, qualified, interested, opportunity (qualified and not lost), booked, visit, reservation, won. */
   funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
@@ -72,6 +72,9 @@ export interface LeadFilters {
   page?: number
   per_page?: number
 }
+
+/** The funnel steps a lead list can be opened on (`?funnel=`): each is a server condition (LeadFunnel), in the order a lead moves through them. */
+export const FUNNEL_STEPS = ['contacted', 'qualified', 'interested', 'opportunity', 'booked', 'visit', 'reservation', 'won'] as const
 
 export interface CustomFieldDef {
   key: string
@@ -243,7 +246,7 @@ export function changeLeadStatus(
    * is still a sale, and refusing to close one until somebody knows the final
    * figure is how a CRM ends up with a stage people route around.
    */
-  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number },
+  extra?: { lost_reason_id?: string; lost_note?: string; deal_value?: number; decision_reason?: string },
 ) {
   return apiPost<{ lead: Lead }>(`/leads/${id}/status`, { status, ...extra })
 }
@@ -430,8 +433,14 @@ export function fetchSameNumber(leadId: string) {
 /** The same person's leads in other projects: each its own opportunity, never merged. */
 export interface PersonOpportunity { id: string; project: string | null; project_id: string | null; status: LeadStatus | null; created_at: string | null }
 
-export function fetchPersonOpportunities(leadId: string) {
-  return apiGet<{ opportunities: PersonOpportunity[] }>(`/leads/${leadId}/opportunities`).then((d) => d.opportunities)
+export function fetchPersonOpportunities(leadId: string): Promise<PersonOpportunity[] & { total: number }> {
+  return apiGet<{ opportunities: PersonOpportunity[]; total?: number }>(`/leads/${leadId}/opportunities`).then((d) => Object.assign(d.opportunities, { total: d.total ?? d.opportunities.length }))
+}
+
+export interface PersonReservation { id: string; status: string; expires_at: string | null; amount: number | null; project: { id: string; name: string } | null; property: { id: string; title: string | null } | null }
+
+export function fetchLeadReservations(leadId: string) {
+  return apiGet<PersonReservation[]>('/reservations', { lead_id: leadId, per_page: 100 })
 }
 
 export function mergeLead(leadId: string, duplicateId: string) {

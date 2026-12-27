@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { LinkFilterChips } from '@/components/leads/LinkFilterChips'
+import { SourcePath } from '@/components/sources/SourcePath'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { Download, Plug, Plus, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { BULK_FILTER_MAX, fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
+import { BULK_FILTER_MAX, FUNNEL_STEPS, fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
@@ -136,7 +137,7 @@ export function LeadsPage() {
       ad_ref: multi('ad_ref'),
       touched: ['0', '1'].includes(searchParams.get('touched') ?? '') ? (searchParams.get('touched') as '0' | '1') : undefined,
       touch_channel: searchParams.get('touch_channel') ?? undefined,
-      funnel: ['qualified', 'interested', 'booked', 'visit', 'reservation', 'won'].includes(searchParams.get('funnel') ?? '') ? (searchParams.get('funnel') as string) : undefined,
+      funnel: (FUNNEL_STEPS as readonly string[]).includes(searchParams.get('funnel') ?? '') ? (searchParams.get('funnel') as string) : undefined,
     }
   })
 
@@ -275,6 +276,11 @@ export function LeadsPage() {
       />
 
       <LinkFilterChips filters={filters} onChange={(next) => setFilters((current) => ({ ...current, ...next }))} />
+      {filters.hier && (
+        <div className="mb-2">
+          <SourcePath branch={filters.hier} range={{ date_from: filters.date_from, date_to: filters.date_to }} />
+        </div>
+      )}
 
       <Card className="overflow-hidden">
         <LeadFiltersBar

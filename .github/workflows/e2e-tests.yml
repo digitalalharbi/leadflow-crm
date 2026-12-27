@@ -53,6 +53,9 @@ jobs:
       E2E_BASE_URL: http://127.0.0.1:5173
       # Servers are started explicitly below, so Playwright must not try.
       E2E_NO_SERVER: '1'
+      # The SPA is a production build here (see "Build the SPA"); a service worker would cache across
+      # specs, so it is blocked everywhere except pwa.spec.ts, which asks for it.
+      E2E_PROD_BUILD: '1'
       # Queued work (conversation reading, notifications, recovery) has no worker in this job;
       # it runs inline, exactly as in the local e2e API. Without it those specs wait for ever.
       QUEUE_CONNECTION: sync
@@ -159,10 +162,17 @@ jobs:
           LOGIN_RATE_LIMIT_PER_ACCOUNT_PER_15_MINUTES: '100000'
           API_RATE_LIMIT_PER_MINUTE: '5000'
 
+      # The production build, not the dev server: this is what ships, and the first visit of a screen no
+      # longer compiles dozens of modules on demand (the likely cause of the Firefox first-visit timeout
+      # in run 51951161906). `tsc` is not repeated here: the Frontend job already type-checks.
+      - name: Build the SPA
+        working-directory: frontend
+        run: npx vite build
+
       - name: Start the SPA
         working-directory: frontend
         run: |
-          npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          npx vite preview --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:5173/ >/dev/null && break
             sleep 1

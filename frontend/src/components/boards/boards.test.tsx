@@ -222,4 +222,13 @@ describe('the period before, on the funnel and the ring', () => {
     expect(pills[0]).toHaveTextContent('+50%')
     expect(pills[1]).toHaveAttribute('data-kind', 'none')
   })
+
+  it('a cost that fell is the good direction, a count that fell is not', () => {
+    const rows = [{ key: 'x', label: 'س', color: '#111', values: { leads: 5, cpl: 8 }, previous: { leads: 10, cpl: 10 } }]
+    const metrics = [{ key: 'leads', label: 'عملاء', format: (v: number) => String(v) }, { key: 'cpl', label: 'تكلفة', format: (v: number) => String(v), additive: false, lowerIsBetter: true }]
+    renderWithProviders(<RankedRingBoard rows={rows} metrics={metrics} />)
+    expect(screen.getByTestId('change-pill').getAttribute('data-kind')).toBe('bad')
+    fireEvent.click(screen.getByTestId('ranked-metric-cpl'))
+    expect(screen.getByTestId('change-pill').getAttribute('data-kind')).toBe('good')
+  })
 })

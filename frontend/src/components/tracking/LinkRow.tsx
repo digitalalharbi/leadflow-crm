@@ -7,6 +7,7 @@ import { CompactRow, DetailSheet, MetricPill } from '@/components/ui'
 import { formatNumber } from '@/lib/format'
 import { leadRate, linkState, STATE_TONE } from '@/lib/linkCentre'
 import type { TrackingLink } from '@/features/tracking'
+import { AdUrlTemplates } from './AdUrlTemplates'
 import { CHANNEL_ICON, CHANNEL_PLATFORM } from './channels'
 
 export interface LinkCardActions {
@@ -105,6 +106,7 @@ export function LinkRow({ link, spark, actions, canEdit, ahead, days }: { link: 
           <div><dt className="t-caption">{t('linkCentre.centre.rate')}</dt><dd><b dir="ltr">{rateText}</b> — {t('linkCentre.centre.detail.rateDef')}</dd></div>
           {link.link_source && <div><dt className="t-caption">{t('linkCentre.source.declared')}</dt><dd>{[link.link_source.platform, link.link_source.campaign].filter(Boolean).join(' · ') || '—'}{link.provider_campaign_matched ? ` · ${t('linkCentre.source.matched')}` : ''}</dd></div>}
         </dl>
+        <div className="mt-3"><AdUrlTemplates uuid={link.id} /></div>
       </DetailSheet>
     </>
   )

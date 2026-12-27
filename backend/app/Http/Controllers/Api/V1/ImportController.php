@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Imports\ImportPreview;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessLeadImport;
 use App\Models\Import;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\TenantContext;
 use App\Support\TenantStorage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ImportController extends Controller
 {
+    public function __construct(private AuditLogger $audit) {}
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Import::class);
@@ -129,9 +134,33 @@ class ImportController extends Controller
             'status' => Import::PROCESSING,
         ]);
 
+        $this->audit->log('import.started', $request->user(), $import, ['after' => ['status' => Import::PROCESSING, 'columns' => count($data['mapping']), 'project' => ! empty($data['project_id'])]]);
         ProcessLeadImport::dispatch($import->id, $import->tenant_id)->onQueue('heavy');
 
         return ApiResponse::success(['import' => $this->present($import->fresh())], 'Import started.');
+    }
+
+    /** The same mapping a real import takes, answered as counts and reasons before anything is written. */
+    public function preview(Request $request, string $uuid, ImportPreview $preview)
+    {
+        $import = Import::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('process', $import);
+        $this->mustReach($request->user(), $import);
+
+        $data = $request->validate([
+            'mapping' => ['required', 'array', 'min:1', 'max:200'],
+            'mapping.*' => ['required', 'string', Rule::in($this->targetFields())],
+            'project_id' => ['nullable', 'uuid'],
+        ]);
+
+        $defaults = [];
+        if (! empty($data['project_id'])) {
+            $defaults['project_id'] = Project::where('uuid', $data['project_id'])->firstOrFail()->id;
+        }
+
+        $tenant = app(TenantContext::class)->get();
+
+        return ApiResponse::success(['preview' => $preview->read($import, $tenant, $data['mapping'], $defaults)]);
     }
 
     public function show(Request $request, string $uuid)

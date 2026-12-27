@@ -67,13 +67,54 @@ class MetaLeadProvider extends AbstractLeadProvider
         }
 
         $rows = [];
+        // Whether anything was read at all: every Page and form failing is the source failing, not a partial read.
+        $read = false;
+        $lastFailure = null;
 
         foreach ((array) ($integration->credentials['page_tokens'] ?? []) as $pageId => $pageToken) {
-            foreach ($this->forms((string) $pageId, (string) $pageToken) as $form) {
-                foreach ($this->formLeads($integration, (string) $form['id'], (string) $pageToken) as $row) {
+            try {
+                $forms = $this->forms((string) $pageId, (string) $pageToken);
+            } catch (\Throwable $e) {
+                // One Page that fails for its own reason must not cost the leads of the others.
+                if ($this->refusesWholeSource($e)) {
+                    throw $e;
+                }
+
+                $this->markPartial($e);
+                $lastFailure = $e;
+
+                continue;
+            }
+
+            $read = $read || $forms === [];
+
+            foreach ($forms as $form) {
+                try {
+                    $leads = $this->formLeads($integration, (string) $form['id'], (string) $pageToken);
+                } catch (\Throwable $e) {
+                    // A deleted or unreadable form is that form's problem: the others are still read, and the read is marked partial.
+                    if ($this->refusesWholeSource($e)) {
+                        throw $e;
+                    }
+
+                    $this->markPartial($e);
+                    $lastFailure = $e;
+
+                    continue;
+                }
+
+                $read = true;
+
+                foreach ($leads as $row) {
                     $rows[] = $row + ['form_id' => (string) $form['id'], 'form_name' => $form['name'] ?? null];
                 }
             }
+        }
+
+        if (! $read && $lastFailure !== null) {
+            unset($this->stats['partial']);
+
+            throw $lastFailure;
         }
 
         return $rows;
@@ -108,6 +149,12 @@ class MetaLeadProvider extends AbstractLeadProvider
 
         for ($page = 0; $page < $limit; $page++) {
             $response = Http::withToken($token)->timeout(30)->get($url, $query);
+
+            if ($page > 0 && $response->failed() && ! in_array($response->status(), [401, 403, 429], true) && ! in_array((int) $response->json('error.code', 0), [4, 17, 32, 102, 190, 613, 80004], true)) {
+                $this->markPartial('Meta Graph API error: '.$response->status());
+
+                break;
+            }
 
             $this->guard($response, 'Meta Graph API');
             $this->stats['pages']++;

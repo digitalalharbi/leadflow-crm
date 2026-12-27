@@ -134,6 +134,17 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
           </p>
         )}
 
+        {/* What is still missing, as names (admin only): a small chip each, nothing to read. */}
+        {card.missing && card.missing.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-1" data-testid={`missing-${card.provider}`}>
+            {card.missing.map((name) => (
+              <li key={name} className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[0.75rem] text-[var(--color-ink-muted)]">
+                {t(`integrations.hub.missingFor.${name}`, { defaultValue: name })}
+              </li>
+            ))}
+          </ul>
+        )}
+
         {/* The owner has not registered this platform's app yet: nothing to type, nothing to press. */}
         {card.app_state === 'missing' && (
           <p className="mt-2 inline-flex items-center gap-1 text-[0.875rem] text-[var(--color-ink-subtle)]" title={t('adConnections.awaitingKeysHint')} data-testid={`awaiting-keys-${card.provider}`}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRightLeft, BadgeCheck, BellRing, Mail, MessageCircle, FileText, UserCog, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -17,6 +18,7 @@ import { cn } from '@/lib/cn'
 export function SimulationPanel({ ruleId }: { ruleId: string }) {
   const { t } = useTranslation()
   const [days, setDays] = useState<SimulationDays>(7)
+  const [listed, setListed] = useState(false)
   const { data, isError, refetch } = useQuery({
     queryKey: ['automation-simulation', ruleId, days],
     queryFn: () => simulateRule(ruleId, days),
@@ -27,6 +29,7 @@ export function SimulationPanel({ ruleId }: { ruleId: string }) {
 
   const sim = data.simulation
   const held = Object.entries(sim.messages.held)
+  const list = sim.lead_list ?? []
 
   const tiles: Array<{ key: string; Icon: LucideIcon; value: number | string; strong?: boolean }> = [
     { key: 'leads', Icon: Users, value: sim.leads_affected, strong: true },
@@ -65,6 +68,7 @@ export function SimulationPanel({ ruleId }: { ruleId: string }) {
         {tiles.map(({ key, Icon, value, strong }) => (
           <div
             key={key}
+            {...(key === 'leads' && list.length > 0 ? { role: 'button', tabIndex: 0, 'aria-expanded': listed, title: t(listed ? 'simulation.list.close' : 'simulation.list.open'), onClick: () => setListed(!listed), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') setListed(!listed) } } : {})}
             data-testid={`sim-${key}`}
             className={cn('flex items-center gap-2 rounded-xl bg-[var(--color-surface-muted)] px-3 py-2.5', strong && 'ring-1 ring-[var(--brand)]/40')}
           >
@@ -74,6 +78,17 @@ export function SimulationPanel({ ruleId }: { ruleId: string }) {
           </div>
         ))}
       </div>
+
+      {listed && list.length > 0 && (
+        <div data-testid="sim-leads-list" data-scroll-area className="max-h-48 overflow-y-auto rounded-xl bg-[var(--color-surface-muted)] p-1">
+          {sim.lead_list_capped && <p className="px-2 py-1 text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">{t('simulation.list.capped', { shown: list.length, total: sim.leads_affected })}</p>}
+          {list.map((lead) => (
+            <Link key={lead.id} to={`/leads/${lead.id}`} className="pressable flex min-h-9 min-w-0 items-center justify-between gap-2 rounded-lg px-2 text-[0.9375rem] hover:bg-[var(--color-chrome-fill)]" data-testid="sim-lead">
+              <span className="min-w-0 truncate" title={lead.name}>{lead.name}</span>
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div data-testid="sim-by-day">
         <p className="t-caption mb-1">{t('simulation.perDay')}</p>

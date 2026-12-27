@@ -431,6 +431,12 @@ export function fetchPersonOpportunities(leadId: string): Promise<PersonOpportun
   return apiGet<{ opportunities: PersonOpportunity[]; total?: number }>(`/leads/${leadId}/opportunities`).then((d) => Object.assign(d.opportunities, { total: d.total ?? d.opportunities.length }))
 }
 
+export interface PersonReservation { id: string; status: string; expires_at: string | null; amount: number | null; project: { id: string; name: string } | null; property: { id: string; title: string | null } | null }
+
+export function fetchLeadReservations(leadId: string) {
+  return apiGet<PersonReservation[]>('/reservations', { lead_id: leadId, per_page: 100 })
+}
+
 export function mergeLead(leadId: string, duplicateId: string) {
   return apiPost<{ lead: Lead; moved: Record<string, number> }>(`/leads/${leadId}/merge`, { duplicate_id: duplicateId })
 }

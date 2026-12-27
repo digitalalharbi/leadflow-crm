@@ -3036,6 +3036,7 @@ export default {
       done: 'فُعّلت القواعد، وتغيّر تقييم {{changed}}.',
     },
   },
+  personReservations: { title: 'حجوزات العميل ({{count}})', status: { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', converted: 'تحوّل لبيع', cancelled: 'ملغي', expired: 'انتهى' }, sale: 'تم البيع' },
   personOpportunities: { title: 'فرص أخرى لنفس الشخص ({{count}})', noProject: 'بلا مشروع' },
   leadBrief: {
     title: 'ليش هذا العميل الحين',

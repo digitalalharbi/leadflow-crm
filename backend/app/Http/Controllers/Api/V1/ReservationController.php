@@ -23,6 +23,8 @@ class ReservationController extends Controller
         $rows = Reservation::query()
             ->with(['lead:id,uuid,full_name,phone,assigned_to', 'project:id,uuid,name', 'property:id,uuid,title,price_minor,status,transaction_type'])
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            // One customer's reservations: the list the lead page shows, the same rows the visits board counts for them.
+            ->when($request->filled('lead_id') && preg_match('/^[0-9a-f-]{36}$/i', (string) $request->input('lead_id')), fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('uuid', $request->input('lead_id'))))
             ->when($request->input('bucket') === 'open', fn ($q) => $q->whereIn('status', Reservation::OPEN))
             // A rep sees the reservations of their own leads unless they are allowed all leads.
             ->when(! $request->user()->seesAllLeads(), fn ($q) => $q->whereHas('lead', fn ($l) => $l->where('assigned_to', $request->user()->id)))

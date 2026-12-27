@@ -5629,6 +5629,10 @@ export default {
     stage: { connect: 'Connect', probe: 'Test', sync: 'Sync', errors: 'Errors', retry: 'Retry' },
     reason: { not_built: 'Not built', not_offered: 'Not applicable', sender_pushes: 'The source pushes', sender_retries: 'The source retries', use_webhook_or_api: 'Comes in through the webhook or an API key' },
   },
+  deadLetters: {
+    title: 'Stopped rows', retry: 'Try again', confirm: 'Confirm', cancel: 'Cancel', retryAll: 'Try all again ({{n}})', tries: '{{n}} tries',
+    done: '{{ok}} of {{n}} taken in', still: 'Still stopped', notFound: 'Not found',
+  },
   ifacts: {
     silenceAuto: 'Auto', silenceAfter: 'Silent after',
     inbound: { refused: 'Signature refused', stale: 'Stale timestamp', malformed: 'Unreadable', failed: 'Not processed', replay: 'Sent again', duplicate: 'Already ours' },

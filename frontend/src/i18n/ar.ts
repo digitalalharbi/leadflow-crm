@@ -6035,6 +6035,10 @@ export default {
     stage: { connect: 'ربط', probe: 'فحص', sync: 'مزامنة', errors: 'أخطاء', retry: 'إعادة' },
     reason: { not_built: 'غير مبني', not_offered: 'ما ينطبق', sender_pushes: 'المصدر هو اللي يرسل', sender_retries: 'المصدر يعيد الإرسال', use_webhook_or_api: 'يدخل عبر الويبهوك أو مفتاح الـAPI' },
   },
+  deadLetters: {
+    title: 'صفوف متوقفة', retry: 'أعد المحاولة', confirm: 'أكّد', cancel: 'إلغاء', retryAll: 'أعد محاولة الكل ({{n}})', tries: '{{n}} محاولات',
+    done: 'انسحب {{ok}} من {{n}}', still: 'ما زال متوقف', notFound: 'ما لقيناه',
+  },
   ifacts: {
     silenceAuto: 'تلقائي', silenceAfter: 'يوقف بعد',
     inbound: { refused: 'توقيع مرفوض', stale: 'توقيت قديم', malformed: 'ما انقرأ', failed: 'ما عالجناه', replay: 'أُعيد إرساله', duplicate: 'موجود عندنا' },

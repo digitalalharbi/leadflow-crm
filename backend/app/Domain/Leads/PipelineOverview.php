@@ -5,7 +5,6 @@ namespace App\Domain\Leads;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\Thresholds;
 use App\Enums\LeadStatus;
-use App\Support\SqlClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -59,15 +58,15 @@ class PipelineOverview
         $days = Thresholds::sql('stalled_after_days', $workspaceDays ?? Thresholds::workspace('stalled_after_days'));
         $factor = Thresholds::sql('stalled_stage_factor', Thresholds::workspace('stalled_stage_factor'));
 
-        return str_replace('{NOW}', SqlClock::nowUtc(), sprintf(
-            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < {NOW} - (%s * interval '1 day')
-                      or coalesce(leads.stage_entered_at, leads.created_at) < {NOW} - (%s * %s * interval '1 day'))
-              and (leads.next_follow_up_at is null or leads.next_follow_up_at < {NOW}))",
+        return sprintf(
+            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < (now() at time zone 'UTC') - (%s * interval '1 day')
+                      or coalesce(leads.stage_entered_at, leads.created_at) < (now() at time zone 'UTC') - (%s * %s * interval '1 day'))
+              and (leads.next_follow_up_at is null or leads.next_follow_up_at < (now() at time zone 'UTC')))",
             self::openSql(),
             $days,
             $days,
             $factor,
-        ));
+        );
     }
 
     public function __construct(private Builder $leads) {}

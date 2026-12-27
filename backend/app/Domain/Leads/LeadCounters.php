@@ -5,7 +5,6 @@ namespace App\Domain\Leads;
 use App\Domain\Automation\Thresholds;
 use App\Models\Lead;
 use App\Models\User;
-use App\Support\SqlClock;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -152,7 +151,7 @@ final class LeadCounters
     private static function build(string $key, string $timezone, int $targetMinutes, int $userId = 0): string
     {
         $open = PipelineOverview::openSql();
-        $now = SqlClock::nowUtc();
+        $now = "(now() at time zone 'UTC')";
 
         return match ($key) {
             'open' => "({$open})",

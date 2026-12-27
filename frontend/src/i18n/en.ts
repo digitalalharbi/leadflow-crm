@@ -3937,6 +3937,7 @@ export default {
     },
     public: publicPageEn.public,
     wizard: {
+    checkLink: 'Test the link', check: { https: 'https', public_host: 'Public address', resolved: 'Resolves', reachable: 'Opens', utm: 'UTM on the link', ok: 'Opens fine', reason: { invalid: 'The address is not valid', https_only: 'https only', not_public: 'Not a public address, not opened', unresolved: 'The address cannot be found', unreachable: 'Did not open in time', redirects: 'Redirects to {{host}}', status: 'Answered with an error', utm_missing: 'UTM differs from what the address already says' } },
       title: 'New tracking link', madeTitle: 'Your link is ready', madeBody: 'Created and live. Use it anywhere.',
       done: 'Done', back: 'Back', next: 'Next', create: 'Create the link', copy: 'Copy the link', qr: 'QR code', preview: 'Preview the page', test: 'Try the link', analytics: 'Open analytics',
       testHint: 'The test button opens the real destination and is not counted as a click.',
@@ -4659,11 +4660,6 @@ export default {
         action: {
           reassign: 'Reassign',
           export: 'Export',
-        },
-      },
-      creatives: {
-        field: {
-          revenue: 'Revenue',
         },
       },
       partners: {

@@ -157,17 +157,17 @@ final class LeadBreakdown
      */
     public function cross(Request $request, User $user, string $dimension, string $by): ?array
     {
-        if (! isset(self::COLUMNS[$dimension], self::COLUMNS[$by]) || $dimension === $by) {
+        if (! $this->crossable($dimension) || ! $this->crossable($by) || $dimension === $by) {
             return null;
         }
 
         $query = $this->queries->build($request, $user)->reorder();
         $carry = $this->carried($request);
-        [$a, $b] = ['leads.'.$dimension, 'leads.'.$by];
+        [$a, $b] = [self::crossSql($dimension), self::crossSql($by)];
         $text = fn ($v) => $v instanceof \BackedEnum ? $v->value : ($v === null || $v === '' ? null : (string) $v);
 
-        $cols = (clone $query)->toBase()->selectRaw("{$b} as value, count(*) as n")->groupBy($b)->orderByDesc('n')->limit(self::COLS)->get()->map(fn ($r) => $text($r->value))->all();
-        $pairs = (clone $query)->toBase()->selectRaw("{$a} as a, {$b} as b, count(*) as n")->groupBy($a, $b)->get();
+        $cols = (clone $query)->toBase()->selectRaw("{$b} as value, count(*) as n")->groupBy(DB::raw($b))->orderByDesc('n')->limit(self::COLS)->get()->map(fn ($r) => $text($r->value))->all();
+        $pairs = (clone $query)->toBase()->selectRaw("{$a} as a, {$b} as b, count(*) as n")->groupBy(DB::raw($a), DB::raw($b))->get();
         $total = (int) $pairs->sum('n');
         $shown = $pairs->filter(fn ($r) => in_array($text($r->b), $cols, true));
         $rows = $shown->groupBy(fn ($r) => (string) $text($r->a))->map(fn ($g) => $g->sum('n'))->sortDesc()->keys()->take(self::LIMIT)->map(fn ($k) => $k === '' ? null : (string) $k)->values()->all();
@@ -177,11 +177,27 @@ final class LeadBreakdown
 
             return [
                 'row' => $row, 'col' => $col, 'count' => (int) $r->n,
-                'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::COLUMNS[$dimension] => $row, self::COLUMNS[$by] => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
+                'href' => $row === null || $col === null ? null : '/leads?'.http_build_query([self::crossParam($dimension) => $row, self::crossParam($by) => $col] + $carry, '', '&', PHP_QUERY_RFC3986),
             ];
         })->values()->all();
 
         return ['dimension' => $dimension, 'by' => $by, 'total' => $total, 'outside' => $total - (int) array_sum(array_column($cells, 'count')), 'rows' => $rows, 'cols' => $cols, 'cells' => $cells];
+    }
+
+    /** A fixed column or one of the attempt dimensions: each has a list filter and a plain SQL expression, so a grid cell is a list. */
+    private function crossable(string $dimension): bool
+    {
+        return isset(self::COLUMNS[$dimension]) || isset(self::ATTEMPT_KEYS[$dimension]);
+    }
+
+    private static function crossSql(string $dimension): string
+    {
+        return isset(self::ATTEMPT_KEYS[$dimension]) ? self::attemptSql($dimension) : 'leads.'.$dimension;
+    }
+
+    private static function crossParam(string $dimension): string
+    {
+        return self::ATTEMPT_KEYS[$dimension] ?? self::COLUMNS[$dimension];
     }
 
     /**

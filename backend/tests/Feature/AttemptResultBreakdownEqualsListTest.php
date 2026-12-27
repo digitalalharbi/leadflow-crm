@@ -97,4 +97,36 @@ class AttemptResultBreakdownEqualsListTest extends TestCase
         $this->assertSame(0, $this->listCount($b['admin'], '/leads?attempt_result[]=no_answer'));
         $this->assertSame(1, $this->listCount($b['admin'], '/leads?attempt_result[]=declined'));
     }
+
+    public function test_the_attempt_dimensions_cross_with_each_other_and_with_a_column_and_every_cell_is_its_list(): void
+    {
+        $a = $this->provisionTenant('Attempt X');
+        $b = $this->provisionTenant('Attempt Y');
+        $admin = $a['admin'];
+
+        [$one, $two, $three, $four] = [$this->lead($a), $this->lead($a), $this->lead($a), $this->lead($a)];
+        $this->log($a, $one, ActivityType::Called, $admin, ['attempt_outcome' => 'reached']);
+        $this->log($a, $two, ActivityType::NoAnswer, $admin);
+        $this->log($a, $three, ActivityType::WhatsappClicked, $admin);
+        $this->log($a, $four, ActivityType::NoAnswer, $admin);
+        $foreign = $this->lead($b);
+        $this->log($b, $foreign, ActivityType::NoAnswer, $b['admin']);
+
+        foreach ([['attempt_result', 'attempt_channel', 4], ['attempt_channel', 'attempt_result', 4], ['attempt_result', 'status', 4], ['status', 'attempt_channel', 4]] as [$dimension, $by, $total]) {
+            $grid = $this->actingAs($admin)->getJson("/api/v1/analytics/breakdown?dimension={$dimension}&by={$by}")->assertOk()->json('data');
+
+            $this->assertSame($total, $grid['total'], "{$dimension} x {$by}: another workspace is never counted");
+            $this->assertSame(0, $grid['outside']);
+            $this->assertSame($total, array_sum(array_column($grid['cells'], 'count')));
+            foreach ($grid['cells'] as $cell) {
+                $this->assertNotNull($cell['href']);
+                $this->assertSame($cell['count'], $this->listCount($admin, $cell['href']), "{$dimension} x {$by}");
+            }
+        }
+
+        $grid = $this->actingAs($admin)->getJson('/api/v1/analytics/breakdown?dimension=attempt_result&by=attempt_channel')->json('data');
+        $cell = collect($grid['cells'])->first(fn ($c) => $c['row'] === 'no_answer' && $c['col'] === 'call');
+        $this->assertSame(2, $cell['count']);
+        $this->actingAs($admin)->getJson('/api/v1/analytics/breakdown?dimension=attempt_result&by=attempt_result')->assertUnprocessable();
+    }
 }

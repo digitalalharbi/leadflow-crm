@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Banknote, Gauge, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, MetricStrip, SkeletonCards } from '@/components/ui'
-import { RankedRingBoard, type RankedRow } from '@/components/boards'
+import { OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
 import { StateFlowCard } from '@/components/status'
 import type { ConnState } from '@/features/connState'
 import { apiGet } from '@/lib/api'
@@ -45,6 +46,8 @@ const PLAN_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(
 export function BusinessOverview({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
+  const [deck, setDeck] = useState<'states' | 'plans'>('states')
+  const [allAlerts, setAllAlerts] = useState(false)
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['platform-dashboard'],
     queryFn: () => apiGet<Dashboard>('/super-admin/dashboard'),
@@ -75,12 +78,20 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
     <div className="space-y-3" data-testid="business-overview">
       <MetricStrip testId="biz-pills" items={pills.map(({ key, label, value, to }) => ({ key, label, value, href: to }))} />
 
+      <OptionChips
+        label={t('platformAdmin.kpi.companies')}
+        testId="biz-deck"
+        className="lg:hidden"
+        value={deck}
+        onChange={(k) => setDeck(k as 'states' | 'plans')}
+        options={[{ key: 'states', label: t('platformAdmin.kpi.companies') }, { key: 'plans', label: t('platformAdmin.planDistribution') }]}
+      />
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid="biz-states">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]', deck !== 'states' && 'max-lg:hidden')} data-testid="biz-states">
           <h3 className="mb-2 text-[1rem] font-bold">{t('platformAdmin.kpi.companies')}</h3>
           <RankedRingBoard rows={companyRows} metrics={metrics} testId="biz-states-board" />
         </section>
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]" data-testid="biz-plans">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-card)]', deck !== 'plans' && 'max-lg:hidden')} data-testid="biz-plans">
           <h3 className="mb-2 text-[1rem] font-bold">{t('platformAdmin.planDistribution')}</h3>
           <RankedRingBoard rows={planRows} metrics={metrics} testId="biz-plans-board" />
         </section>
@@ -100,12 +111,13 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
 
       {data.usage_alerts.length > 0 && (
         <ul className={cn('grid min-w-0 gap-3', data.usage_alerts.length > 1 && 'lg:grid-cols-2')} data-testid="biz-alerts">
-          {data.usage_alerts.map((alert) => {
+          {data.usage_alerts.map((alert, index) => {
             const state: ConnState = alert.over ? 'error' : 'reconnect'
 
             return (
               <StateFlowCard
                 key={`${alert.tenant}-${alert.meter}`}
+                className={!allAlerts && index >= 1 ? 'max-sm:!hidden' : undefined}
                 state={state}
                 mark={<span className="grid size-9 place-items-center rounded-full bg-[var(--color-chrome-fill)] text-[0.875rem] font-bold">{alert.name.slice(0, 1)}</span>}
                 title={alert.name}
@@ -117,6 +129,11 @@ export function BusinessOverview({ compact = false }: { compact?: boolean }) {
             )
           })}
         </ul>
+      )}
+      {!allAlerts && data.usage_alerts.length > 1 && (
+        <button type="button" onClick={() => setAllAlerts(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="biz-alerts-more">
+          {t('boards.more', { count: data.usage_alerts.length - 1 })}
+        </button>
       )}
     </div>
   )

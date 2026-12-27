@@ -2397,6 +2397,7 @@ export default {
     engagement: { opened: 'الفتح', clicked: 'النقر', note: 'فتح الإيميل والنقر عليه ما يُسجَّل بعد، عشان كذا ما نعرض نسبة.' },
   },
   studio: {
+    look: 'المظهر',
     readOnly: 'تقدر تقرأ وتعاين، والتعديل للمدير',
     title: 'البريد', templates: 'النماذج', log: 'سجل الإرسال', add: 'نموذج جديد', empty: 'ما فيه نماذج بعد', emptyHint: 'أنشئ أول رسالة وشاهدها كما ستصل عميلك.',
     blocks: 'أجزاء إضافية (اسحب لترتيبها)', moveUp: 'أعلى', moveDown: 'أسفل', block: { heading: 'عنوان', text: 'نص', button: 'زر', image: 'صورة', divider: 'فاصل' },
@@ -4153,7 +4154,7 @@ export default {
       live: 'الحي الآن', restore: 'استعادة كمسودة', confirm: 'تأكيد: تستبدل المسودة الحالية', restored: 'رجعت المسودة للإصدار {{n}}. انشرها ليعمل.', empty: 'ما نُشر إصدار بعد.', by: 'نشره {{name}}', leads: '{{n}} عميل', draftLost: 'تتبدل المسودة الحالية',
     },
     journey: {
-      period: 'الفترة', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
+      period: 'الفترة', faceFunnel: 'المسار', sessions: '{{n}} جلسة', sample: 'عدد الجلسات خلف الرقم', lowSample: 'عينة صغيرة: الرقم يتحرك كثيرًا، لا تعتمد عليه وحده.',
       by: { label: 'التقسيم', campaign: 'الحملة', source: 'المصدر', device: 'الجهاز', version: 'الإصدار', page: 'الصفحة', day: 'اليوم' },
       step: { eligible: 'شاهدوا الصفحة', started: 'بدؤوا', attempted: 'ضغطوا إرسال', accepted: 'قُبلوا' },
       rate: { start_rate: 'بدء', completion_rate: 'إكمال', conversion_rate: 'تحويل' },
@@ -5529,7 +5530,7 @@ export default {
     windowCount: '{{count}} خلال {{days}} أيام',
     age: { s: '{{n}} ث', m: '{{n}} د', h: '{{n}} س', d: '{{n}} يوم' },
   },
-  orgBoard: { details: 'التفاصيل',
+  orgBoard: { filter: 'تصفية', details: 'التفاصيل',
     priority: 'الأخطر الآن',
     reason: { lapsed: 'انتهت فترتها', past_due: 'متأخرة بالدفع', over_limit: 'تجاوزت حدًّا', ending_soon: 'تنتهي قريبًا', quiet: 'هادئة', sign_in: 'انقطع ربط المنصة', sync_failed: 'فشل سحب العملاء', webhook_failed: 'فشل استلام الويب هوك', mail_failed: 'فشل البريد', queue_failed: 'وظائف فاشلة' },
     all: 'الكل',

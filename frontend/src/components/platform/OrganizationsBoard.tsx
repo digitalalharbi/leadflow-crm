@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn'
 import { formatCurrency, formatLastSeen, formatNumber } from '@/lib/format'
 import { Button, Card, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import type { Tone } from '@/components/visual/tones'
-import { FilterChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import type { TenantSummary } from '@/types/api'
 
 export type OrgHealth = 'healthy' | 'quiet' | 'attention' | 'suspended'
@@ -86,6 +86,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
   const dropParam = (key: string) => { const next = new URLSearchParams(params); next.delete(key); setParams(next, { replace: true }); setPages(1) }
   const [pages, setPages] = useState(1)
   const [sort, setSort] = useState<'name' | 'priority'>('name')
+  const [face, setFace] = useState<'health' | 'plan' | 'reason' | 'renewal'>('health')
   const [reason, setReason] = useState(params.get('reason') ?? '')
   const debounced = useDebounced(search)
 
@@ -147,7 +148,17 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
           </span>
         </div>
 
+        <OptionChips
+          label={t('orgBoard.filter')}
+          testId="org-filter-face"
+          className="sm:hidden"
+          value={face}
+          onChange={(k) => setFace(k as 'health' | 'plan' | 'reason' | 'renewal')}
+          options={[{ key: 'health', label: t('orgBoard.health') }, { key: 'plan', label: t('orgBoard.plan') }, { key: 'reason', label: t('orgBoard.priority') }, { key: 'renewal', label: t('orgBoard.renewal') }]}
+        />
+
         <FilterChips
+          className={face !== 'health' ? 'max-sm:hidden' : undefined}
           label={t('orgBoard.health')}
           testId="org-health"
           allLabel={`${t('orgBoard.all')} ${data ? formatNumber(sum(data.counts.health), lang) : '—'}`}
@@ -161,7 +172,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         />
 
         {/* Plans side by side: price and seats on hover, the number of companies on each. */}
-        <div role="group" aria-label={t('orgBoard.plan')} data-testid="org-plans" className="flex min-w-0 flex-wrap items-center gap-1">
+        <div role="group" aria-label={t('orgBoard.plan')} data-testid="org-plans" className={cn('flex min-w-0 flex-wrap items-center gap-1', face !== 'plan' && 'max-sm:hidden')}>
           <span className="t-caption me-1 shrink-0">{t('orgBoard.plan')}</span>
           {(data?.plans ?? []).filter((p) => p.is_active || (data?.counts.plans[p.key] ?? 0) > 0).map((p) => {
             const on = plan === p.key
@@ -191,6 +202,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         </div>
 
         <FilterChips
+          className={face !== 'reason' ? 'max-sm:hidden' : undefined}
           label={t('orgBoard.priority')}
           testId="org-reason"
           allLabel={t('orgBoard.all')}
@@ -204,6 +216,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         />
 
         <FilterChips
+          className={face !== 'renewal' ? 'max-sm:hidden' : undefined}
           label={t('orgBoard.renewal')}
           testId="org-renewal"
           allLabel={t('orgBoard.all')}

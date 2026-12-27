@@ -84,6 +84,30 @@ class SourceCoverageTest extends TestCase
         $this->assertSame(0, $b['rejected']);
     }
 
+    /** Each number opens a list of exactly its length, and the other workspace's leads never enter either. */
+    public function test_received_and_returning_numbers_equal_the_leads_listed_behind_them(): void
+    {
+        $this->source($this->a, 3, 2);
+        $this->source($this->b, 5, 4);
+        // A returning registration on a lead that already has a new one still counts that person once.
+        $this->asTenant($this->a['tenant'], function () {
+            // A lead that arrived new: an unordered first() could pick one that is already a returning person, and that is counted once.
+            $lead = Lead::query()->whereIn('id', LeadSourceEvent::query()->where('was_duplicate', false)->select('lead_id'))->orderBy('id')->firstOrFail();
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'was_duplicate' => true, 'provider_lead_id' => 'again', 'payload' => [], 'received_at' => now()->subHour()]);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'was_duplicate' => true, 'provider_lead_id' => 'again2', 'payload' => [], 'received_at' => now()->subMinutes(30)]);
+        });
+
+        $row = $this->row($this->a, '/api/v1/integrations/hub/coverage?channel=meta')['coverage'][0];
+
+        foreach (['received', 'duplicates'] as $kind) {
+            $list = $this->actingAs($this->a['admin'])->getJson('/api/v1/leads?source_channel=meta&source_kind='.$kind.'&source_days='.$row['period_days'].'&per_page=100')->assertOk();
+            $this->assertSame($row[$kind], (int) $list->json('meta.total'), $kind.' number and its list disagree');
+        }
+
+        $this->assertSame(3, $row['received']);
+        $this->assertSame(3, $row['duplicates']);
+    }
+
     public function test_the_questions_are_the_fields_as_the_platform_named_them_without_ids_or_tracking_and_never_another_workspaces(): void
     {
         $this->source($this->a, 2, 0, ['budget' => '500k', 'utm_source' => 'x', 'fbclid' => 'abc', 'phone' => '0500000000']);

@@ -102,11 +102,30 @@ class SourceQuestions
                     'provider' => $e->provider,
                     'form' => $e->form_name,
                     'campaign' => $e->campaign_name,
+                    'adset' => $e->adset_name,
+                    'ad' => $e->ad_name,
                     'received_at' => $e->received_at?->toIso8601String(),
                     'was_duplicate' => (bool) $e->was_duplicate,
+                    // As the person wrote them on this form, kept per registration: the lead keeps one name, the history keeps every spelling.
+                    'written_as' => array_filter([
+                        'name' => $this->firstOf($payload, ['full_name', 'name']) ?? trim(($this->firstOf($payload, ['first_name']) ?? '').' '.($this->firstOf($payload, ['last_name']) ?? '')) ?: null,
+                        'phone' => $this->firstOf($payload, ['phone', 'phone_number', 'mobile']),
+                    ]),
                     'answers' => array_slice($answers, 0, 60),
                 ];
             })
             ->all();
+    }
+
+    /** The first of these keys that holds plain text, shortened. */
+    private function firstOf(array $payload, array $keys): ?string
+    {
+        foreach ($keys as $key) {
+            if (isset($payload[$key]) && is_scalar($payload[$key]) && trim((string) $payload[$key]) !== '') {
+                return mb_substr(trim((string) $payload[$key]), 0, 120);
+            }
+        }
+
+        return null;
     }
 }

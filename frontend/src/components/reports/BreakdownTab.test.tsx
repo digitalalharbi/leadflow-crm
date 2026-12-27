@@ -71,4 +71,14 @@ describe('breakdown rows with a previous period', () => {
     expect(row).toHaveTextContent('إعلان الربيع')
     expect(row).toHaveAttribute('href', '/leads?ad_ref=uuid-9')
   })
+
+  it('says in words what came of the call and how the customer was tried, not the stored key', async () => {
+    const i18n = (await import('@/i18n')).default
+    await i18n.changeLanguage('ar')
+    render(<MemoryRouter><BreakdownRows dimension="attempt_result" rows={[{ value: 'no_answer', count: 3, share: 75, href: '/leads?attempt_result%5B%5D=no_answer' }, { value: 'reached', count: 1, share: 25, href: '/leads?attempt_result%5B%5D=reached' }]} /></MemoryRouter>)
+
+    expect(screen.getAllByTestId('breakdown-row')[0]).toHaveTextContent('ما رد')
+    expect(screen.getAllByTestId('breakdown-row')[1]).toHaveTextContent('رد')
+    expect(screen.getAllByTestId('breakdown-row')[0]).toHaveAttribute('href', expect.stringContaining('attempt_result'))
+  })
 })

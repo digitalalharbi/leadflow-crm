@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Automation\ActionExecutor;
 use App\Domain\Leads\OutcomeRecorder;
 use App\Models\Appointment;
 use App\Models\Lead;
@@ -79,5 +80,28 @@ class NoPathLosesWithoutAReasonTest extends TestCase
         $this->actingAs($a['admin'])->postJson("/api/v1/leads/{$lead->uuid}/status", ['status' => 'lost', 'lost_reason_id' => $foreign->uuid])->assertStatus(422);
         $this->actingAs($a['admin'])->postJson('/api/v1/work/outcome', ['lead_id' => $lead->uuid, 'outcome' => 'lost', 'lost_reason_id' => $foreign->uuid])->assertStatus(404);
         $this->assertSame('contacted', $this->statusOf($a, $lead));
+    }
+
+    /** An automation rule and an import row never close a lead as lost: the rule refuses without a reason and takes only its own workspace's. */
+    public function test_automation_loses_only_with_a_reason_of_its_own_workspace_and_an_import_never_loses(): void
+    {
+        $a = $this->provisionTenant('Reason Auto A');
+        $b = $this->provisionTenant('Reason Auto B');
+        $reason = $this->reason($a);
+        $foreign = $this->reason($b);
+        $lead = $this->lead($a);
+        $run = fn (array $action) => $this->asTenant($a['tenant'], fn () => app(ActionExecutor::class)->execute(Lead::query()->whereKey($lead->id)->first(), $action));
+
+        $this->assertFalse($run(['type' => 'change_stage', 'status' => 'lost'])['ok']);
+        $this->assertFalse($run(['type' => 'change_stage', 'status' => 'lost', 'lost_reason_id' => $foreign->uuid])['ok']);
+        $this->assertSame('contacted', $this->statusOf($a, $lead));
+
+        $this->assertTrue($run(['type' => 'change_stage', 'status' => 'lost', 'lost_reason_id' => $reason->uuid])['ok']);
+        $row = $this->asTenant($a['tenant'], fn () => Lead::query()->whereKey($lead->id)->first());
+        $this->assertSame('lost', $row->status->value);
+        $this->assertSame($reason->id, $row->lost_reason_id);
+
+        // Whatever is lost anywhere carries a reason: none without one in this workspace.
+        $this->assertSame(0, $this->asTenant($a['tenant'], fn () => Lead::query()->where('status', 'lost')->whereNull('lost_reason_id')->count()));
     }
 }

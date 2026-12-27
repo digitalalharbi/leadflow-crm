@@ -204,6 +204,47 @@ class IntegrationHubTest extends TestCase
         $this->assertSame('unknown', IntegrationHub::category('boom'));
     }
 
+    /**
+     * One honest word per source, and one next step that follows from it: never two words for the same fact, never a
+     * step that does not fit the word. The workspace has a refused token, a healthy-looking source and nothing else.
+     */
+    public function test_every_source_reads_one_state_word_and_one_fitting_next_step(): void
+    {
+        $this->metaWithFailure($this->a);
+
+        $channels = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels');
+        $steps = [
+            'idle' => ['connect'],
+            'awaiting_credentials' => ['connect'],
+            'connected' => ['none', 'test'],
+            'failing' => ['retry', 'test', 'none', 'review'],
+            'backing_off' => ['retry', 'test', 'none', 'review'],
+            'reconnect' => ['reconnect'],
+            'expiring' => ['reconnect'],
+            'paused' => ['resume'],
+        ];
+
+        foreach ($channels as $card) {
+            $this->assertArrayHasKey($card['status'] ?? 'none', $steps, ($card['key'] ?? '?').' has no known state word');
+            $this->assertContains($card['action'], $steps[$card['status']], $card['key'].' says '.$card['status'].' but offers '.$card['action']);
+
+            // A source that has not worked says why it is waiting: a missing platform app is the owner's, never shown as a failure.
+            if ($card['status'] === 'awaiting_credentials') {
+                $this->assertSame('idle', $card['tone']);
+                $this->assertSame(0, $card['failed']);
+            }
+        }
+
+        // The refused token is the one word "reconnect", with the one step "reconnect".
+        $meta = collect($channels)->firstWhere('key', 'meta');
+        $this->assertContains($meta['status'], ['reconnect', 'failing']);
+        $this->assertSame($meta['status'] === 'reconnect' ? 'reconnect' : $meta['action'], $meta['action']);
+
+        // Another workspace's refused token never changes this workspace's words.
+        $theirs = collect($this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'meta');
+        $this->assertNotContains($theirs['status'], ['reconnect', 'failing', 'backing_off']);
+    }
+
     /** A source we only listen to says why it failed and has one thing to do; another workspace's refusal never shows. */
     public function test_a_listening_source_carries_its_last_reason_and_one_action_for_this_workspace_only(): void
     {

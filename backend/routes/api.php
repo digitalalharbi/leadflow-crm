@@ -872,6 +872,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/campaigns/sync', [CampaignController::class, 'sync']);
             Route::get('/campaigns/{uuid}', [CampaignController::class, 'show'])->whereUuid('uuid');
             Route::post('/campaigns/{uuid}/operate', [CampaignController::class, 'operate'])->whereUuid('uuid');
+            Route::get('/campaigns/{uuid}/breakdowns', [CampaignController::class, 'breakdowns'])->whereUuid('uuid');
             Route::get('/campaigns/{uuid}/tracking-health', [CampaignController::class, 'trackingHealth'])->whereUuid('uuid');
 
             // Nothing reaches an ad account except through here.

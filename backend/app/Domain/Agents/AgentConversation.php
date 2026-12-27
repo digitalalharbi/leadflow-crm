@@ -89,8 +89,9 @@ final class AgentConversation
                 $thread->say('tool', $agent, $call['name'], ['tool' => $call['name'], 'input' => $call['input'], 'ok' => ! isset($out['result']['error'])]);
                 array_push($blocks, ...$out['blocks']);
 
-                // Everything a tool returns is data, and is marked as such.
-                $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => '<data>'.json_encode($out['result'], JSON_UNESCAPED_UNICODE).'</data>'];
+                // Everything a tool returns is data, and is marked as such. The model reads counts and ids only: spend, budgets and names
+                // stay in the product, and the person sees them in the blocks the product draws.
+                $results[] = ['type' => 'tool_result', 'tool_use_id' => $call['id'], 'content' => '<data>'.json_encode(ModelPayloadGuard::result($out['result']), JSON_UNESCAPED_UNICODE).'</data>'];
             }
 
             $messages[] = ['role' => 'user', 'content' => $results];

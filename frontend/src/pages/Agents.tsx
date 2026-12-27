@@ -267,6 +267,15 @@ export function Bubble({ message, tools }: { message: ChatMessage; tools: string
           {message.content}
         </div>
         {blocks.length > 0 && <div className="w-full"><MessageBlocks blocks={blocks} /></div>}
+        {message.data?.why && (
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="routine-why">
+            <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 font-semibold text-[var(--brand)]" data-testid="routine-why-confidence">{t(`briefings.confidence.${message.data.why.confidence}`)}</span>
+            {Object.entries(message.data.why.evidence).map(([k, n]) => (
+              <span key={k} className="min-w-0 truncate" data-testid={`routine-why-${k}`}>{t(`routineWhy.${k}`, { defaultValue: k })} <b dir="ltr">{n}</b></span>
+            ))}
+            {message.data.why.link && <Link to={message.data.why.link} className="font-semibold text-[var(--brand)] hover:underline" data-testid="routine-why-link">{t('routineWhy.open')}</Link>}
+          </p>
+        )}
         {message.data?.explained && (
           <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid="routine-explained">
             <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 font-semibold text-[var(--brand)]" data-testid="routine-explained-confidence">{t(`briefings.confidence.${message.data.confidence ?? 'low'}`)}</span>

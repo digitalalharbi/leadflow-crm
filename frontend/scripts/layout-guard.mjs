@@ -211,6 +211,8 @@ for (const [w, h] of sizes) {
   const routes = (process.env.ROUTES || '/dashboard,/pipeline').split(',').map((u) => [u.slice(1), u])
   for (const [name, url] of routes) {
     await page.goto(base + url, { waitUntil: 'networkidle' }).catch((e) => console.log('GOTO', e.message.split('\n')[0].slice(0, 140)))
+    // A cold dev server compiles a lazy screen after the network went quiet: wait for what is expected to be drawn.
+    for (const id of (process.env.EXPECT || '').split(',').filter(Boolean)) await page.getByTestId(id).first().waitFor({ timeout: 25000 }).catch(() => {})
     await page.waitForTimeout(1200)
     // PRE_CLICK=<testid> switches a tab before anything is measured (CLICK opens overlays AFTER the measure).
     for (const id of (process.env.PRE_CLICK || '').split(',').filter(Boolean)) { await page.getByTestId(id).first().click({ timeout: 4000 }).catch((e) => console.log('PRE_CLICK', id, e.message.split('\n')[0].slice(0, 100))); await page.waitForTimeout(900) }

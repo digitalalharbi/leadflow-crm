@@ -3440,6 +3440,7 @@ export default {
   },
 
   journeySummary: { title: 'وين وصل العميل', age: 'عمره بالأيام', sinceContact: 'من آخر تواصل', out: 'رسائلنا', in: 'ردوده', noOwner: 'ما له مندوب.', rulesOnly: 'أرقام من سجل العميل، بدون نموذج ذكاء اصطناعي.' },
+  routineWhy: { accounts: 'حسابات', campaigns: 'حملات', linked_leads: 'عملاء رُبطوا', findings: 'ملاحظات', serious: 'خطيرة', proposals: 'اقتراحات', tired: 'إعلانات متعبة', weak: 'إعلانات ضعيفة', leads: 'عملاء', qualified: 'مؤهلون', won: 'صفقات', campaigns_scored: 'حملات قُيّمت', campaigns_with_a_drop: 'حملات تراجعت', owners_told: 'مندوبين نُبّهوا', managers_told: 'للإدارة', hot_without_owner: 'حارّون بلا مالك', returned_to_nurturing: 'رجعوا للرعاية', stalled_now: 'متوقفون الحين', overdue_now: 'متأخرون الحين', open: 'افتح القائمة' },
   anomalyWhy: { title: 'قورن بآخر {{days}} يوم من أرقامك، والحد المعتمد لمساحتك' },
   briefings: {
     conversion: 'وين نخسر العملاء', conversionClear: 'ما فيه عملاء بعد.', biggestLeak: 'أكبر تسرّب',

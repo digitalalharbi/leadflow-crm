@@ -76,6 +76,11 @@ class EveryKpiMatchesItsListTest extends TestCase
             $zero = [];
 
             foreach ($kpis as $k) {
+                // Ad figures open the campaigns screen, not a lead list: ExternalAdFiguresEqualInternalEqualListTest proves them.
+                if (! str_starts_with($k['href'], '/leads')) {
+                    continue;
+                }
+
                 $list = (int) $this->getJson('/api/v1'.$k['href'].'&per_page=100')->assertOk()->json('meta.total');
                 $this->assertSame($k['count'], $list, "{$who}: {$k['key']} on the card is not the list it opens");
                 $k['count'] === 0 && $zero[] = $k['key'];

@@ -18,12 +18,14 @@ class ActivityLogger
         ?User $actor = null,
         ?string $description = null,
         array $meta = [],
+        ?string $decisionReason = null,
     ): LeadActivity {
         $activity = LeadActivity::create([
             'lead_id' => $lead->id,
             'user_id' => $actor?->id,
             'type' => $type,
             'description' => $description,
+            'decision_reason' => filled($decisionReason) ? mb_substr(trim($decisionReason), 0, 500) : null,
             'meta' => $meta ?: null,
         ]);
 

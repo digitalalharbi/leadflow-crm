@@ -45,6 +45,31 @@ class ReportTemplates
     ];
 
     /**
+     * The one map between a report component's figure and the KpiRegistry key that defines it, for the figures that are a lead count the
+     * registry already names. A figure here is the same number as the registry's and as the list the registry opens; a link may carry
+     * it only when the registry marks it `external_safe`.
+     *
+     * @var array<string,string>
+     */
+    public const KPI_OF = [
+        'contacted' => 'contacted', 'qualified' => 'qualified', 'interested' => 'interested', 'visits' => 'visit', 'reservations' => 'reservation',
+        'won' => 'won', 'attempted' => 'attempted', 'reached' => 'reached',
+    ];
+
+    /**
+     * Figures with no registry key, each defined by its own report section (a rate, a duration, a breakdown, a count of events). They are
+     * listed so that a new figure cannot appear in a component without somebody deciding which of the two it is.
+     *
+     * @var list<string>
+     */
+    public const OWN_FIGURES = [
+        'leads', 'rate', 'lost', 'response_minutes', 'score', 'opportunities', 'quality', 'qualification_rate', 'conversion_rate', 'cycle_days', 'count', 'share',
+        'reasons', 'events', 'tasks', 'takeover_rate', 'estimated_minutes', 'valid', 'contactable', 'engaged', 'appointments', 'qualified_rate', 'funnel', 'rates',
+        'sources', 'projects', 'unit_types', 'stage_days', 'stalled', 'losses', 'ctr', 'fatigue', 'previous', 'clicks', 'visitors', 'accepted', 'eligible',
+        'attribution_coverage', 'attempt_coverage', 'contact_rate',
+    ];
+
+    /**
      * The registry of report components: what each section is (card, chart, table, funnel or a plain
      * section) and which of its figures an owner may switch on or off. A section with no entry here
      * is a plain section with no choice of figures — adding a key to SECTIONS registers it, and the

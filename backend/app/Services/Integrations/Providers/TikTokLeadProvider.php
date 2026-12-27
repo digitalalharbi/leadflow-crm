@@ -52,6 +52,12 @@ class TikTokLeadProvider extends AbstractLeadProvider
                 'page_size' => 100,
             ]);
 
+            if ($page > 1 && $response->failed() && ! in_array($response->status(), [401, 403, 429], true)) {
+                $this->markPartial('TikTok Business API error: '.$response->status());
+
+                break;
+            }
+
             $this->guard($response, 'TikTok Business API');
             $this->stats['pages']++;
 
@@ -61,6 +67,12 @@ class TikTokLeadProvider extends AbstractLeadProvider
 
             if ($code !== 0) {
                 $auth = in_array($code, [40100, 40101, 40102, 40103, 40104, 40105], true);
+
+                if ($page > 1 && ! $auth) {
+                    $this->markPartial('TikTok Business API error: code '.$code);
+
+                    break;
+                }
 
                 throw new \RuntimeException('TikTok Business API error: '.($auth ? '401' : 'code '.$code));
             }

@@ -29,8 +29,11 @@ import { ValueSheet } from '@/components/pipeline/ValueSheet'
 import { usePipelineForecast, usePipelineWinLoss, type ForecastStageData, type PipelineForecastData } from '@/features/pipelineForecast'
 import { can, useAuth } from '@/stores/auth'
 import { RecommendedActionList } from '@/components/insights/RecommendedActionList'
+import { fetchRecommendedActions } from '@/features/recommendedActions'
 import { CapacityBoard } from '@/components/sales/CapacityBoard'
 import { GoalsCard } from '@/components/sales/GoalsCard'
+import { PaceBoard } from '@/components/sales/PaceBoard'
+import { PeriodStrip } from '@/components/sales/PeriodStrip'
 import { fetchStageDwell, type StageDwellRow } from '@/features/workspace360'
 import { CLASSIFICATION_COLOR } from '@/components/visual/classification'
 
@@ -65,6 +68,8 @@ export function PipelinePage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [view, setView] = useState<PipelineView>('board')
+  // On a phone the board's side panels (targets and capacity, the decisions waiting) are chips on one panel with the stages.
+  const [deck, setDeck] = useState<'stages' | 'targets' | 'decisions'>('stages')
   const toast = useUi((s) => s.toast)
   const translateError = useApiError()
 
@@ -102,6 +107,10 @@ export function PipelinePage() {
     queryKey: ['pipeline'],
     queryFn: () => apiGet<{ columns: Column[] }>('/pipeline'),
   })
+
+  const decisionsQ = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: can.has(user, 'analytics.view') && user?.role !== 'sales' })
+  const hasDecisions = (decisionsQ.data?.actions ?? []).some((a) => a.status !== 'dismissed')
+  const shown = deck === 'decisions' && !hasDecisions ? 'stages' : deck
 
   const { data: lostReasons = [] } = useQuery({
     queryKey: ['lost-reasons'],
@@ -216,11 +225,17 @@ export function PipelinePage() {
       )}
 
       {view === 'board' && (<>
-      <GoalsCard />
+      <OptionChips label={t('pipeline.title')} testId="pipeline-deck" value={shown} onChange={(k) => setDeck(k as typeof deck)} className="lg:hidden"
+        options={[{ key: 'stages', label: t('pipeline.deck.stages') }, { key: 'targets', label: t('pipeline.deck.targets') }, ...(can.has(user, 'analytics.view') && hasDecisions ? [{ key: 'decisions', label: t('pipeline.deck.decisions') }] : [])]} />
 
-      <CapacityBoard />
+      <div className={cn('space-y-3', shown !== 'targets' && 'max-lg:hidden')}>
+        <GoalsCard />
+        <PeriodStrip />
+        <PaceBoard />
+        <CapacityBoard />
+      </div>
 
-      {can.has(user, 'analytics.view') && <RecommendedActionList />}
+      {can.has(user, 'analytics.view') && <div className={cn(shown !== 'decisions' && 'max-lg:hidden')}><RecommendedActionList /></div>}
 
       {isLoading || !data ? (
         <div className="grid gap-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" aria-busy="true">
@@ -238,7 +253,7 @@ export function PipelinePage() {
             freely, because there the point is to see several stages at once.
           */}
           {/* A phone picks the stage from a row that wraps, and sees that stage in full; no sideways swiping to find the others. */}
-          <div role="tablist" aria-label={t('pipeline.title')} className="flex flex-wrap gap-1.5 pb-3 lg:hidden" data-testid="pipeline-stage-tabs">
+          <div role="tablist" aria-label={t('pipeline.title')} className={cn('flex flex-wrap gap-1.5 pb-3 lg:hidden', shown !== 'stages' && 'max-lg:hidden')} data-testid="pipeline-stage-tabs">
             {data.columns.map((column) => {
               const active = column.status === (phoneStage ?? data.columns[0]?.status)
 
@@ -263,7 +278,7 @@ export function PipelinePage() {
           </div>
 
           {/* Stages share the width; the page never scrolls sideways. A phone shows one stage at a time (the tabs above). */}
-          <div className="grid gap-2 pb-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]" data-testid="pipeline-board">
+          <div className={cn('grid gap-2 pb-2 lg:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]', shown !== 'stages' && 'max-lg:hidden')} data-testid="pipeline-board">
             {data.columns.map((column) => (
               <PipelineColumn
                 key={column.status}

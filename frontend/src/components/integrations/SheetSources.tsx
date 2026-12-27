@@ -197,6 +197,15 @@ export function SheetSources({ onImportFile }: { onImportFile?: () => void }) {
                 onInstant={() => setInstant(source)}
               />
 
+              {/* Why the last run stopped, in words, not a code. */}
+              {source.health.state === 'error' && source.health.last_error && (
+                <p className="t-caption mt-1 text-[var(--color-danger)]" data-testid={`sheet-${source.sheet_name}-error`}>
+                  {t([`sheets.runError.${source.health.last_error}`, `sheets.${source.health.last_error}`], {
+                    defaultValue: t('sheets.runError.generic'),
+                  })}
+                </p>
+              )}
+
               {/* The rows the sheet refused, so somebody can fix the sheet. */}
               {(source.last_run?.failures?.length ?? 0) > 0 && (
                 <ul className="mt-1.5 space-y-0.5" data-testid="sheet-failures">

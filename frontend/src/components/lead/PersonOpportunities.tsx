@@ -19,7 +19,7 @@ export function PersonOpportunities({ leadId }: { leadId: string }) {
   return (
     <Card data-testid="person-opportunities">
       <CardBody className="space-y-2">
-        <h3 className="text-[1rem] font-bold">{t('personOpportunities.title', { count: data.length })}</h3>
+        <h3 className="text-[1rem] font-bold">{t('personOpportunities.title', { count: (data as { total?: number }).total ?? data.length })}</h3>
         <ul className="space-y-1.5">
           {data.map((o) => (
             <li key={o.id}>

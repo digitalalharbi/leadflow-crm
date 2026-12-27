@@ -103,6 +103,15 @@ class Attribution
             ], fn ($v) => $v !== null);
         }
 
+        // What the ad platform wrote into the link at the click (campaign, ad set and ad, by id and name): for whatever the lead did not bring.
+        $ad = $this->adOfClick($lead->id, $visitor);
+
+        foreach (['campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name'] as $column) {
+            if (blank($lead->{$column}) && isset($ad[$column])) {
+                $updates[$column] = $ad[$column];
+            }
+        }
+
         if ($updates !== []) {
             $lead->forceFill($updates)->saveQuietly();
         }
@@ -120,6 +129,26 @@ class Attribution
                 'dedupe_key' => "form_submit:{$lead->id}",
             ]);
         }
+    }
+
+    /**
+     * The ad fields of the earliest click that carried any, for this lead or this visitor. Empty when no click did: absent stays absent.
+     *
+     * @return array<string,string>
+     */
+    private function adOfClick(int $leadId, ?string $visitor): array
+    {
+        $events = TrackingEvent::query()->whereIn('event_type', EventType::touchValues())
+            ->where(fn ($q) => $q->where('lead_id', $leadId)->when($visitor, fn ($w) => $w->orWhere('visitor_id', $visitor)))
+            ->orderBy('occurred_at')->orderBy('id')->get(['meta']);
+
+        foreach ($events as $event) {
+            if (is_array($event->meta['ad'] ?? null) && $event->meta['ad'] !== []) {
+                return array_map('strval', $event->meta['ad']);
+            }
+        }
+
+        return [];
     }
 
     /**

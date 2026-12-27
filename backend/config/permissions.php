@@ -57,7 +57,6 @@ return [
             'reservations' => ['view', 'create', 'edit'],
             'properties' => ['view'],
             'projects' => ['view'],
-            'settings' => ['view'],
             'contacts' => ['view'], 'revenue' => ['view'],
         ],
 
@@ -73,7 +72,6 @@ return [
             'reports_share' => ['view', 'create', 'edit', 'share', 'disable'],
             'automation' => ['view'],
             'integrations' => ['view'],
-            'settings' => ['view'],
             'spend' => ['view'], 'revenue' => ['view'],
         ],
 
@@ -87,7 +85,6 @@ return [
             'analytics' => ['view'],
             'automation' => ['view', 'create', 'edit', 'disable'],
             'users' => ['view'],
-            'settings' => ['view'],
             'contacts' => ['view'], 'revenue' => ['view'],
         ],
 
@@ -101,7 +98,6 @@ return [
             'campaigns' => ['view'],
             'tracking' => ['view', 'create', 'edit'],
             'analytics' => ['view'],
-            'settings' => ['view'],
             'contacts' => ['view'], 'spend' => ['view'], 'revenue' => ['view'],
         ],
 
@@ -113,7 +109,6 @@ return [
             'properties' => ['view'],
             'campaigns' => ['view', 'export'],
             'analytics' => ['view', 'export'],
-            'settings' => ['view'],
             'spend' => ['view'], 'revenue' => ['view'],
         ],
 

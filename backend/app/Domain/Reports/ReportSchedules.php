@@ -95,18 +95,22 @@ class ReportSchedules
         $day = $now->setTimezone($tz)->toDateString();
         $queued = 0;
 
-        foreach ((array) $schedule->recipients as $address) {
+        // A member of the workspace gets it; somebody outside waits for a person's approval in Mohtam and is skipped until then.
+        $held = $schedule->pendingRecipients();
+        $members = array_map('strtolower', $schedule->memberRecipients());
+
+        foreach (array_diff((array) $schedule->recipients, $held) as $address) {
             $mail = ReportEmail::compose($share, (string) $address, $schedule->message, $schedule->creator);
 
             $this->deliveries->queue(
                 new OutboundEmail((string) $address, null, $mail['subject'], $mail['html'], null, '', '', hash('sha256', "schedule|{$schedule->id}|{$address}|{$day}"), ['kind' => 'report', 'schedule' => $schedule->frequency]),
-                ['kind' => 'report', 'subject_type' => 'report_schedule', 'subject_id' => $schedule->id, 'attachment' => $schedule->attach ? ['share_id' => $share->id, 'format' => $schedule->attach] : null],
+                ['kind' => 'report', 'subject_type' => 'report_schedule', 'subject_id' => $schedule->id, 'attachment' => $schedule->attach && in_array(strtolower((string) $address), $members, true) ? ['share_id' => $share->id, 'format' => $schedule->attach] : null],
                 $schedule->creator,
             );
             $queued++;
         }
 
-        $schedule->forceFill(['last_run_at' => $now, 'last_status' => 'sent', 'next_run_at' => $this->nextRun($schedule, $now)])->save();
+        $schedule->forceFill(['last_run_at' => $now, 'last_status' => $held !== [] ? 'awaiting' : 'sent', 'next_run_at' => $this->nextRun($schedule, $now)])->save();
 
         return $queued;
     }

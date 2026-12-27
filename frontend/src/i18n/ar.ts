@@ -2822,6 +2822,7 @@ export default {
   },
   pipeline: {
     view: { board: 'التشغيل', analysis: 'التحليل' },
+    deck: { stages: 'المراحل', targets: 'الأهداف', decisions: 'القرارات' },
     noFollowUp: 'بدون متابعة',
     title: 'مسار البيع',
     subtitle: 'اسحب العميل لتغيير مرحلته',

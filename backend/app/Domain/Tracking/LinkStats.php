@@ -20,13 +20,13 @@ class LinkStats
      * @param  array<int,int>  $linkIds
      * @return array<int,array<string,mixed>>
      */
-    public function for(array $linkIds, ?Carbon $since = null): array
+    public function for(array $linkIds, ?Carbon $since = null, ?Carbon $until = null): array
     {
         if ($linkIds === []) {
             return [];
         }
 
-        $events = TrackingEvent::query()->whereIn('tracking_link_id', $linkIds)->when($since, fn ($q) => $q->where('occurred_at', '>=', $since))
+        $events = TrackingEvent::query()->whereIn('tracking_link_id', $linkIds)->when($since, fn ($q) => $q->where('occurred_at', '>=', $since))->when($until, fn ($q) => $q->where('occurred_at', '<=', $until))
             ->selectRaw("tracking_link_id,
                 count(*) filter (where event_type in ('click','whatsapp_click','call_click')) as clicks,
                 count(distinct visitor_id) filter (where event_type in ('click','whatsapp_click','call_click','visit')) as visitors,
@@ -40,7 +40,7 @@ class LinkStats
 
         $stage = LeadFunnel::stages();
 
-        $leads = Lead::query()->reorder()->whereIn('first_touch_link_id', $linkIds)->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+        $leads = Lead::query()->reorder()->whereIn('first_touch_link_id', $linkIds)->when($since, fn ($q) => $q->where('created_at', '>=', $since))->when($until, fn ($q) => $q->where('created_at', '<=', $until))
             ->selectRaw("first_touch_link_id,
                 count(*) as leads,
                 count(*) filter (where qualification_status = 'qualified' or status in ('qualified','appointment','negotiation','won')) as qualified,

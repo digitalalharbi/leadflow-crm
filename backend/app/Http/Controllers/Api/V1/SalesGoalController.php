@@ -6,6 +6,7 @@ use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\SalesGoal;
+use App\Models\SalesTeam;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
@@ -30,10 +31,11 @@ class SalesGoalController extends Controller
 
         $month = $this->month($request->query('period'));
 
-        $goals = SalesGoal::query()->with('user:id,uuid,name')
+        $goals = SalesGoal::query()->with(['user:id,uuid,name', 'team:id,uuid,name'])
             ->where('period', $month->toDateString())
-            ->when(! $user->seesAllLeads(), fn ($q) => $q->where('user_id', $user->id))
-            ->orderByRaw('user_id is not null')->orderBy('metric')->get();
+            ->when(! $user->seesAllLeads(), fn ($q) => $q->where(fn ($w) => $w->where('user_id', $user->id)
+                ->orWhereIn('sales_team_id', fn ($t) => $t->select('sales_team_id')->from('sales_team_members')->where('user_id', $user->id))))
+            ->orderByRaw('user_id is not null')->orderByRaw('sales_team_id is not null')->orderBy('metric')->get();
 
         return ApiResponse::success([
             'period' => $month->format('Y-m'),
@@ -49,7 +51,8 @@ class SalesGoalController extends Controller
         $data = $request->validate([
             'period' => ['required', 'date_format:Y-m'],
             'metric' => ['required', 'in:'.implode(',', SalesGoal::METRICS)],
-            'user' => ['nullable', 'uuid'],
+            'user' => ['nullable', 'uuid', 'prohibits:team'],
+            'team' => ['nullable', 'uuid'],
             'target' => ['required', 'integer', 'min:1', 'max:999999999'],
         ]);
 
@@ -59,10 +62,17 @@ class SalesGoalController extends Controller
             abort_if($owner === null, 422, 'That person is not in this workspace.');
         }
 
+        $team = null;
+        if (! empty($data['team'])) {
+            $team = SalesTeam::query()->where('uuid', $data['team'])->first();
+            abort_if($team === null, 422, 'That team is not in this workspace.');
+        }
+
         $month = $this->month($data['period']);
         $goal = SalesGoal::query()->where('period', $month->toDateString())->where('metric', $data['metric'])
-            ->when($owner, fn ($q) => $q->where('user_id', $owner->id), fn ($q) => $q->whereNull('user_id'))->first()
-            ?? new SalesGoal(['user_id' => $owner?->id, 'period' => $month->toDateString(), 'metric' => $data['metric'], 'created_by' => $user->id]);
+            ->when($owner, fn ($q) => $q->where('user_id', $owner->id), fn ($q) => $q->whereNull('user_id'))
+            ->when($team, fn ($q) => $q->where('sales_team_id', $team->id), fn ($q) => $q->whereNull('sales_team_id'))->first()
+            ?? new SalesGoal(['user_id' => $owner?->id, 'sales_team_id' => $team?->id, 'period' => $month->toDateString(), 'metric' => $data['metric'], 'created_by' => $user->id]);
 
         $before = $goal->exists ? $goal->target : null;
         $goal->target = $data['target'];
@@ -70,7 +80,7 @@ class SalesGoalController extends Controller
 
         $this->audit->log('sales_goal.set', $user, $goal, ['metric' => $data['metric'], 'from' => $before, 'to' => $data['target']]);
 
-        return ApiResponse::success($this->present($goal->load('user:id,uuid,name'), $month));
+        return ApiResponse::success($this->present($goal->load(['user:id,uuid,name', 'team:id,uuid,name']), $month));
     }
 
     public function destroy(Request $request, string $uuid)
@@ -101,7 +111,8 @@ class SalesGoalController extends Controller
         $won = Lead::query()->reorder()
             ->where('leads.status', LeadStatus::Won->value)
             ->whereBetween('leads.won_at', [$month, $end])
-            ->when($goal->user_id, fn ($q) => $q->where('leads.assigned_to', $goal->user_id));
+            ->when($goal->user_id, fn ($q) => $q->where('leads.assigned_to', $goal->user_id))
+            ->when($goal->sales_team_id, fn ($q) => $q->whereIn('leads.assigned_to', fn ($m) => $m->select('user_id')->from('sales_team_members')->where('sales_team_id', $goal->sales_team_id)));
 
         $achieved = $goal->metric === 'won'
             ? (int) $won->count()
@@ -116,6 +127,7 @@ class SalesGoalController extends Controller
         return [
             'id' => $goal->uuid,
             'user' => $goal->user ? ['id' => $goal->user->uuid, 'name' => $goal->user->name] : null,
+            'team' => $goal->team ? ['id' => $goal->team->uuid, 'name' => $goal->team->name] : null,
             'period' => $month->format('Y-m'),
             'metric' => $goal->metric,
             'target' => $goal->target,

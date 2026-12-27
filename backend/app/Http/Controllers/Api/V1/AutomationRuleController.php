@@ -202,7 +202,14 @@ class AutomationRuleController extends Controller
         $this->refuseUnsafe($data);
         unset($data['approved_preview']);
 
-        $rule = AutomationRule::create($data + ['created_by' => $request->user()->id]);
+        $rule = new AutomationRule($data + ['created_by' => $request->user()->id]);
+
+        // A rule that can reach a customer is born off, whatever was asked: an admin switches it on after seeing who it would reach.
+        if ($this->reachesCustomers($rule)) {
+            $rule->is_enabled = false;
+        }
+
+        $rule->save();
         $this->audited('automation_rule.created', $request, $rule, ['after' => $this->trail($rule)]);
 
         return ApiResponse::created(['rule' => $this->present($rule)]);
@@ -225,10 +232,40 @@ class AutomationRuleController extends Controller
 
         $rule->fill($data);
         $this->approveEnabling($request, $rule, $sawPreview);
+        $this->approveChange($request, $rule, $sawPreview);
         $rule->save();
         $this->audited('automation_rule.updated', $request, $rule, ['before' => $before, 'after' => $this->trail($rule->fresh())]);
 
         return ApiResponse::success(['rule' => $this->present($rule->fresh())]);
+    }
+
+    /** Whether the rule, as it now reads, can send to a customer in any branch. */
+    private function reachesCustomers(AutomationRule $rule): bool
+    {
+        return $rule->reachesCustomers();
+    }
+
+    /**
+     * A rule that is already running and is edited so that it can reach customers, or reaches them differently, is
+     * approved again by an admin who has seen who it would reach: what was approved is the behaviour that was read.
+     */
+    private function approveChange(Request $request, AutomationRule $rule, bool $sawPreview): void
+    {
+        if (! $rule->exists || ! $rule->is_enabled || $rule->isDirty('is_enabled') || ! $rule->isDirty(['trigger', 'condition_match', 'conditions', 'actions', 'else_actions', 'mode', 'schedule'])) {
+            return;
+        }
+
+        if (! $this->reachesCustomers($rule) || ($rule->mode ?? AutomationRule::MODE_AUTO) !== AutomationRule::MODE_AUTO || $rule->isApproved()) {
+            return;
+        }
+
+        abort_unless($request->user()->isAdmin(), 403, 'Only a workspace admin can change what a running rule sends.');
+
+        if (! $sawPreview) {
+            throw ValidationException::withMessages(['actions' => ['Look at who this rule would reach, then approve the change.']])->status(422);
+        }
+
+        $rule->forceFill(['approved_by' => $request->user()->id, 'approved_at' => now(), 'approved_hash' => $rule->behaviourHash()]);
     }
 
     /**

@@ -19,6 +19,10 @@ export type NextActionKind =
   | 'send_brochure'
   | 'nurture'
   | 'close_lost'
+  | 'prepare_visit'
+  | 'offer_reservation'
+  | 'confirm_reservation'
+  | 'close_sale'
   | 'schedule_follow_up'
   | 'assign'
   | 'review_fit'
@@ -132,6 +136,8 @@ export interface WorkSummary {
   automated?: number
   open: number
   uncontacted: number
+  /** Open leads that arrived live (imported history left out): the base of the reached ring. Absent on an older server. */
+  open_live?: number
   overdue_first_contact: number
   overdue_follow_ups: number
   hot: number

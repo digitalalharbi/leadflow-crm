@@ -18,6 +18,7 @@ import { OptionChips } from '@/components/boards/FilterChips'
 import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { CampaignCard } from '@/components/campaigns/CampaignCard'
 import { OperationsPanel } from '@/components/campaigns/OperationsPanel'
+import { SourceLevelBoard } from '@/components/sources/SourceLevelBoard'
 import { RevenuePanel } from '@/components/campaigns/RevenuePanel'
 import { ProposalInbox } from '@/components/campaigns/ProposalInbox'
 import { AgentsPanel } from '@/components/campaigns/AgentsPanel'
@@ -177,7 +178,10 @@ export function CampaignsPage() {
           </CardBody>
         </Card>
       ) : (
-        <Overview data={data} money={money} />
+        <div className="space-y-3">
+          <SourceLevelBoard range={{ date_from: new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10), date_to: new Date().toISOString().slice(0, 10) }} />
+          <Overview data={data} money={money} />
+        </div>
       )}
 
       <ClientRulesDrawer open={rulesOpen} onClose={() => setRulesOpen(false)} currency={currency} />
@@ -228,6 +232,9 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
   const trend = spendTrend(data.campaigns, data.from, data.to)
   const hasSpend = totals.spend !== null
   const [source, setSource] = useState('')
+  // On a phone the funnel, the ranking and the spend line are one panel the chips switch, not three stacked screens.
+  const [deck, setDeck] = useState<'funnel' | 'rank' | 'trend'>('funnel')
+  const deckOf = (key: 'funnel' | 'rank' | 'trend') => (deck !== key ? 'max-lg:hidden' : undefined)
   // Platform marks: who the volume came from. Pressing one narrows the ranked list below.
   const bySource = useMemo(() => {
     const m = new Map<string, number>()
@@ -239,9 +246,9 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
   return (
     <div className="space-y-3" data-testid="campaigns-overview">
       <Card>
-        <CardBody className="space-y-4">
+        <CardBody className="space-y-3 max-sm:p-3 sm:space-y-4">
           {/* The marks: what it cost, what it brought, what it returned. A figure with no base is a dash. */}
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 lg:grid-cols-6">
             <Gate element="campaigns.field.spend"><Mark icon={CircleDollarSign} label={t('campaigns.spend')} value={money(totals.spend)} testId="ck-spend" /></Gate>
             <Mark icon={Users} label={t('campaigns.leads')} value={formatNumber(totals.leads, i18n.language)} testId="ck-leads" />
             <Mark icon={Target} label={t('campaigns.qualifiedRate')} value={totals.qualified_rate === null ? '—' : `${totals.qualified_rate}%`} testId="ck-qualified" />
@@ -254,7 +261,11 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
             </Gate>
           </div>
 
+          <OptionChips label={t('home.analysis.title')} testId="campaign-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)} className="lg:hidden"
+            options={[{ key: 'funnel', label: t('home.analysis.funnel') }, { key: 'rank', label: t('home.analysis.rank') }, ...(hasSpend ? [{ key: 'trend', label: t('campaigns.spend') }] : [])]} />
+
           {/* Not "how many leads" but how many survived each step — the platform cannot show this. */}
+          <div className={deckOf('funnel')}>
           <FunnelBoard
             testId="campaign-funnel"
             stages={(['leads', 'valid', 'engaged', 'qualified', 'appointments', 'won'] as const).map((key) => ({
@@ -268,8 +279,10 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
             activeSource={source}
             onSourceChange={setSource}
           />
+          </div>
 
           {/* Ranked by qualified leads, not by leads: volume flatters the cheapest traffic. */}
+          <div className={deckOf('rank')}>
           <RankedRingBoard
             testId="campaign-ranking"
             limit={5}
@@ -289,9 +302,10 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
               values: { qualified: c.qualified, leads: c.leads, won: c.won, qualified_rate: c.qualified_rate, spend: c.spend },
             }))}
           />
+          </div>
 
           {hasSpend && (
-            <div>
+            <div className={deckOf('trend')}>
               <h2 className="t-card-title mb-1">{t('campaigns.spendTrend')}</h2>
               <AreaTrend
                 testId="spend-trend"
@@ -335,7 +349,7 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
 
       <section>
         <h2 className="t-card-title mb-2 px-1">{t('campaigns.all')}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="campaign-grid">
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3" data-testid="campaign-grid">
           {data.campaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} currency={data.currency} />)}
         </div>
       </section>
@@ -345,11 +359,11 @@ function Overview({ data, money }: { data: CampaignsData; money: (v: number | nu
 
 function Mark({ icon: Icon, label, value, testId }: { icon: LucideIcon; label: string; value: string; testId: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-3 py-2" title={label}>
-      <Icon className="size-4 shrink-0 text-[var(--color-ink-muted)]" aria-hidden />
+    <div className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--color-chrome-fill)] px-2 py-1.5 sm:px-3 sm:py-2" title={label}>
+      <Icon className="size-4 shrink-0 max-sm:hidden text-[var(--color-ink-muted)]" aria-hidden />
       <span className="min-w-0">
         <span className="t-caption block truncate">{label}</span>
-        <span className="block truncate text-[1.125rem] font-bold tabular-nums" dir="ltr" data-testid={testId}>{value}</span>
+        <span className="block truncate text-[1rem] font-bold tabular-nums sm:text-[1.125rem]" dir="ltr" data-testid={testId}>{value}</span>
       </span>
     </div>
   )

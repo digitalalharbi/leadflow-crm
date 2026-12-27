@@ -21,6 +21,8 @@ test.describe('Mobile layout', () => {
     await page.setViewportSize({ width: 320, height: 844 })
     await page.goto('/reports?tab=marketing')
     await expect(page.getByTestId('report-filters')).toBeVisible()
+    // On a phone the custom dates open from the filters button.
+    if (await page.getByTestId('report-filters-toggle').isVisible()) await page.getByTestId('report-filters-toggle').click()
 
     const card = await page.getByTestId('report-filters').boundingBox()
     for (const id of ['report-date-from', 'report-date-to']) {

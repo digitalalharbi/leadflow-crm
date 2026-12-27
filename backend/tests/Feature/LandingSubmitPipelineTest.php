@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\Forms\FormSchema;
+use App\Events\LeadCreated;
+use App\Events\LeadSignal;
 use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\Project;
@@ -12,6 +14,7 @@ use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Models\VisitorSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -265,5 +268,26 @@ class LandingSubmitPipelineTest extends TestCase
         $this->getJson('/api/v1/public/landing/'.$this->link->token)->assertNotFound();
         $this->submit(['answers' => ['mobile' => '0551234567']])->assertNotFound();
         $this->assertCount(0, $this->asTenant($this->rival['tenant'], fn () => Lead::query()->get()));
+    }
+
+    public function test_the_public_page_and_the_submit_answer_carry_no_personal_data_of_any_customer(): void
+    {
+        Event::fake([LeadCreated::class, LeadSignal::class]);
+        $first = $this->submit();
+        $first->assertOk();
+        $lead = $this->leads()->first();
+
+        // Another visitor, later, on the same link: nothing of the first customer is anywhere in what the public gets.
+        $page = $this->getJson('/api/v1/public/landing/'.$this->link->token)->assertOk()->getContent();
+        $again = $this->submit(['submission_id' => (string) str()->uuid(), 'answers' => $this->answers(['name' => 'زائر آخر', 'mobile' => '0559876543'])])->getContent();
+
+        foreach ([$page, $again, $first->getContent()] as $body) {
+            foreach (['سلمان القحطاني', '551234567', '0551234567', $lead->uuid, $lead->phone_normalized, 'phone_normalized', 'assigned_to'] as $private) {
+                $this->assertStringNotContainsString((string) $private, $body, "the public answer must not carry: {$private}");
+            }
+        }
+        foreach (['559876543', 'زائر آخر'] as $private) {
+            $this->assertStringNotContainsString($private, $page);
+        }
     }
 }

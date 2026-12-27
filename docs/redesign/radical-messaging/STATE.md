@@ -108,3 +108,10 @@ The WhatsApp tab at 390 went from 7434px to 2664px (about 3.2 screens). Template
 - Phone: the library's values bar is one tap away instead of a standing block.
 - Digests, read not built: daily, weekly (marketing, executive) and monthly (executive) emails exist (`SendDigests`, `DigestComposer`), chosen per person in `NotificationPrefs`, queued through `EmailDeliveries`. Missing against spec sections 8/9: one centre with recipients, role, project, time zone and metrics; a send log of success and failure per digest; the interactive report link inside; WhatsApp sharing; alert cooldown, escalation and close-on-recovery (`AlertGate` has none of these). Mail itself still fails authentication until the owner rotates `MAIL_PASSWORD`; inbound replies need `EMAIL_INBOUND_DOMAIN` and `EMAIL_INBOUND_SECRET`.
 - Status: IMPLEMENTED_NOT_VERIFIED. No real send, no signed-in look, no screenshots in this batch.
+
+## Update 15: alert batch 4, and a pending owner decision
+
+A pull source whose reads fail or run late (the sync-health board's own rule and 30-minute threshold) is told once through
+the alert ledger, louder after three days, and closed when it reads again. **Pending owner decision, not built:** an alert
+for a source that is only quiet (`silent`, no leads for seven days). A quiet source can be a calm week, so it needs the
+owner's rule (threshold, who hears it) before it notifies anybody. Status: IMPLEMENTED_NOT_VERIFIED.

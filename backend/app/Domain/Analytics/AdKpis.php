@@ -21,7 +21,7 @@ use App\Support\WorkspaceDay;
  */
 final class AdKpis
 {
-    public const KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'qualified', 'cpl', 'cost_per_qualified', 'reach', 'frequency'];
+    public const KEYS = ['spend', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'platform_leads', 'leads', 'contacted', 'qualified', 'opportunities', 'visits', 'reservations', 'won', 'lost', 'not_reached', 'qualified_rate', 'cpl', 'cost_per_qualified', 'cost_per_opportunity', 'cost_per_won', 'reach', 'frequency'];
 
     private const LEVEL = ['campaign' => ['campaign_id', 'campaign_ref_id', Campaign::class], 'ad_set' => ['ad_set_id', 'ad_set_ref_id', AdSet::class], 'ad' => ['ad_id', 'ad_ref_id', Ad::class]];
 
@@ -44,7 +44,8 @@ final class AdKpis
 
         $crm = Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
             ->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from))->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to))
-            ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'qualified']))
+            // One counting rule for every step: the funnel's own (LeadFunnel), so an ad's numbers equal the lists the funnel opens.
+            ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where leads.first_attempt_at is not null and leads.first_reached_at is null) as not_reached, count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
             ->groupBy("leads.{$leadCol}")->toBase()->get()->keyBy('ref');
 
         $out = [];
@@ -80,6 +81,10 @@ final class AdKpis
         $plat = $sum('platform_leads');
         $leads = $crm ? (int) $crm->leads : 0;
         $qual = $crm ? (int) $crm->qualified : 0;
+        $opp = $crm ? (int) $crm->opportunities : 0;
+        $won = $crm ? (int) $crm->won : 0;
+        // A step has a number only where leads arrived; with none, it is a dash and not a zero.
+        $step = fn (string $k) => $crm && $leads > 0 ? ['value' => (int) $crm->{$k}, 'reason' => null] : self::none('no_leads');
 
         $money = fn (?int $minor, string $reasonIfNone = 'no_spend_data') => $minor === null ? self::none($reasonIfNone) : ($mixed ? self::none('mixed_currency') : ['value' => round($minor / 100, 2), 'reason' => null, 'currency' => $currencies[0] ?: null]);
         $ratio = function (?int $num, ?int $den, float $scale, int $dp, bool $isMoney) use ($mixed) {
@@ -105,9 +110,21 @@ final class AdKpis
             'cpm' => $ratio($spend, $impr, 10, 2, true),
             'platform_leads' => $plat === null ? self::none('no_spend_data') : ['value' => $plat, 'reason' => null],
             'leads' => ['value' => $leads, 'reason' => null],
+            'contacted' => $step('contacted'),
             'qualified' => ['value' => $qual, 'reason' => null],
+            'opportunities' => $step('opportunities'),
+            'visits' => $step('visits'),
+            'reservations' => $step('reservations'),
+            'won' => $step('won'),
+            'lost' => $step('lost'),
+            // A person tried and never reached them: the ad brought a lead that could not be spoken to.
+            'not_reached' => $step('not_reached'),
+            // Quality from the ad's own base: qualified out of the leads it brought, never out of clicks or spend.
+            'qualified_rate' => $leads > 0 ? ['value' => round($qual / $leads * 100, 1), 'reason' => null] : self::none('no_leads'),
             'cpl' => $ratio($spend, $leads, 0.01, 2, true),
             'cost_per_qualified' => $ratio($spend, $qual, 0.01, 2, true),
+            'cost_per_opportunity' => $ratio($spend, $opp, 0.01, 2, true),
+            'cost_per_won' => $ratio($spend, $won, 0.01, 2, true),
             'reach' => self::none('not_provided'),
             'frequency' => self::none('not_provided'),
         ];

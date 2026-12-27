@@ -53,6 +53,9 @@ test.describe('Lead workflow', () => {
        * knows it. The value is optional, so confirming is enough here; a
        * separate spec covers closing with and without it.
        */
+      if (value === 'qualified' || value === 'appointment') {
+        await page.getByTestId('confirm-stage').click()
+      }
       if (value === 'won') {
         await page.getByTestId('confirm-won').click()
       }

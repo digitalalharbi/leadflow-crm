@@ -24,6 +24,8 @@ class ChangeLeadStatusRequest extends FormRequest
                 'uuid',
             ],
             'lost_note' => ['nullable', 'string', 'max:1000'],
+            // Why the stage moved, in a person's words; kept on the change itself and read back on the journey. Optional.
+            'decision_reason' => ['nullable', 'string', 'max:500'],
             /*
              * Optional, even on a win. A sale recorded without its value is
              * still a sale, and refusing to close one until somebody knows the

@@ -4,6 +4,7 @@ namespace App\Domain\Tracking\Forms;
 
 use App\Models\CustomField;
 use App\Models\LandingForm;
+use App\Models\LandingFormVersion;
 use App\Models\Lead;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,39 @@ class FormAnswerAnalytics
 
     /** A group smaller than this shows no rate and no average in `quality`: five people are a handful, not a measure (and one is identifiable). */
     public const MIN_GROUP = 5;
+
+    /**
+     * One form's answers, kept apart by the version the customer saw: a question that was reworded, added or removed in a later version is
+     * never counted into an earlier one. The base of a version is the customers who submitted through it in the period; a version nobody
+     * submitted through has no rate (null, shown as a dash). Answers from before versions were recorded are their own group, without a base.
+     *
+     * @return array{versions:list<array<string,mixed>>,unversioned:list<array<string,mixed>>}
+     */
+    public function byVersion(LandingForm $form, Carbon $from, Carbon $to): array
+    {
+        $versions = LandingFormVersion::query()->where('landing_form_id', $form->id)->orderBy('version')->get();
+        $bases = DB::table('lead_source_events')->whereIn('form_version_id', $versions->pluck('id'))->whereBetween('received_at', [$from, $to])
+            ->whereNotNull('lead_id')->selectRaw('form_version_id, count(distinct lead_id) as n')->groupBy('form_version_id')->pluck('n', 'form_version_id');
+
+        $answers = DB::table('custom_field_values as v')->join('leads as l', 'l.id', '=', 'v.lead_id')
+            ->where('v.form_ref', $form->uuid)->whereNotNull('v.value')->where('v.value', '!=', '')->whereBetween('l.created_at', [$from, $to])
+            ->selectRaw('v.form_version_id, v.custom_field_id, max(v.question) as question, count(distinct v.lead_id) as n')->groupBy('v.form_version_id', 'v.custom_field_id')->get();
+
+        $keys = CustomField::query()->pluck('key', 'id');
+        $rows = fn ($group, ?int $base) => $group->map(fn ($a) => [
+            'key' => $keys[$a->custom_field_id] ?? null, 'question' => $a->question, 'answered' => (int) $a->n,
+            'rate' => $base !== null && $base > 0 ? round($a->n / $base * 100, 1) : null,
+        ])->sortBy('key')->values()->all();
+
+        return [
+            'versions' => $versions->map(function (LandingFormVersion $v) use ($answers, $bases, $rows) {
+                $base = isset($bases[$v->id]) ? (int) $bases[$v->id] : 0;
+
+                return ['id' => $v->uuid, 'version' => $v->version, 'leads' => $base, 'questions' => $rows($answers->where('form_version_id', $v->id), $base)];
+            })->all(),
+            'unversioned' => $rows($answers->whereNull('form_version_id'), null),
+        ];
+    }
 
     /** @return array<string,mixed> */
     public function for(LandingForm $form, Carbon $from, Carbon $to): array
@@ -138,14 +172,13 @@ class FormAnswerAnalytics
                     'qualified' => $g['qualified'], 'won' => $g['won'],
                     'qualified_rate' => round($g['qualified'] / $g['n'] * 100, 1),
                     'won_rate' => round($g['won'] / $g['n'] * 100, 1),
+                    // The list this number opens (`/leads?landing_form&cfx[key][]`): the same form, window and unmerged leads, and every spelling
+                    // folded into this answer, matched exactly on the trimmed lower-cased value, for every field type.
+                    'href' => $scope !== []
+                        ? '/leads?'.http_build_query(['landing_form' => $scope['form'], 'date_from' => $scope['from'], 'date_to' => $scope['to'], 'cfx' => [$field->key => array_keys($g['originals'])]])
+                        : null,
                     // The same group read for decisions: nothing is shown for a group under MIN_GROUP (null, drawn as a dash), and a lead
                     // with no score is left out of the average rather than counted as zero.
-                    // The list this number opens (`/leads?landing_form&cf[key][]`): the same form, window and unmerged leads, and every spelling
-                    // that folded into this answer. Only for choice fields, where the list filter is an exact match; a text field's filter is a
-                    // substring match, so it would not be the same set and offers no link rather than a wrong one.
-                    'href' => $scope !== [] && ! in_array($field->type, ['text', 'number', 'date', 'boolean'], true)
-                        ? '/leads?'.http_build_query(['landing_form' => $scope['form'], 'date_from' => $scope['from'], 'date_to' => $scope['to'], 'cf' => [$field->key => array_keys($g['originals'])]])
-                        : null,
                     'quality' => $g['n'] < self::MIN_GROUP
                         ? ['suppressed' => true, 'avg_score' => null, 'qualified_rate' => null, 'won_rate' => null]
                         : ['suppressed' => false, 'avg_score' => $g['scored'] > 0 ? round($g['score_sum'] / $g['scored'], 1) : null, 'qualified_rate' => round($g['qualified'] / $g['n'] * 100, 1), 'won_rate' => round($g['won'] / $g['n'] * 100, 1)],

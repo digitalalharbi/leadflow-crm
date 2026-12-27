@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns\Adapters;
 
 use App\Domain\Campaigns\AdPlatform;
+use App\Domain\Campaigns\Contracts\AdBreakdownSource;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use Carbon\CarbonInterface;
@@ -17,7 +18,7 @@ use RuntimeException;
  * object; anything Meta creates here is created PAUSED, so nothing starts
  * spending because a proposal was approved — a person turns it on.
  */
-class MetaAdsAdapter extends AbstractAdAdapter
+class MetaAdsAdapter extends AbstractAdAdapter implements AdBreakdownSource
 {
     private const BASE = 'https://graph.facebook.com/v21.0';
 
@@ -140,6 +141,68 @@ class MetaAdsAdapter extends AbstractAdAdapter
             'revenue_minor' => (int) round($this->sumActions($row['action_values'] ?? [], ['purchase', 'omni_purchase'], true) * 100),
             'currency' => $row['account_currency'] ?? $account->currency,
         ])->filter(fn (array $row) => $row['campaign_external_id'] !== '')->values()->all();
+    }
+
+    public function breakdownDimensions(): array
+    {
+        return ['geo', 'placement', 'device', 'video'];
+    }
+
+    /** Meta refuses some breakdowns together, so each dimension is its own request. Video needs none: it is a field. */
+    public function breakdowns(AdConnection $connection, AdAccount $account, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $base = [
+            'level' => 'campaign',
+            'time_increment' => 1,
+            'time_range' => json_encode(['since' => $from->toDateString(), 'until' => $to->toDateString()]),
+            'limit' => 500,
+        ];
+        $fields = 'campaign_id,spend,impressions,clicks,actions,account_currency';
+        $out = [];
+
+        $row = function (string $dimension, string $value, array $r) use ($account): array {
+            return [
+                'dimension' => $dimension,
+                'value' => $value,
+                'campaign_external_id' => (string) ($r['campaign_id'] ?? ''),
+                'date' => (string) ($r['date_start'] ?? ''),
+                'spend_minor' => isset($r['spend']) ? (int) round(((float) $r['spend']) * 100) : null,
+                'impressions' => isset($r['impressions']) ? (int) $r['impressions'] : null,
+                'clicks' => isset($r['clicks']) ? (int) $r['clicks'] : null,
+                'leads' => isset($r['actions']) ? $this->sumActions($r['actions'], ['lead', 'onsite_conversion.lead_grouped']) : null,
+                'video_views' => null,
+                'video_completed' => null,
+                'currency' => $r['account_currency'] ?? $account->currency,
+            ];
+        };
+
+        foreach ([
+            'geo' => ['country', fn ($r) => (string) ($r['country'] ?? '')],
+            'placement' => ['publisher_platform,platform_position', fn ($r) => trim(($r['publisher_platform'] ?? '').'/'.($r['platform_position'] ?? ''), '/')],
+            'device' => ['device_platform', fn ($r) => (string) ($r['device_platform'] ?? '')],
+        ] as $dimension => [$breakdown, $value]) {
+            foreach ($this->paged($connection, '/act_'.$account->external_id.'/insights', $base + ['fields' => $fields, 'breakdowns' => $breakdown]) as $r) {
+                if ($value($r) !== '' && ($r['campaign_id'] ?? '') !== '') {
+                    $out[] = $row($dimension, $value($r), $r);
+                }
+            }
+        }
+
+        // Video: the platform reports plays and full watches as action lists; absent means not reported, not zero.
+        foreach ($this->paged($connection, '/act_'.$account->external_id.'/insights', $base + ['fields' => 'campaign_id,video_play_actions,video_p100_watched_actions,account_currency']) as $r) {
+            if (($r['campaign_id'] ?? '') === '' || (! isset($r['video_play_actions']) && ! isset($r['video_p100_watched_actions']))) {
+                continue;
+            }
+            $out[] = [
+                'dimension' => 'video', 'value' => 'all', 'campaign_external_id' => (string) $r['campaign_id'], 'date' => (string) ($r['date_start'] ?? ''),
+                'spend_minor' => null, 'impressions' => null, 'clicks' => null, 'leads' => null,
+                'video_views' => isset($r['video_play_actions']) ? $this->sumActions($r['video_play_actions'], ['video_view']) : null,
+                'video_completed' => isset($r['video_p100_watched_actions']) ? $this->sumActions($r['video_p100_watched_actions'], ['video_view']) : null,
+                'currency' => $r['account_currency'] ?? $account->currency,
+            ];
+        }
+
+        return $out;
     }
 
     /** Lead forms live on Facebook Pages; listed for the pages the connection names. */

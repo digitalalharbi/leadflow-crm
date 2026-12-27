@@ -44,7 +44,7 @@ class SalesTeamController extends Controller
             return $team;
         });
 
-        $this->audit->log('sales_team.created', $user, $team, ['name' => $team->name, 'members' => count($data['members'] ?? [])]);
+        $this->audit->log('sales_team.created', $user, $team, ['name' => $team->name, 'members' => count($data['members'] ?? []), 'after' => ['name' => $team->name, 'members' => $team->members()->pluck('users.uuid')->sort()->values()->all()]]);
 
         return ApiResponse::success($this->present($team->load('members:id,uuid,name')), null, 201);
     }
@@ -55,12 +55,14 @@ class SalesTeamController extends Controller
         $team = SalesTeam::query()->where('uuid', $uuid)->firstOrFail();
         $data = $this->validated($request);
 
+        $before = ['name' => $team->name, 'members' => $team->members()->pluck('users.uuid')->sort()->values()->all()];
+
         DB::transaction(function () use ($team, $data) {
             $team->update(['name' => $data['name']]);
             $this->sync($team, $data['members'] ?? []);
         });
 
-        $this->audit->log('sales_team.updated', $user, $team, ['name' => $team->name, 'members' => count($data['members'] ?? [])]);
+        $this->audit->log('sales_team.updated', $user, $team, ['name' => $team->name, 'members' => count($data['members'] ?? []), 'before' => $before, 'after' => ['name' => $team->name, 'members' => $team->members()->pluck('users.uuid')->sort()->values()->all()]]);
 
         return ApiResponse::success($this->present($team->load('members:id,uuid,name')));
     }

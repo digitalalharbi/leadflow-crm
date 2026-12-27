@@ -37,7 +37,8 @@ class EmailInboundRefusalTest extends TestCase
         $a = $this->provisionTenant('Em A');
         $b = $this->provisionTenant('Em B');
 
-        $this->postJson('/api/v1/integrations/email/inbound/right-secret', [])->assertSuccessful();
+        // A real body: an empty one from a proven sender is counted on its own as malformed.
+        $this->postJson('/api/v1/integrations/email/inbound/right-secret', ['From' => 'x@example.test', 'TextBody' => 'مرحبا'])->assertSuccessful();
         $this->postJson('/api/v1/integrations/email/inbound/nope', [])->assertNotFound();
 
         $this->assertSame(1, (int) DB::table('whatsapp_events')->where('event_type', 'rejected')->sum('occurrences'));

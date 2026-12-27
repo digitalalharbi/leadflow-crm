@@ -106,8 +106,8 @@ final class AdHierarchy
 
         // The same funnel rule M5's ad-kpis counts with (LeadFunnel), grouped by the same step, so a step equals the list its link opens.
         $steps = $quality ? self::apply($scoped(), $hier)->reorder()
-            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
-            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->when($dateFrom, fn ($q, $d) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $d)))
+            ->when($dateTo, fn ($q, $d) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $d)))
             ->selectRaw("{$expr} as ref, ".LeadFunnel::aggregateSelect(['contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
             ->groupByRaw($expr)->toBase()->get()->keyBy(fn ($r) => (string) ($r->ref ?? '')) : collect();
 
@@ -151,8 +151,8 @@ final class AdHierarchy
     public static function sources(callable $scoped, ?string $dateFrom = null, ?string $dateTo = null): array
     {
         $raw = $scoped()->reorder()
-            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
-            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->when($dateFrom, fn ($q, $d) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $d)))
+            ->when($dateTo, fn ($q, $d) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $d)))
             ->leftJoin('lead_source_events as e', fn ($j) => $j->on('e.lead_id', '=', 'leads.id')->on('e.tenant_id', '=', 'leads.tenant_id'))
             ->selectRaw("coalesce(nullif(leads.platform, ''), 'unknown') as platform, count(distinct leads.id) as leads, count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates")
             ->groupByRaw("coalesce(nullif(leads.platform, ''), 'unknown')")->toBase()->get();
@@ -209,8 +209,8 @@ final class AdHierarchy
     {
         $stage = LeadFunnel::stages();
         $row = self::apply($scoped(), $hier)->reorder()
-            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
-            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->when($dateFrom, fn ($q, $d) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $d)))
+            ->when($dateTo, fn ($q, $d) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $d)))
             ->selectRaw("count(*) as leads,
                 count(*) filter (where {$stage['qualified']}) as qualified,
                 count(*) filter (where {$stage['interested']}) as interested,
@@ -278,8 +278,8 @@ final class AdHierarchy
     public static function attribution(callable $scoped, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
     {
         $base = fn () => self::apply($scoped(), $hier)->reorder()
-            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
-            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d));
+            ->when($dateFrom, fn ($q, $d) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $d)))
+            ->when($dateTo, fn ($q, $d) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $d)));
         $href = fn (?string $class) => '/leads?'.http_build_query(array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => $hier] + ($class ? ['attribution' => [$class]] : []));
 
         $classes = [];

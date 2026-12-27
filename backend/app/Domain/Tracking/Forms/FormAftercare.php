@@ -6,6 +6,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Models\AutomationActionLog as Log;
 use App\Models\LandingForm;
 use App\Models\Lead;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -67,8 +68,8 @@ class FormAftercare
     {
         return $query->where('leads.landing_form_id', $form->id)
             ->whereRaw(LeadCounters::rule('attribution_eligible'))
-            ->when($from, fn ($q) => $q->whereDate('leads.created_at', '>=', $from))
-            ->when($to, fn ($q) => $q->whereDate('leads.created_at', '<=', $to));
+            ->when($from, fn ($q) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from)))
+            ->when($to, fn ($q) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to)));
     }
 
     private function caseSql(string $step): string

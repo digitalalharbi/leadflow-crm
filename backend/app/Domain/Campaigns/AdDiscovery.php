@@ -97,7 +97,7 @@ final class AdDiscovery
             $groups = $ads->filter(fn ($ad) => $ad->creative && $valueOf[$trait]($ad->creative) !== null)->groupBy(fn ($ad) => $valueOf[$trait]($ad->creative));
             $out[$trait] = $groups->map(function ($group, $value) use ($user, $from, $to, $trait, $query) {
                 $row = AdHierarchy::applyTrait(Lead::query()->visibleTo($user)->reorder(), $trait, (string) $value)
-                    ->whereDate('leads.created_at', '>=', $from->toDateString())->whereDate('leads.created_at', '<=', $to->toDateString())
+                    ->where('leads.created_at', '>=', WorkspaceDay::startOf($from->toDateString()))->where('leads.created_at', '<=', WorkspaceDay::endOf($to->toDateString()))
                     ->selectRaw('count(*) as leads, count(*) filter (where '.LeadFunnel::stages()['qualified'].') as qualified')->toBase()->first();
                 $leads = (int) ($row->leads ?? 0);
 
@@ -189,7 +189,7 @@ final class AdDiscovery
     /** @return array{total:int,attributed:array,direct:array,unknown:array} each with its count and the list it opens */
     public static function originSplit(User $user, CarbonInterface $from, CarbonInterface $to): array
     {
-        $rows = Lead::query()->visibleTo($user)->reorder()->whereDate('leads.created_at', '>=', $from->toDateString())->whereDate('leads.created_at', '<=', $to->toDateString())
+        $rows = Lead::query()->visibleTo($user)->reorder()->where('leads.created_at', '>=', WorkspaceDay::startOf($from->toDateString()))->where('leads.created_at', '<=', WorkspaceDay::endOf($to->toDateString()))
             ->selectRaw(LeadOrigins::caseSql().' as origin, count(*) as n')->groupByRaw('1')->toBase()->get()->pluck('n', 'origin');
 
         $parts = ['attributed' => ['tracked', 'campaign'], 'direct' => ['organic'], 'unknown' => ['paid_missing', 'untraceable']];

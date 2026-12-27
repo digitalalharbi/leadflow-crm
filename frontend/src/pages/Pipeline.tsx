@@ -17,6 +17,7 @@ import {
 } from '@/components/ui'
 import type { LeadListItem, LeadStatus } from '@/types/api'
 import { cn } from '@/lib/cn'
+import { isExternal } from '@/lib/permissions'
 import { TEMPERATURE_COLOR } from '@/components/charts'
 import { formatCompact, formatDue, initials } from '@/lib/format'
 import { Hourglass, Plus } from 'lucide-react'
@@ -108,7 +109,7 @@ export function PipelinePage() {
     queryFn: () => apiGet<{ columns: Column[] }>('/pipeline'),
   })
 
-  const decisionsQ = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: can.has(user, 'analytics.view') && user?.role !== 'sales' })
+  const decisionsQ = useQuery({ queryKey: ['recommended-actions'], queryFn: fetchRecommendedActions, enabled: can.has(user, 'analytics.view') && user?.role !== 'sales' && !isExternal(user) })
   const hasDecisions = (decisionsQ.data?.actions ?? []).some((a) => a.status !== 'dismissed')
   const shown = deck === 'decisions' && !hasDecisions ? 'stages' : deck
 

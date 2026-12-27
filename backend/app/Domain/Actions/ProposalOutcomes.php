@@ -6,6 +6,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Models\ActionProposal;
 use App\Models\Lead;
 use App\Models\ProposalOutcome;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -91,7 +92,7 @@ final class ProposalOutcomes
     /** @return array{0:int,1:int} leads created on the given days (inclusive) and how many of them are qualified by LeadCounters' rule */
     private function count(int $campaignId, string $from, string $to): array
     {
-        $q = Lead::query()->where('campaign_ref_id', $campaignId)->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to);
+        $q = Lead::query()->where('campaign_ref_id', $campaignId)->where('leads.created_at', '>=', WorkspaceDay::startOf($from))->where('leads.created_at', '<=', WorkspaceDay::endOf($to));
         $t = LeadCounters::tally($q, ['cohort_qualified']);
 
         return [$t['total'], $t['cohort_qualified']];

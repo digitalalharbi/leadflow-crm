@@ -6,6 +6,7 @@ use App\Models\CustomField;
 use App\Models\LandingForm;
 use App\Models\LandingFormVersion;
 use App\Models\Lead;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -45,8 +46,8 @@ class FormAnswerAnalytics
         }
 
         $ids = Lead::query()->where('landing_form_id', $form->id)->whereNull('merged_into_id')
-            ->when($from, fn ($q) => $q->whereDate('leads.created_at', '>=', $from))
-            ->when($to, fn ($q) => $q->whereDate('leads.created_at', '<=', $to))->pluck('leads.id');
+            ->when($from, fn ($q) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from)))
+            ->when($to, fn ($q) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to)))->pluck('leads.id');
         $rows = $ids->isEmpty() ? collect() : DB::table('custom_field_values')->whereIn('lead_id', $ids)->where('custom_field_id', $field->id)
             ->whereNotNull('value')->where('value', '!=', '')->get(['lead_id', 'value']);
 

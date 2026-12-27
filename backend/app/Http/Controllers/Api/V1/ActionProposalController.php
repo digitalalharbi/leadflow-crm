@@ -43,7 +43,7 @@ class ActionProposalController extends Controller
             ->get();
 
         return ApiResponse::success([
-            'proposals' => $proposals->map(fn (ActionProposal $p) => $this->present($p))->all(),
+            'proposals' => ProposalPresenter::many($proposals),
             'counts' => ActionProposal::query()->tap($limited)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
         ]);
     }

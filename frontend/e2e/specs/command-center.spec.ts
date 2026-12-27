@@ -77,9 +77,9 @@ test.describe('The journey strip', () => {
       await expect(strip.getByTestId(`journey-${key}`)).toBeVisible()
     }
 
-    // What the team is waiting on opens the work queue.
+    // What the team is waiting on opens the list its number counts.
     await strip.getByTestId('journey-waiting').getByRole('link').click()
-    await expect(page).toHaveURL(/\/work/)
+    await expect(page).toHaveURL(/\/leads\?view=team_waiting/)
   })
 
   test('a link from the command center filters the leads list', async ({ page }) => {

@@ -62,6 +62,9 @@ export interface LeadFilters {
   funnel?: string
   /** The leads one automation rule matches right now: the list behind the rule card's count. */
   rule_match?: string
+  /** The leads one form brought (its public id), and the step and state of what happened after it: the list behind a form-aftercare number. */
+  landing_form?: string
+  aftercare?: string
   /** Any of these tags, without case. */
   tag?: string
   /** What this workspace asks about its leads: field key → the chosen answers (a choice, yes/no) or a {from, to} range. */

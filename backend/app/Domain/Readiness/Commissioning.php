@@ -235,7 +235,7 @@ class Commissioning
 
             $driver = $this->providers->get($provider);
 
-            if (! $driver->pullsLeads()) {
+            if (! $driver->pullsLeadsFor($integration)) {
                 $steps[] = $this->step($provider->value, null, 'awaiting_first_event');
 
                 continue;

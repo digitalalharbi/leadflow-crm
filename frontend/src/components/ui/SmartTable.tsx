@@ -74,7 +74,7 @@ export function SmartTable<T>({ rows, columns, rowKey, onOpen, searchText, defau
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('common.search')} aria-label={t('common.search')} data-testid="smart-search" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none" />
         </label>
       )}
-      <div className="overflow-y-auto overflow-x-hidden" style={{ maxHeight }}>
+      <div className="overflow-y-auto overflow-x-hidden" style={{ maxHeight }} data-scroll-area>
         <table className="w-full table-fixed border-collapse text-[0.9375rem]">
           <thead className="sticky top-0 z-10 bg-[var(--color-chrome-fill)] text-[0.8125rem] text-[var(--color-ink-muted)]">
             <tr>

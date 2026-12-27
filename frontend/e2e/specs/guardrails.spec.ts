@@ -14,6 +14,7 @@ test.describe('Automation guardrails', () => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/settings')
     await page.getByTestId('settings-tab-scoring').click()
+    await page.getByTestId('scoring-part-guards').click()
 
     await expect(page.getByTestId('guardrails')).toBeVisible()
     await page.getByTestId('quiet-hours-toggle').click()
@@ -28,6 +29,7 @@ test.describe('Automation guardrails', () => {
 
     await page.reload()
     await page.getByTestId('settings-tab-scoring').click()
+    await page.getByTestId('scoring-part-guards').click()
     await expect(page.getByTestId('quiet-hours-toggle')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId('quiet-hours-start')).toHaveValue('22:00')
     await expect(page.getByTestId('quiet-hours-end')).toHaveValue('07:30')

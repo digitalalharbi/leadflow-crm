@@ -51,6 +51,8 @@ class LinkedInLeadProvider extends AbstractLeadProvider
 
     public function fetch(Integration $integration): array
     {
+        $this->stats = ['pages' => 0];
+
         if (! $this->isConfigured($integration)) {
             return [];
         }
@@ -75,10 +77,18 @@ class LinkedInLeadProvider extends AbstractLeadProvider
             $response = $http->get($url);
 
             if ($response->failed()) {
-                // 401 / 403 read as "reconnect" upstream: no token, no scope, or no role on the account or page.
-                throw new \RuntimeException('LinkedIn API error: '.$response->status());
+                // A later page that fails for its own reason keeps the pages already read and says so.
+                if ($page > 0 && ! in_array($response->status(), [401, 403, 429], true)) {
+                    $this->markPartial('LinkedIn API error: '.$response->status());
+
+                    break;
+                }
+
+                // 401 / 403 read as "reconnect" upstream (no token, no scope, no role on the account or page); 429 is a timed wait.
+                $this->guard($response, 'LinkedIn API');
             }
 
+            $this->stats['pages']++;
             $elements = (array) $response->json('elements', []);
 
             foreach ($elements as $element) {

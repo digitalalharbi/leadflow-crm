@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bot, FileBarChart, LineChart, Megaphone, Palette, Info, Plus, Users, Workflow, Send, ShieldOff, Sparkles, User as UserIcon, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, PageHeader, StatusMark, Tabs } from '@/components/ui'
+import { OptionChips } from '@/components/boards'
 import { BriefingsPanel } from '@/components/agents/BriefingsPanel'
 import { CustomAgentsPanel } from '@/components/agents/CustomAgentsPanel'
 import { MemoryCard } from '@/components/agents/MemoryCard'
@@ -41,6 +42,7 @@ export function AgentsPage() {
   const user = useAuth((s) => s.user)
 
   const [view, setView] = useState<'chat' | 'mine' | 'brief'>('chat')
+  const [face, setFace] = useState<'chat' | 'threads' | 'memory'>('chat')
   const [threadId, setThreadId] = useState<string | null>(null)
   const [agent, setAgent] = useState<AgentKey>('orchestrator')
   const [text, setText] = useState('')
@@ -144,20 +146,30 @@ export function AgentsPage() {
         </div>
       </section>
 
-      <div className={cn('grid gap-3 lg:grid-cols-12', view !== 'chat' && 'hidden')}>
-        <aside className="space-y-3 lg:col-span-3">
-          <MemoryCard />
+      {/* On a phone the conversation, the history and what the agent remembers are one panel switched by chips; from lg they sit side by side. */}
+      <OptionChips
+        label={t('agentChat.title')}
+        testId="agents-face"
+        className={cn('mb-3 lg:hidden', view !== 'chat' && 'hidden')}
+        value={face}
+        onChange={(key) => setFace(key as 'chat' | 'threads' | 'memory')}
+        options={[{ key: 'chat', label: t('agentChat.face.chat') }, { key: 'threads', label: t('agentChat.face.threads') }, { key: 'memory', label: t('agentChat.face.memory') }]}
+      />
 
-          <Card>
+      <div className={cn('grid gap-3 lg:grid-cols-12', view !== 'chat' && 'hidden')}>
+        <aside className={cn('space-y-3 lg:col-span-3', face === 'chat' && 'max-lg:hidden')}>
+          <div className={cn(face === 'threads' && 'max-lg:hidden')}><MemoryCard /></div>
+
+          <Card className={cn(face === 'memory' && 'max-lg:hidden')}>
             <CardBody className="space-y-1">
-              <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setThreadId(null)} data-testid="new-conversation">
+              <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => { setThreadId(null); setFace('chat') }} data-testid="new-conversation">
                 {t('agentChat.new')}
               </Button>
               {(threads.data ?? []).slice(0, 12).map((th) => (
                 <button
                   key={th.id}
                   type="button"
-                  onClick={() => setThreadId(th.id)}
+                  onClick={() => { setThreadId(th.id); setFace('chat') }}
                   className={cn('block w-full truncate rounded-[var(--radius-control)] px-2 py-1.5 text-start text-[0.875rem]', th.id === threadId ? 'bg-[var(--color-surface-muted)] font-medium' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]')}
                   dir="auto"
                   title={th.title}
@@ -169,7 +181,7 @@ export function AgentsPage() {
           </Card>
         </aside>
 
-        <section className="flex min-h-[32rem] flex-col lg:col-span-9" data-testid="conversation">
+        <section className={cn('flex min-h-[32rem] flex-col lg:col-span-9', face !== 'chat' && 'max-lg:hidden')} data-testid="conversation">
           <div className="flex-1 space-y-4 pb-3">
             {messages.length === 0 && !send.isPending && (
               <Card>

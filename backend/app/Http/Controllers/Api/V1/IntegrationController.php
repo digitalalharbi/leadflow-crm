@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Ingestion\IngestionInsights;
 use App\Domain\Integrations\IntegrationCapabilities;
 use App\Domain\Integrations\IntegrationHealthReport;
+use App\Domain\Integrations\SilenceThreshold;
 use App\Domain\Integrations\SyncHealthBoard;
 use App\Domain\Mail\AccountEmail;
 use App\Domain\Platform\PlatformAppCatalog;
@@ -90,7 +91,7 @@ class IntegrationController extends Controller
 
         $matrix = $capabilities->matrix();
 
-        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix)]);
+        return ApiResponse::success(['platforms' => $matrix, 'summary' => $capabilities->summary($matrix, $capabilities->ownerNeeds())]);
     }
 
     /** The sync-health board: per source, the last pull, what it did, the next run and whether it is in trouble. */
@@ -205,8 +206,10 @@ class IntegrationController extends Controller
                 // Whether this source is polled or calls us. The screen needs
                 // it to decide between offering a webhook URL and offering a
                 // "sync now" button; they are not the same integration at all.
-                'pulls_leads' => $driver->pullsLeads(),
+                'pulls_leads' => $instance ? $driver->pullsLeadsFor($instance) : $driver->pullsLeads(),
                 'status' => $this->resolveStatus($instance, $driver),
+                // Proof, apart from the link: has anything really arrived or been read? null when there is no connection to ask about.
+                'evidence' => $instance === null ? null : ((int) $instance->leads_received > 0 || $instance->last_synced_at !== null ? 'received' : 'none'),
                 'integration' => $instance ? new IntegrationResource($instance) : null,
             ];
         });
@@ -243,6 +246,7 @@ class IntegrationController extends Controller
             ],
         );
 
+        $this->forgetRefusal($integration, $data['credentials'] ?? null);
         $driver = $this->registry->get($integration->provider);
         $integration->update(['status' => $this->resolveStatus($integration, $driver)]);
 
@@ -251,6 +255,18 @@ class IntegrationController extends Controller
         ]);
 
         return ApiResponse::created(['integration' => new IntegrationResource($integration->load('webhookEndpoints'))]);
+    }
+
+    /**
+     * New credentials end the wait a refused token earned: the next poll uses them, not a day from now.
+     *
+     * @param  array<string,mixed>|null  $credentials
+     */
+    private function forgetRefusal(Integration $integration, ?array $credentials): void
+    {
+        if ($credentials !== null && $credentials !== [] && ($integration->consecutive_failures > 0 || $integration->next_attempt_at !== null)) {
+            $integration->forceFill(['consecutive_failures' => 0, 'next_attempt_at' => null, 'last_error' => null])->save();
+        }
     }
 
     public function update(Request $request, string $uuid)
@@ -282,6 +298,7 @@ class IntegrationController extends Controller
 
         $integration->update($data);
 
+        $this->forgetRefusal($integration, $data['credentials'] ?? null);
         $driver = $this->registry->get($integration->provider);
         $integration->update(['status' => $this->resolveStatus($integration, $driver)]);
 
@@ -290,6 +307,36 @@ class IntegrationController extends Controller
         ]);
 
         return ApiResponse::success(['integration' => new IntegrationResource($integration->fresh('webhookEndpoints'))]);
+    }
+
+    /**
+     * The owner's own number of quiet hours after which this pushed source counts as silent, or null to go back to the
+     * measured rate. Touches that one key and nothing else in the source's config (a whole-config save would wipe the
+     * tally of refused deliveries kept beside it). A source we pull has no silence: it is late by its schedule instead.
+     */
+    public function silence(Request $request, string $uuid)
+    {
+        $integration = Integration::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $integration);
+
+        $data = $request->validate(['hours' => ['present', 'nullable', 'integer', 'min:'.SilenceThreshold::OWNER_MIN_HOURS, 'max:'.SilenceThreshold::CAP_HOURS]]);
+
+        if ($this->registry->get($integration->provider)->pullsLeads()) {
+            return ApiResponse::error('A pulled source has no silence setting.', null, 422);
+        }
+
+        $config = (array) $integration->config;
+
+        if ($data['hours'] === null) {
+            unset($config['silent_after_hours']);
+        } else {
+            $config['silent_after_hours'] = (int) $data['hours'];
+        }
+
+        $integration->forceFill(['config' => $config])->save();
+        $this->audit->log('integration.silence_set', $request->user(), $integration, ['hours' => $data['hours']]);
+
+        return ApiResponse::success(['silence' => ['hours' => SilenceThreshold::hours($integration->provider, $config, 0), 'owner' => SilenceThreshold::ownerHours($config)]]);
     }
 
     /**
@@ -343,6 +390,7 @@ class IntegrationController extends Controller
                 'url' => url("/api/v1/integrations/webhooks/{$endpoint->key}/leads"),
             ],
             'secret' => $secret,
+            'signing_key' => $endpoint->plainSigningKey,
             'notice' => 'Copy this secret now — it cannot be shown again.',
         ]);
     }
@@ -356,12 +404,14 @@ class IntegrationController extends Controller
 
         $secret = Str::random(48);
         $endpoint->update(['secret_hash' => Hash::make($secret)]);
+        $signing = $endpoint->rotateSigningKey();
 
         $this->audit->log('integration.webhook_secret_rotated', $request->user(), $endpoint);
         app(AccountEmail::class)->securityNotice($request->user(), 'webhook_secret_rotated');
 
         return ApiResponse::success([
             'secret' => $secret,
+            'signing_key' => $signing,
             'notice' => 'Copy this secret now — it cannot be shown again.',
         ]);
     }
@@ -442,7 +492,7 @@ class IntegrationController extends Controller
 
         $this->authorize('update', $integration);
 
-        if (! $registry->has($integration->provider) || ! $registry->get($integration->provider)->pullsLeads()) {
+        if (! $registry->has($integration->provider) || ! $registry->get($integration->provider)->pullsLeadsFor($integration)) {
             return ApiResponse::error('This source has no history to read.', null, 422);
         }
 

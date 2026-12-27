@@ -177,3 +177,37 @@
 3. توكن مرفوض (401/403) كان يُعاد كل 5 ثم 10 ثم 20 دقيقة. الآن فحص واحد كل 24 ساعة (يعود للحياة إن أُعيد الإذن من جهة المنصة) و«أعد الربط» حتى يُحفظ توكن جديد؛ حفظ بيانات الاعتماد يصفّر الانتظار فيُستخدم التوكن الجديد في أول جولة.
 
 خارج هذه القائمة عمدًا: Snapchat (تسليم بالويب هوك لا قائمة للسحب)، وسحب Google Ads (اختياري، في تغييره الخاص).
+
+## 11. مصفوفة المصادر القابلة للسحب: خلية بخلية (27 ديسمبر)
+
+كل خلية اسم اختبار مقروء من الفرع. «لا اختبار» تعني أنني لم أجد اختبارًا باسم هذا المصدر، فلا تُدّعى تغطية. المساحتان: عمود أخير.
+
+| المصدر | ربط | استقبال | مزامنة | تاريخي | مطابقة (الأرقام الخمسة) | خطأ | مساحتان |
+|---|---|---|---|---|---|---|---|
+| ميتا | `MetaLeadgenDeliveryTest::connecting_a_page_already_held...` | `LeadSyncResilienceTest` | `APullThatKeepsFailingBacksOffTest` | `MetaCatchUpTest` (جديد) | عبر مسار الاستيعاب العام فقط (`AdSourceErrorsAndRepeatsTest` بتيك توك) | `APullRefusedByTheProviderTest`، والرمز 190 في `AdSourceErrorsAndRepeatsTest` | `a_lead_for_another_workspaces_page_never_reaches_this_one` |
+| تيك توك | `AdTokenLifecycleTest` | `LeadPullerTest` | `LeadPullerTest` | `SourceCatchUpTest` | `AdSourceErrorsAndRepeatsTest` | `APullRefusedByTheProviderTest` (رفض داخل 200) | `LeadPullerTest::it_never_writes_into_another_workspace` |
+| لينكدن | `LinkedInLeadSyncTest` | `LinkedInLeadNotificationTest` | `LinkedInLeadSyncTest` | **لا اختبار** (`catchup_from` يُقرأ بالكود فقط) | **لا اختبار باسمه** | `a_refusal_reads_as_reconnect...` | `each_workspace_reads_with_its_own_token...` |
+| Google Sheets | `ASheetIsALeadSourceTest::a_rep_may_not_connect_a_sheet` | `a_row_becomes_a_lead` | `the_second_sync_does_not_re_read_the_first_rows` | `a_row_the_sheet_dates_long_ago_is_history...` | `a_row_for_somebody_we_already_know_does_not_duplicate_them` | `a_revoked_grant_is_reported_as_needing_a_person` | `one_workspace_never_sees_anothers_sheets` |
+| X | `XLeadExportTest::a_non_admin_key_reads_as_reconnect` | `a_job_is_started_then_collected...` | `a_job_still_running_is_left_alone` | #1017 (غير مدموج) | `formats collapse to one lead` في الاختبار الأول | `a_non_admin_key_reads_as_reconnect` | `each_workspace_signs_with_its_own_keys...` |
+
+الخلايا بلا اختبار باسم المصدر: تاريخي لينكدن، ومطابقة لينكدن، ومطابقة ميتا وX بالأرقام الخمسة خارج المسار العام. لم تُملأ هنا.
+
+## 12. عتبة الصمت وعدّاد «يحتاج انتباه» (27 ديسمبر)
+
+- العتبة قابلة للضبط لكل مصدر: `config.silent_after_hours` على المصدر نفسه، ثم معدّل الوصول، ثم افتراضي النوع (`SilenceThresholdTest`)، ولكل قناة واردة (#1035). لا رقم موحّد لسبعة أيام.
+- كان عدّاد «يحتاج انتباه» في لوحة الصحة (`totals.attention`) يعدّ حالة المصدر (فشل، متأخر، تراجع) فقط، فلا يدخل فيه مصدر دفع صامت ولا مصدر فيه صفوف مرفوضة، بينما تعدّهما القوائم الأخرى (جودة البيانات، الملخص). صار يساوي طول اتحاد القائمتين `isFailing` أو `isSilent` للمصادر الفعّالة، والاختبار الجديد في `SyncHealthBoardTest` يثبت ذلك بمساحتين.
+
+## 16. المصادر التي تتصل بنا: حالة صادقة لكل سبب (ويب هوك النماذج، سناب، واتساب، البريد، GitHub)
+
+`PushSourceStatesTest` (11 اختبارًا، مساحتان): كل سبب له اسمه على لوحة المزامنة (`delivery.reason` و`inbound.<kind>`): توقيع/سر مرفوض `signature_rejected`، توقيع صحيح بتوقيت قديم `stale_delivery`، جسم لا يُقرأ `payload_malformed`، فشل من جهتنا `processing_failed`، تكرار توقيع داخل النافذة `replay`، شخص موجود أُعيد إرساله `duplicate` (معلومة لا فشل). الحالة تزول عند أول تسليم سليم بعد آخر سيئ، والعدّ شرطة لا صفر حين لا شيء.
+
+أُصلح:
+1. ويب هوك سناب: جسم موقّع فارغ كان يُجاب بنجاح ويختم `last_synced_at`؛ الآن 422 باسمه ولا ختم. التوقيع القديم صار «قديم» (`stale`) لا يختلط بالخاطئ.
+2. ويب هوك النماذج: كل سر خاطئ كان صف سجل جديدًا؛ الآن صف واحد في الدقيقة لكل نقطة، والعدّ في صف التكامل نفسه (أقصى كتابة في الدقيقة لكل نوع). التكرار (replay) كان غير مرئي بالكامل.
+3. واتساب: فشل المعالجة كان يُسجَّل في ملف السجل فقط؛ الآن يُحصى لمساحته (`inbound.processing_failed` في `GET /integrations/whatsapp`)، وجسم غير JSON يُحصى على مستوى المنصة (لا مساحة له). عدّاد الرفض للمساحة لا يظهر في غيرها.
+4. GitHub: صفوف التوقيع الرفض بمعرّف يختاره المرسل كانت بلا حد (الآن صف في الدقيقة والعدّاد دقيق)، وجسم موقّع غير JSON كان «مقبولًا» (الآن 422 ومسجّل `malformed_payload`).
+5. بريد الردود: جسم فارغ يُحصى على سجل المنصة ويبقى الرد 200 (المزوّد يعيد الإرسال لأي غيره). رفض السر الخاطئ في #1069 وليس هنا.
+
+عتبة الصمت لكل مصدر: `config.silent_after_hours` على صف المصدر نفسه (بالحفظ العادي `PATCH /integrations/{uuid}`)، ومصدران من نوع واحد يصمتان كلٌّ برقمه (اختبار: 6 ساعات مقابل 72 والكل صامت منذ 10 ساعات). من غير رقم: معدل الوصول ثم الافتراضي لنوعه (ليس 7 أيام موحدة).
+
+حدود معروفة: `count` في `inbound` = أحداث مسجّلة بأقصى حد كتابة واحد في الدقيقة لكل نوع، لا عدد المكالمات؛ حفظ `config` كاملًا من الواجهة يصفّر هذا العدّ كما يصفّر `rejected_signatures` اليوم. واجهة بطاقة المصدر لم تعرض كتلة `inbound` بعد (الأسباب الجديدة لها نص في لوحة المزامنة).

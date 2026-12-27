@@ -486,6 +486,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/leads/{uuid}/merge', [LeadController::class, 'merge']);
             Route::post('/leads/{uuid}/merge/preview', [LeadController::class, 'mergePreview']);
             Route::get('/leads/{uuid}/opportunities', [LeadController::class, 'opportunities']);
+            Route::get('/leads/{uuid}/sales', [LeadController::class, 'sales']);
             Route::patch('/leads/{uuid}', [LeadController::class, 'update']);
             Route::delete('/leads/{uuid}', [LeadController::class, 'destroy']);
             Route::post('/leads/{uuid}/assign', [LeadController::class, 'assign']);
@@ -726,6 +727,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/forms/{uuid}/publish', [LandingFormController::class, 'publish'])->whereUuid('uuid');
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
+            Route::get('/tracking/forms/{uuid}/aftercare', [LandingFormController::class, 'aftercare'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
             Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
@@ -909,7 +911,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
             Route::get('/ad-hierarchy/path', [AdHierarchyController::class, 'path']);
+            Route::get('/ad-detail', [AdHierarchyController::class, 'detail']);
             Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
+            Route::get('/ad-attribution', [AdHierarchyController::class, 'attribution']);
             Route::get('/ad-discovery', [AdHierarchyController::class, 'discovery']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
@@ -959,6 +963,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
             Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
+            Route::get('/integrations/hub/lifecycle', [IntegrationHubController::class, 'lifecycle']);
             Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
             Route::get('/integrations/hub/dead-letters', [IntegrationHubController::class, 'deadLetters']);

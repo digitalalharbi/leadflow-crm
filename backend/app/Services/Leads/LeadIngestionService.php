@@ -247,6 +247,8 @@ class LeadIngestionService
             'provider' => $incoming->provider->value,
             'provider_lead_id' => $incoming->providerLeadId,
             'provider_payload' => $incoming->redactedPayload() ?: null,
+            'payload_schema' => IncomingLead::PAYLOAD_SCHEMA,
+            'product_id' => $incoming->productId,
         ]);
 
         if ($historicalAt) {
@@ -354,6 +356,7 @@ class LeadIngestionService
         $backfill = array_filter([
             'email' => $lead->email ?: $incoming->email,
             'city' => $lead->city ?: $incoming->city,
+            'product_id' => $lead->product_id ?: $incoming->productId,
             'full_name' => $lead->full_name ?: $incoming->fullName,
             'project_id' => $lead->project_id ?: $this->resolveProjectId($incoming->projectId),
         ], fn ($v) => $v !== null);

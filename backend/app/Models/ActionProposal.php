@@ -7,6 +7,7 @@ use App\Models\Concerns\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** A change somebody wants made to an ad account, waiting for a person's decision. */
 class ActionProposal extends Model
@@ -72,6 +73,11 @@ class ActionProposal extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function outcome(): HasOne
+    {
+        return $this->hasOne(ProposalOutcome::class, 'action_proposal_id');
     }
 
     public function log(): HasMany

@@ -27,17 +27,34 @@ class LeadFunnel
     public static function full(Builder $leads): array
     {
         ['steps' => $steps, 'booked' => $booked] = self::counts($leads);
-        $reservation = self::stages()['reservation'];
-        $replied = self::replied();
+        $open = self::openable();
 
         // Reached it or anything past it, the same rule as every other step.
         $row = (clone $leads)->reorder()->selectRaw("
-            count(*) filter (where leads.first_contact_at is not null or leads.first_response_at is not null or leads.status not in ('new')) as contacted,
-            count(*) filter (where {$replied}) as replied,
-            count(*) filter (where leads.status in ('negotiation','won') or {$reservation}) as negotiation
+            count(*) filter (where {$open['contacted']}) as contacted,
+            count(*) filter (where {$open['replied']}) as replied,
+            count(*) filter (where {$open['negotiation']}) as negotiation
         ")->first();
 
         return $steps + ['contacted' => (int) $row->contacted, 'replied' => (int) $row->replied, 'appointment' => $booked, 'negotiation' => (int) $row->negotiation];
+    }
+
+    /**
+     * Every step the funnel can show, as the one condition its card opens with `?funnel=`: the stages plus the steps only the
+     * full road has (contacted, replied, appointment, negotiation). `full()` counts with the same text, so a card and its list agree.
+     *
+     * @return array<string,string>
+     */
+    public static function openable(): array
+    {
+        $s = self::stages();
+
+        return $s + [
+            'contacted' => "(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status not in ('new'))",
+            'replied' => self::replied(),
+            'appointment' => $s['booked'],
+            'negotiation' => "(leads.status in ('negotiation','won') or {$s['reservation']})",
+        ];
     }
 
     /** Revenue in minor units: the deal value of the won leads, one rule for every report, source row and report link. */

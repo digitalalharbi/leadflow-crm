@@ -25,8 +25,8 @@ describe('the breakdown section is cut by a dimension chosen in the link builder
   it('offers the workspace dimensions only while the section is on, and saves the choice in the filters', async () => {
     state.on = true
     renderWithProviders(<ShareTab startOpen />)
-    await waitFor(() => expect(screen.getByTestId('share-breakdown-dimension-cf:rooms')).toBeInTheDocument())
-    fireEvent.click(screen.getByTestId('share-breakdown-dimension-cf:rooms'))
+    await waitFor(() => expect(screen.getByTestId('share-dimension-chips-cf:rooms')).toBeInTheDocument())
+    fireEvent.click(screen.getByTestId('share-dimension-chips-cf:rooms'))
     fireEvent.change(screen.getByTestId('share-name'), { target: { value: 'غرف' } })
     fireEvent.click(screen.getByTestId('share-save'))
     await waitFor(() => expect(create).toHaveBeenCalled())
@@ -37,7 +37,7 @@ describe('the breakdown section is cut by a dimension chosen in the link builder
     state.on = false
     renderWithProviders(<ShareTab startOpen />)
     await waitFor(() => expect(screen.getByTestId('share-name')).toBeInTheDocument())
-    expect(screen.queryByTestId('share-breakdown-dimension-cf:rooms')).toBeNull()
+    expect(screen.queryByTestId('share-dimension-chips-cf:rooms')).toBeNull()
     fireEvent.change(screen.getByTestId('share-name'), { target: { value: 'بلا' } })
     fireEvent.click(screen.getByTestId('share-save'))
     await waitFor(() => expect(create).toHaveBeenCalled())

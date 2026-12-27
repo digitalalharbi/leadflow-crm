@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { cn } from '@/lib/cn'
 import { useQuery } from '@tanstack/react-query'
 import { HelpCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -44,6 +45,7 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
   const [channel, setChannel] = useState('')
   const [stateFilter, setStateFilter] = useState<StateFilter>('')
   const [view, setView] = useState<'links' | 'campaigns'>('links')
+  const [deck, setDeck] = useState<'funnel' | 'trends' | 'ranked'>('funnel')
   const centre = useQuery({ queryKey: ['tracking-centre', days, channel], queryFn: () => fetchCentre(days, channel || undefined), staleTime: 30_000 })
   const num = (n: number | null | undefined) => (typeof n === 'number' ? formatNumber(n, i18n.language) : '—')
 
@@ -91,7 +93,7 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
 
   return (
     <div className="space-y-3" data-testid="links-board">
-      {quick}
+      {quick && <div className="max-sm:hidden">{quick}</div>}
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-2" data-testid="links-filters">
         <FilterChips label={t('tracking.channel')} allLabel={t('common.all')} value={channel} onChange={setChannel} testId="links-channel"
@@ -113,8 +115,20 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
           onAnalytics={onOpenAnalytics} onShowCampaigns={campaigns && campaigns.length > 0 ? () => setView('campaigns') : undefined} />
       )}
 
+      {/* Below lg the funnel, the trends and the ranking are one panel switched by chips; the three stay mounted. */}
+      {links.length > 0 && (
+        <OptionChips
+          label={t('linkCentre.board.title')}
+          testId="links-deck"
+          className="lg:hidden"
+          value={deck}
+          onChange={(k) => setDeck(k as 'funnel' | 'trends' | 'ranked')}
+          options={[{ key: 'funnel', label: t('tracking.deck.funnel') }, { key: 'trends', label: t('tracking.deck.trends') }, { key: 'ranked', label: t('tracking.deck.ranked') }]}
+        />
+      )}
+
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3" data-testid="links-funnel">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3', deck !== 'funnel' && 'max-lg:hidden')} data-testid="links-funnel">
           {centre.isLoading ? <Skeleton className="h-56" /> : centre.isError || !c ? <ErrorState onRetry={() => void centre.refetch()} /> : (
             <div className="space-y-2">
               <FunnelBoard stages={stages} />
@@ -140,13 +154,13 @@ export function LinksBoard({ links, campaigns, days, canMoney, canEdit, actionsF
           )}
         </section>
 
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3" data-testid="links-trends">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3', deck !== 'trends' && 'max-lg:hidden')} data-testid="links-trends">
           {centre.isLoading ? <Skeleton className="h-56" /> : c ? <TrendsBoard rows={trendRows} currentLabel={t('dashboard.lastDays', { count: days })} previousLabel={t('linkCentre.centre.before')} /> : null}
         </section>
       </div>
 
       {links.length === 0 ? null : (
-        <section className="min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3" data-testid="links-ranked">
+        <section className={cn('min-w-0 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-3', deck !== 'ranked' && 'max-lg:hidden')} data-testid="links-ranked">
           <RankedRingBoard rows={rows} initialMetric="leads" testId="links-ring" metrics={[
             { key: 'leads', label: t('tracking.stat.leads'), format: (v) => formatNumber(v, i18n.language) },
             { key: 'clicks', label: t('tracking.stat.clicks'), format: (v) => formatNumber(v, i18n.language) },

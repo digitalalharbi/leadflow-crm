@@ -13,7 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Anomaly;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
-use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 
 /** What to look at first — a few cards and anything that moved outside its normal range. */
@@ -75,7 +75,7 @@ class InsightController extends Controller
 
         $data = $request->validate(['days' => ['nullable', 'integer', 'min:7', 'max:180']]);
         $days = (int) ($data['days'] ?? 30);
-        $to = CarbonImmutable::today()->endOfDay();
+        $to = WorkspaceDay::today()->endOfDay();
         $user = $request->user();
 
         return ApiResponse::success([

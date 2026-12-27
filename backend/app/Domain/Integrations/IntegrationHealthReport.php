@@ -184,7 +184,7 @@ class IntegrationHealthReport
 
         $source = $registry->get($provider);
 
-        if (! $source->pullsLeads() || ! $source->isConfigured(app(ApprovedCredentials::class)->resolved($integration))) {
+        if (! $source->pullsLeadsFor($integration) || ! $source->isConfigured(app(ApprovedCredentials::class)->resolved($integration))) {
             return null;
         }
 

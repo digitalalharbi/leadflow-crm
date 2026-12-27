@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -95,12 +96,12 @@ class ProjectController extends Controller
             )
             ->groupBy('project_id')->get()->keyBy('project_id');
 
-        $since = today()->subDays(13);
+        $window = WorkspaceDay::lastDays(14);
         $daily = Lead::query()
             ->whereNotNull('project_id')
             ->visibleTo($request->user())
-            ->where('created_at', '>=', $since)
-            ->selectRaw('project_id, date(created_at) as day, count(*) as n')
+            ->where('created_at', '>=', WorkspaceDay::daysAgo(13))
+            ->selectRaw('project_id, '.WorkspaceDay::sqlDay('created_at').' as day, count(*) as n')
             ->groupBy('project_id', 'day')->get()
             ->groupBy('project_id');
 
@@ -111,7 +112,7 @@ class ProjectController extends Controller
 
         return ApiResponse::success([
             'projects' => ProjectResource::collection($projects),
-            'metrics' => $projects->map(function (Project $project) use ($metrics, $attention, $daily, $files, $questions, $since) {
+            'metrics' => $projects->map(function (Project $project) use ($metrics, $attention, $daily, $files, $questions, $window) {
                 $row = $metrics[$project->id] ?? null;
                 $hot = $attention[$project->id] ?? null;
                 $perDay = collect($daily[$project->id] ?? [])->pluck('n', 'day');
@@ -129,8 +130,7 @@ class ProjectController extends Controller
                     'priority' => (int) ($hot->priority ?? 0),
                     'awaiting_contact' => (int) ($hot->awaiting_contact ?? 0),
                     // Fourteen days of arrivals, zero-filled, for the little line.
-                    'trend' => collect(range(0, 13))
-                        ->map(fn ($i) => (int) ($perDay[$since->copy()->addDays($i)->toDateString()] ?? 0))->all(),
+                    'trend' => collect($window)->map(fn (string $day) => (int) ($perDay[$day] ?? 0))->all(),
                     'files' => (int) ($files[$project->id] ?? 0),
                     'questions' => (int) ($questions[$project->id] ?? 0),
                 ];

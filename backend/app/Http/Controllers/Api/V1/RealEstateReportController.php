@@ -13,6 +13,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -42,7 +43,7 @@ class RealEstateReportController extends Controller
             $to = CarbonImmutable::parse($data['to'])->endOfDay();
             abort_if($from->diffInDays($to) > 365, 422, 'A report covers at most a year.');
         } else {
-            $to = CarbonImmutable::today()->endOfDay();
+            $to = WorkspaceDay::today()->endOfDay();
             $from = $to->subDays(((int) ($data['days'] ?? 30)) - 1)->startOfDay();
         }
 

@@ -5,6 +5,7 @@ import { Card, CardBody, ErrorState, Skeleton } from '@/components/ui'
 import { OptionChips } from '@/components/boards'
 import { platformColor } from '@/components/charts'
 import { barWidth } from '@/components/boards/boardMath'
+import { BreakdownPanel } from './BreakdownPanel'
 import { useBreakdown, type BreakdownDimension, type BreakdownRow } from '@/features/breakdown'
 import type { BoardFilters } from '@/features/reportBoards'
 import type { Ctx } from './ReportSections'
@@ -20,12 +21,23 @@ const dimensionLabel = (d: BreakdownDimension, t: (k: string) => string) => d.la
 export function BreakdownTab({ filters }: { filters: BoardFilters }) {
   const { t } = useTranslation()
   const [dimension, setDimension] = useState('platform')
+  const [view, setView] = useState<'one' | 'panel'>('one')
   const { data, isError, refetch } = useBreakdown(dimension, { date_from: filters.date_from, date_to: filters.date_to, project_id: filters.project_id, platform: filters['platform[]'] })
 
   if (isError) return <ErrorState onRetry={() => void refetch()} />
 
+  if (view === 'panel') {
+    return (
+      <div className="space-y-3">
+        <ViewChips view={view} onChange={setView} />
+        <BreakdownPanel dimensions={data?.dimensions ?? [{ key: 'platform', label: null, kind: 'column' }]} filters={filters} />
+      </div>
+    )
+  }
+
   return (
     <Card data-testid="breakdown-board"><CardBody className="space-y-3">
+      <ViewChips view={view} onChange={setView} />
       <OptionChips label={t('breakdown.title')} testId="breakdown-dimension" value={dimension} onChange={setDimension}
         options={(data?.dimensions ?? [{ key: 'platform', label: null, kind: 'column' as const }]).map((d) => ({ key: d.key, label: dimensionLabel(d, t) }))} />
       {!data ? <Skeleton className="h-40" /> : <BreakdownRows rows={data.rows} dimension={dimension} />}
@@ -37,7 +49,7 @@ export function BreakdownTab({ filters }: { filters: BoardFilters }) {
 export function BreakdownRows({ rows: given, dimension }: { rows: BreakdownRow[]; dimension: string }) {
   const { t, i18n } = useTranslation()
   const num = (n: number) => formatNumber(n, i18n.language)
-  const rows = [...given].sort((a, b) => Number(a.value === null) - Number(b.value === null) || (b.count ?? 0) - (a.count ?? 0))
+  const rows = [...given].sort((a, b) => Number(a.value === null) - Number(b.value === null) || Number(a.value === '__other') - Number(b.value === '__other') || (b.count ?? 0) - (a.count ?? 0))
   const top = Math.max(1, ...rows.map((r) => r.count ?? 0))
 
   if (rows.length === 0) return <p className="py-6 text-center text-[var(--color-ink-muted)]" data-testid="breakdown-empty">—</p>
@@ -45,7 +57,7 @@ export function BreakdownRows({ rows: given, dimension }: { rows: BreakdownRow[]
   return (
     <ul className="space-y-1.5" data-testid="breakdown-rows">
       {rows.map((r, i) => {
-        const label = r.value === null ? t('breakdown.unset') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : dimension === 'rep_action' ? t(`breakdown.value.${r.value}`) : r.value
+        const label = r.value === null ? t('breakdown.unset') : r.value === '__other' ? t('breakdown.other') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : dimension === 'rep_action' ? t(`breakdown.value.rep_action.${r.value}`) : dimension.startsWith('attempt_') ? t(`breakdown.value.${dimension}.${r.value}`, { defaultValue: r.value }) : r.value
         const color = dimension === 'platform' && r.value ? platformColor(r.value) : `color-mix(in srgb, var(--brand) ${Math.max(35, 100 - i * 9)}%, transparent)`
         const body = (
           <>
@@ -85,4 +97,10 @@ export function BreakdownSection({ ctx }: { ctx: Ctx }) {
       <BreakdownRows rows={data.rows} dimension={data.dimension} />
     </CardBody></Card>
   )
+}
+
+function ViewChips({ view, onChange }: { view: 'one' | 'panel'; onChange: (v: 'one' | 'panel') => void }) {
+  const { t } = useTranslation()
+
+  return <OptionChips label={t('breakdown.view')} testId="breakdown-view" value={view} onChange={(v) => onChange(v as 'one' | 'panel')} options={[{ key: 'one', label: t('breakdown.viewOne') }, { key: 'panel', label: t('breakdown.viewPanel') }]} />
 }

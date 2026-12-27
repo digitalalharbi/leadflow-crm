@@ -5,6 +5,7 @@ namespace App\Domain\Automation;
 use App\Models\AutomationActionLog;
 use App\Models\AutomationRule;
 use App\Models\AutomationRun;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,18 +33,17 @@ class AutomationInsights
      */
     public function daily(int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         $rows = AutomationRun::query()
             ->where('created_at', '>=', $from)
-            ->selectRaw('date(created_at) as day, outcome, count(*) as total')
-            ->groupBy(DB::raw('date(created_at)'), 'outcome')
+            ->selectRaw(WorkspaceDay::sqlDay('created_at').' as day, outcome, count(*) as total')
+            ->groupBy(DB::raw(WorkspaceDay::sqlDay('created_at')), 'outcome')
             ->get()
             ->groupBy('day');
 
-        return collect(range($days - 1, 0))
-            ->map(function (int $ago) use ($rows) {
-                $day = now()->subDays($ago)->toDateString();
+        return collect(WorkspaceDay::lastDays($days))
+            ->map(function (string $day) use ($rows) {
                 $forDay = $rows->get($day, collect());
 
                 $count = fn (string $outcome) => (int) ($forDay->firstWhere('outcome', $outcome)->total ?? 0);

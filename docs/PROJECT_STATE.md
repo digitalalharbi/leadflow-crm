@@ -12,6 +12,14 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-27 23:15 UTC — autopilot: nothing merged; `develop` (`2697b1f8`, after #1160) still red
+
+CI run 52179408791: Backend 32 failed, 4980 passed, 1 skipped (was 47 on `12ca5fe9`); Playwright shard 4/6 failed (spec
+not identified from the log). Most failing files are anomalies and insights (`AnomalySettingsTest`,
+`InsightsAndAnomaliesTest`, `AutomationInsightsTest`, `AdOutcomesTest`). The run started 22:12 UTC, after midnight in
+Riyadh, so a date dependence is still possible and unproven. No open `develop` PR is green. `/`, `/api/health`,
+`/api/v1/public/plans` 200 and `/api/v1/email-messages` 401 at 23:13 UTC.
+
 ## 2026-12-27 22:15 UTC — autopilot: queue empty; `develop` (`12ca5fe9`) is still not releasable
 
 v0.9.28 is tagged (`33f7f4d6`), so queue item 4 is done. `main` = `90e698b3`, still not deployed (run 52012977348 stopped

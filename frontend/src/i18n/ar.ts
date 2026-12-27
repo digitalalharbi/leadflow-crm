@@ -1008,7 +1008,7 @@ export default {
       empty: 'لا إجراءات في هذا العرض',
       emptyHint: 'كل ما تفعله الأتمتة يظهر هنا لحظة حدوثه.',
     },
-    channel: { whatsapp: 'واتساب', email: 'البريد', call: 'اتصال', team: 'الفريق' },
+    channel: { whatsapp: 'واتساب', email: 'البريد', call: 'اتصال', team: 'الفريق', response: 'السرعة' },
     routines: { system: 'روتين النظام', agent: 'روتين الوكلاء', notRun: 'لم يعمل هنا بعد' },
     routine: {
       new_lead_watch: 'مراقبة العملاء الجدد',
@@ -1784,7 +1784,7 @@ export default {
     group: 'التجميع', byCampaign: 'حملة حملة', byPlatform: 'حسب المنصة',
   },
   home: {
-    analysis: { title: 'التحليل', funnel: 'المسار', sources: 'المصادر', flow: 'الحركة', rank: 'الترتيب', compare: 'المقارنة', team: 'الفريق' },
+    analysis: { title: 'التحليل', funnel: 'المسار', response: 'الرد', sources: 'المصادر', flow: 'الحركة', rank: 'الترتيب', compare: 'المقارنة', team: 'الفريق' },
     marketing: {
       open: 'افتح عملاءها',
       owner: 'مدير التسويق',

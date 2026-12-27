@@ -922,7 +922,7 @@ export default {
       empty: 'No actions in this view',
       emptyHint: 'Everything automation does appears here as it happens.',
     },
-    channel: { whatsapp: 'WhatsApp', email: 'Email', call: 'Call', team: 'Team' },
+    channel: { whatsapp: 'WhatsApp', email: 'Email', call: 'Call', team: 'Team', response: 'Speed' },
     routines: { system: 'System routines', agent: 'Agent routines', notRun: 'Not run here yet' },
     routine: {
       new_lead_watch: 'New lead watch',
@@ -1654,7 +1654,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
-    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare', team: 'Team' },
+    analysis: { title: 'Analysis', funnel: 'Funnel', response: 'Response', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare', team: 'Team' },
     marketing: {
       open: 'Open its leads',
       owner: 'Marketing manager',

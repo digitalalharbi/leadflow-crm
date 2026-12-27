@@ -55,6 +55,9 @@ function answer(path, q) {
   if (path === '/appointments/summary') return [summary]
   if (path === '/appointments') return [visits, { current_page: 1, last_page: 2, per_page: 20, total: 25 }]
   if (path === '/reservations') return [reservations, { current_page: 1, last_page: 1, per_page: 20, total: 2 }]
+  if (path === '/users') return [{ users: [0, 1, 2, 3].map((i) => ({ id: `u${i}`, name: 'عضو ' + (i + 1) + (i === 3 ? ' باسم طويل جدًا لاختبار القص في البطاقة' : ''), email: `member${i}@example.test`, role: ['admin', 'manager', 'sales', 'sales'][i], phone: '0500000000', avatar_url: null, is_active: i !== 3, email_verified: true, permissions: [] })), languages: ['ar', 'en'] }]
+  if (path === '/roles') return [{ roles: [], resources: [], actions: [] }]
+  if (path === '/invitations') return [{ invitations: [] }]
   if (/^\/projects\/[^/]+\/scoring$/.test(path)) return [{ scoring: Object.fromEntries(['whatsapp_reply', 'email_open', 'email_click', 'brochure_open', 'qualification_completed', 'appointment_request', 'no_reply_24h', 'priority_from', 'hot_from', 'warm_from'].map((k, i) => [k, { value: 10 + i, default: 10 + i, custom: i % 3 === 0 }]))}]
   if (path === '/campaigns') return [{ campaigns: [0, 1, 2, 3, 4].map(campRow), derived: [], totals: campTotals, currency: 'SAR', from: '2026-11-27', to: '2026-12-26' }]
   // One whole form, as the builder and the public page read it: six questions over two steps, one with a very long label, a long headline.

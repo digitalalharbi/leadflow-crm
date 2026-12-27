@@ -19,8 +19,9 @@ name: CI
 #                        only reads the others still needs a runner, and under contention it stayed
 #                        `queued` for up to 28 minutes after everything else had finished.
 on:
+  # Every pull request, whatever its base: a stacked pull request (base is another feature branch) used to
+  # get no checks at all because the trigger named only main and develop.
   pull_request:
-    branches: [main, develop]
   push:
     branches: [develop, main]
   # Re-run by hand, e.g. after GitHub Actions billing is restored.
@@ -55,3 +56,10 @@ jobs:
     # the production gate looks for a Playwright job that succeeded.
     if: github.event_name != 'pull_request' || github.base_ref == 'main' || startsWith(github.head_ref, 'release/')
     uses: ./.github/workflows/e2e-tests.yml
+
+  # A pull request that does not run the whole suite still runs the specs it changes, and the permission,
+  # isolation and journey specs when it touches what they guard (scripts/ci/pick-affected-specs.sh).
+  e2e-affected:
+    name: Affected browser specs
+    if: github.event_name == 'pull_request' && github.base_ref != 'main' && !startsWith(github.head_ref, 'release/')
+    uses: ./.github/workflows/e2e-affected.yml

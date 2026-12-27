@@ -13,12 +13,15 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
+use App\Domain\Tracking\LeadOrigins;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
+use App\Models\AdSet;
 use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\ConversionExport;
 use App\Models\CustomField;
+use App\Models\LandingForm;
 use App\Models\Lead;
 use App\Models\LostReason;
 use App\Models\TrackingLink;
@@ -27,6 +30,7 @@ use App\Support\Uuid;
 use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -166,6 +170,30 @@ class LeadQueryBuilder
      *
      * @param  array<string, mixed>  $wanted
      */
+    /** @param array<string,mixed> $wanted */
+    private function applyExactAnswers(Builder $query, array $wanted): void
+    {
+        $fields = CustomField::where('is_active', true)->whereIn('key', array_map('strval', array_keys(array_slice($wanted, 0, 5, true))))->get()->keyBy('key');
+
+        foreach (array_slice($wanted, 0, 5, true) as $key => $answers) {
+            $field = $fields->get((string) $key);
+            $values = array_values(array_unique(array_map(fn ($v) => mb_strtolower(trim((string) $v)), array_filter((array) $answers, 'is_scalar'))));
+
+            if (! $field || $values === []) {
+                $query->whereRaw('false');
+
+                continue;
+            }
+
+            $query->whereExists(fn ($sub) => $sub->selectRaw('1')->from('custom_field_values as cfv')
+                ->whereColumn('cfv.lead_id', 'leads.id')
+                ->whereColumn('cfv.tenant_id', 'leads.tenant_id')
+                ->where('cfv.custom_field_id', $field->id)
+                ->where('cfv.tenant_id', $field->tenant_id)
+                ->whereIn(DB::raw('lower(trim(cfv.value))'), $values));
+        }
+    }
+
     private function applyCustomFields(Builder $query, array $wanted): void
     {
         $wanted = array_slice($wanted, 0, 5, true);
@@ -262,6 +290,9 @@ class LeadQueryBuilder
             // The leads a rule matches right now: the very set the rule's card and the builder count (RuleMatcher).
             ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
             ->when($request->filled('cf'), fn ($q) => $this->applyCustomFields($q, (array) $request->input('cf')))
+            // One exact answer per field, whatever the field's type: `cfx[<key>][]=answer` (trimmed, case-folded, any of the spellings given).
+            // The list behind a form-answer number (FormAnswerAnalytics), which counts the same trimmed lower-cased value.
+            ->when(is_array($request->input('cfx')), fn ($q) => $this->applyExactAnswers($q, (array) $request->input('cfx')))
             ->when($request->filled('tag'), fn ($q) => $this->applyTags($q, (array) $request->input('tag')))
             // The list behind a tracking number. A link is named by its public id (another workspace's id matches nothing: the link
             // query is tenant-scoped), `touched` says whether any link claimed the lead first, `touch_channel` narrows to a channel.
@@ -274,15 +305,20 @@ class LeadQueryBuilder
                 ->where('lead_source_events.was_duplicate', $request->input('source_kind') === 'duplicates')
                 ->where('lead_source_events.received_at', '>=', now()->subDays(max(1, min(365, (int) $request->input('source_days', 30)))))))
             ->when($request->filled('tracking_link'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('tracking_link')))->select('id')))
+            // The leads one form brought in, merged repeats left out: the list behind a form's answer numbers (FormAnswerAnalytics).
+            ->when($request->filled('landing_form'), fn ($q) => $q->whereNull('leads.merged_into_id')->whereIn('leads.landing_form_id', LandingForm::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('landing_form')))->select('id')))
             ->when($request->filled('touch_channel'), fn ($q) => $q->whereIn('leads.first_touch_link_id', TrackingLink::query()->where('channel', (string) $request->input('touch_channel'))->select('id')))
             ->when(in_array((string) $request->input('touched'), ['0', '1'], true), fn ($q) => $request->input('touched') === '1' ? $q->whereNotNull('leads.first_touch_link_id') : $q->whereNull('leads.first_touch_link_id'))
             // "Reached this step or any later one", from the funnel's own conditions (LeadFunnel), so the count on a funnel and the list it opens cannot differ.
-            ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::stages()), fn ($q) => $q->whereRaw(LeadFunnel::stages()[(string) $request->input('funnel')]))
+            ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::openable()), fn ($q) => $q->whereRaw(LeadFunnel::openable()[(string) $request->input('funnel')]))
             // The leads of one campaign or one ad, by the id a report row carries (another workspace's id matches nothing: both queries are tenant-scoped).
             ->when($request->filled('campaign_ref'), fn ($q) => $q->whereIn('leads.campaign_ref_id', Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->select('id')))
+            ->when($request->filled('ad_set_ref'), fn ($q) => $q->whereIn('leads.ad_set_ref_id', AdSet::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_set_ref')))->select('id')))
             ->when($request->filled('ad_ref'), fn ($q) => $q->whereIn('leads.ad_ref_id', Ad::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_ref')))->select('id')))
             // One branch of the ad hierarchy by the platform's own ids (AdHierarchy), the list behind a hierarchy row's number.
             ->when(is_array($request->input('hier')), fn ($q) => AdHierarchy::apply($q, (array) $request->input('hier')))
+            // One class of "where did it come from" (LeadOrigins), the list behind the direct / unknown / attributed split.
+            ->when($request->filled('origin'), fn ($q) => LeadOrigins::apply($q, (array) $request->input('origin')))
             ->when($request->filled('campaign_name'), fn ($q) => $q->where('campaign_name', $request->input('campaign_name')))
             // The platform's own id for a campaign or an ad, as the recommended-action scopes count it (leads.campaign_id, leads.ad_id).
             // Not the same as campaign_ref/ad_ref above, which follow the link to a Mohtam campaign row; a lead can carry one and not the other.
@@ -300,6 +336,9 @@ class LeadQueryBuilder
             ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))
             ->when($request->filled('purchase_timeline'), fn ($q) => $q->whereIn('leads.purchase_timeline', array_map('strval', (array) $request->input('purchase_timeline'))))
             ->when($request->filled('bedrooms'), fn ($q) => $q->whereIn('leads.bedrooms', array_map('strval', (array) $request->input('bedrooms'))))
+            // The newest attempt's result and channel, as the breakdown counts them.
+            ->when($request->filled('attempt_result'), fn ($q) => $q->whereRaw(LeadBreakdown::attemptSql('attempt_result').' in ('.implode(',', array_fill(0, count((array) $request->input('attempt_result')), '?')).')', array_map('strval', array_values((array) $request->input('attempt_result')))))
+            ->when($request->filled('attempt_channel'), fn ($q) => $q->whereRaw(LeadBreakdown::attemptSql('attempt_channel').' in ('.implode(',', array_fill(0, count((array) $request->input('attempt_channel')), '?')).')', array_map('strval', array_values((array) $request->input('attempt_channel')))))
             // The budget band the breakdown counts: the same expression, so a band's count is the length of its list.
             ->when($request->filled('budget_band'), function ($q) use ($request) {
                 $bands = array_values(array_intersect(array_map('strval', (array) $request->input('budget_band')), array_keys(LeadBreakdown::BUDGET_BANDS)));
@@ -321,8 +360,15 @@ class LeadQueryBuilder
             })
             // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
-            ->when($request->filled('date_from'), fn ($q) => $q->whereDate('leads.created_at', '>=', $request->date('date_from')))
-            ->when($request->filled('date_to'), fn ($q) => $q->whereDate('leads.created_at', '<=', $request->date('date_to')))
+            // Calendar days are the workspace's own (Riyadh's "yesterday" starts at 21:00 UTC), never the UTC date of the stored time.
+            ->when($request->filled('date_from'), fn ($q) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf($request->date('date_from')->toDateString())))
+            ->when($request->filled('date_to'), fn ($q) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf($request->date('date_to')->toDateString())))
+            // Since the campaign went live: from the workspace day of the earliest start among the campaigns picked (none started: no limit).
+            ->when($request->boolean('since_launch') && $request->filled('campaign_ref'), function ($q) use ($request) {
+                $start = Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->whereNotNull('starts_at')->min('starts_at');
+
+                return $start === null ? $q : $q->where('leads.created_at', '>=', WorkspaceDay::startOf(Carbon::parse($start)->setTimezone(WorkspaceDay::zone())->toDateString()));
+            })
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
             ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))
@@ -360,8 +406,6 @@ class LeadQueryBuilder
                 'qualification_status',
                 (array) $request->input('qualification_status'),
             ))
-            // The funnel's «contacted» step is "reached, not recorded" (a stamp, a reply or any moved stage): its card opens exactly this.
-            ->when($request->input('funnel') === 'contacted', fn (Builder $q) => $q->whereRaw("(leads.first_contact_at is not null or leads.first_response_at is not null or leads.status <> 'new')"))
             // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
             ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_contacted', 'cohort_replied', 'cohort_unanswered'], true) && ! $request->boolean('history'),
                 fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))

@@ -65,7 +65,9 @@ class LiveReportShareTest extends TestCase
         $this->assertArrayNotHasKey('definition', $steps['leads']);
 
         $team = $this->asTenant($this->t['tenant'], fn () => app(LiveReport::class)->build(ReportShare::query()->latest('id')->firstOrFail(), 'team'));
-        $this->assertSame('/leads?funnel=won', collect($team['funnel'])->firstWhere('key', 'won')['href']);
+        // The workspace's own reader gets the list for the same period the step counted (a step is a count over a window, so its list is too).
+        $href = collect($team['funnel'])->firstWhere('key', 'won')['href'];
+        $this->assertSame('/leads?funnel=won&date_from='.$team['report']['from'].'&date_to='.$team['report']['to'], $href);
     }
 
     public function test_a_link_opens_the_live_numbers_without_logging_in(): void

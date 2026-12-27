@@ -91,6 +91,7 @@ class DataExportController extends Controller
     {
         $export = DataExport::where('uuid', $uuid)->where('user_id', $request->user()->id)->firstOrFail();
         abort_unless($export->isDownloadable(), 410, 'This export is no longer available.');
+        $this->audit->log('data.export_link_issued', $request->user(), $export, ['export' => ['kind' => $export->kind, 'format' => $export->format]]);
 
         return ApiResponse::success([
             'url' => URL::temporarySignedRoute('files.export', now()->addMinutes(5), ['export' => $export->uuid, 'tenant' => $export->tenant_id]),
@@ -99,7 +100,15 @@ class DataExportController extends Controller
 
     public static function mayExportLeads(User $user): bool
     {
-        return $user->usesMatrix() ? AccessResolver::resolve($user, null)->has('leads.export') : $user->seesAllLeads();
+        $access = AccessResolver::resolve($user, null);
+
+        if ($user->usesMatrix()) {
+            return $access->has('leads.export');
+        }
+
+        // The long-standing roles keep their policies, but what their workspace took away from this person is gone here
+        // too: the background export is the same file as `GET /leads/export`, which already refuses them.
+        return $user->seesAllLeads() && array_intersect(['leads.export', 'leads.view'], $access->denied) === [];
     }
 
     /**

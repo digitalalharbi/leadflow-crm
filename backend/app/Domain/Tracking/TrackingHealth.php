@@ -16,6 +16,7 @@ use App\Models\TrackingLink;
 use App\Models\WebhookLog;
 use App\Models\WhatsappEvent;
 use App\Support\ProjectContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -311,11 +312,11 @@ class TrackingHealth
     /** Daily event counts per platform, oldest first, every day present. @return array<string,array<int,int>> */
     private function trend(int $days): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
-        $dates = collect(range($days - 1, 0))->map(fn (int $ago) => now()->subDays($ago)->toDateString());
+        $from = WorkspaceDay::daysAgo($days - 1);
+        $dates = collect(WorkspaceDay::lastDays($days));
         $counts = [];
 
-        LeadSourceEvent::query()->where('received_at', '>=', $from)->selectRaw('platform, date(received_at) as d, count(*) as n')->groupBy('platform', 'd')->get()
+        LeadSourceEvent::query()->where('received_at', '>=', $from)->selectRaw('platform, '.WorkspaceDay::sqlDay('received_at').' as d, count(*) as n')->groupBy('platform', 'd')->get()
             ->each(function ($r) use (&$counts) {
                 $p = $this->platformOf((string) $r->platform);
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;

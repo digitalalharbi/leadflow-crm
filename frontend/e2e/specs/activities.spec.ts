@@ -52,6 +52,7 @@ test.describe('Lead activities', () => {
 
   test('the timeline records a status change with its before and after', async ({ page }) => {
     await page.getByTestId('stage-switcher').getByRole('button', { name: 'مؤهل', exact: true }).click()
+    await page.getByTestId('confirm-stage').click()
 
     const entry = page.getByTestId('activity-timeline').getByText('تغيّرت المرحلة').first()
     await expect(entry).toBeVisible()

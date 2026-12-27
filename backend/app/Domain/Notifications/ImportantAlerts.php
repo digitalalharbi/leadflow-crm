@@ -2,6 +2,7 @@
 
 namespace App\Domain\Notifications;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Automation\Thresholds;
 use App\Domain\Leads\NextBestAction;
 use App\Domain\Messaging\DeliveryWatch;
@@ -275,13 +276,17 @@ class ImportantAlerts
     }
 
     /** Something about spend or results moved far outside its normal range. One per kind of anomaly per day. */
-    public static function budgetAnomaly(string $key, string $title, string $body, ?string $link = '/campaigns'): void
+    public static function budgetAnomaly(string $key, string $title, string $body, ?string $link = '/campaigns', ?string $bodyWithoutMoney = null): void
     {
         if (AlertLedger::raise("budget_anomaly:{$key}", 1440, 2880) === AlertLedger::QUIET) {
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification('budget_anomaly', $title, $body, null, $link, 'warning'));
+        // A manager the workspace took spend from is told the same thing without the figure.
+        [$sees, $blind] = self::managers()->partition(fn (User $user) => Permissions::has($user, 'spend.view'));
+
+        self::send($sees, new ImportantNotification('budget_anomaly', $title, $body, null, $link, 'warning'));
+        self::send($blind, new ImportantNotification('budget_anomaly', $title, $bodyWithoutMoney ?? $body, null, $link, 'warning'));
     }
 
     public static function appointmentRequested(Lead $lead): void

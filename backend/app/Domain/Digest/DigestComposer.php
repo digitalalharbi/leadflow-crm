@@ -368,7 +368,7 @@ class DigestComposer
                 $this->trackingIssues(),
                 $notes->isEmpty() ? null : [
                     'title' => 'ملاحظات الشهر',
-                    'items' => $notes->map(fn (Anomaly $a) => implode(' — ', array_filter([app(AnomalyDetector::class)->describe($a)['title'], app(AnomalyDetector::class)->describe($a)['body']])))->all(),
+                    'items' => $notes->map(fn (Anomaly $a) => implode(' — ', array_filter([app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['title'], app(AnomalyDetector::class)->describe($a, $this->sees($user, 'spend'))['body']])))->all(),
                     'links' => $notes->map(fn (Anomaly $a) => app(AnomalyDetector::class)->describe($a)['link'])->all(),
                 ],
             ])),

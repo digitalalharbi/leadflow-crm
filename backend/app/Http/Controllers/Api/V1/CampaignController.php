@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
 use App\Domain\Campaigns\AdPlatform;
@@ -55,7 +56,7 @@ class CampaignController extends Controller
         return ApiResponse::success([
             'advice' => (new CampaignAdvice)->for($rows, $sources, $ads, $window),
             // Per ad: the reason, the evidence and the confidence. Advice only; nothing is changed.
-            'ad_recommendations' => (new AdRecommendations)->for($ads, $window),
+            'ad_recommendations' => (new AdRecommendations)->for($ads, $window, ! in_array('spend', Permissions::hiddenData($request->user()), true)),
         ]);
     }
 

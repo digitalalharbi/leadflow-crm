@@ -25,6 +25,9 @@ describe('CapacityBoard', () => {
     expect(screen.getByTestId('capacity-stalled-a')).toHaveAttribute('href', '/leads?assigned_to=a&stalled=1')
     expect(screen.getByTestId('capacity-overdue-b')).toHaveAttribute('href', '/leads?assigned_to=b&overdue=1')
     expect(screen.getByTestId('capacity-b')).toHaveTextContent('—')
+    // The figure opens the list it counted: this person's open leads, and the unassigned open ones.
+    expect(screen.getByTestId('capacity-a').closest('a') ?? screen.getByTestId('capacity-a').querySelector('a[href="/leads?assigned_to=a&open=1"]')).toBeTruthy()
+    expect(screen.getByTestId('capacity-unassigned')).toHaveAttribute('href', '/leads?unassigned=1&open=1')
   })
 
   it('is absent for a rep', () => {

@@ -55,6 +55,8 @@ class XLeadProvider extends AbstractLeadProvider
 
     public function fetch(Integration $integration): array
     {
+        $this->stats = ['pages' => 0];
+
         if (! $this->isConfigured($integration)) {
             return [];
         }
@@ -65,39 +67,71 @@ class XLeadProvider extends AbstractLeadProvider
         $rows = [];
         $now = time();
 
-        foreach ($this->forms($integration, $account) as $form) {
-            if (isset($pending[$form])) {
-                $job = $pending[$form];
-                $state = strtolower((string) data_get($this->call($integration, 'GET', "/accounts/{$account}/ad-export/api/v1/exports/".rawurlencode((string) $job['id'])), 'data.status', ''));
+        $forms = $this->forms($integration, $account);
+        $read = $forms === [];
+        $lastFailure = null;
 
-                if (in_array($state, self::DONE, true)) {
-                    array_push($rows, ...$this->download($integration, $account, (string) $job['id'], $form));
-                    $cursor[$form] = (int) $job['end'];
-                    unset($pending[$form]);
-                } elseif (in_array($state, self::FAILED, true)) {
-                    // Try the same window again next round.
-                    unset($pending[$form]);
+        foreach ($forms as $form) {
+            try {
+                $this->exportForm($integration, $account, $form, $pending, $cursor, $rows, $now);
+                $read = true;
+            } catch (\Throwable $e) {
+                // One form's export failing for its own reason leaves its job and cursor as they were: it is asked again.
+                if ($this->refusesWholeSource($e)) {
+                    throw $e;
                 }
 
-                continue;
+                $this->markPartial($e);
+                $lastFailure = $e;
             }
+        }
 
-            // `x_history_from` asks for older leads than the first 30 days: read forward in 30-day windows, one job per
-            // round, each starting where the last ended, so nothing is read twice and no single job is enormous.
-            $start = (int) ($cursor[$form] ?? $this->historyStart($integration, $now) ?? $now - self::FIRST_WINDOW_DAYS * 86400);
-            $end = min($now, $start + self::FIRST_WINDOW_DAYS * 86400);
-            $created = $this->call($integration, 'POST', "/accounts/{$account}/ad-export/api/v1/exports", [
-                'entity_type' => 'leads', 'lead_form_id' => $form, 'start_epoch' => $start, 'end_epoch' => $end, 'response_format' => 'json',
-            ]);
+        // Every form failing is the source failing, not a partial read.
+        if (! $read && $lastFailure !== null) {
+            unset($this->stats['partial']);
 
-            if (filled($id = data_get($created, 'data.id', data_get($created, 'id')))) {
-                $pending[$form] = ['id' => (string) $id, 'end' => $end];
-            }
+            throw $lastFailure;
         }
 
         $this->remember($integration, $pending, $cursor);
 
         return $rows;
+    }
+
+    /**
+     * @param  array<string,mixed>  $pending
+     * @param  array<string,mixed>  $cursor
+     * @param  array<int,mixed>  $rows
+     */
+    private function exportForm(Integration $integration, string $account, string $form, array &$pending, array &$cursor, array &$rows, int $now): void
+    {
+        if (isset($pending[$form])) {
+            $job = $pending[$form];
+            $state = strtolower((string) data_get($this->call($integration, 'GET', "/accounts/{$account}/ad-export/api/v1/exports/".rawurlencode((string) $job['id'])), 'data.status', ''));
+
+            if (in_array($state, self::DONE, true)) {
+                array_push($rows, ...$this->download($integration, $account, (string) $job['id'], $form));
+                $cursor[$form] = (int) $job['end'];
+                unset($pending[$form]);
+            } elseif (in_array($state, self::FAILED, true)) {
+                // Try the same window again next round.
+                unset($pending[$form]);
+            }
+
+            return;
+        }
+
+        // `x_history_from` asks for older leads than the first 30 days: read forward in 30-day windows, one job per
+        // round, each starting where the last ended, so nothing is read twice and no single job is enormous.
+        $start = (int) ($cursor[$form] ?? $this->historyStart($integration, $now) ?? $now - self::FIRST_WINDOW_DAYS * 86400);
+        $end = min($now, $start + self::FIRST_WINDOW_DAYS * 86400);
+        $created = $this->call($integration, 'POST', "/accounts/{$account}/ad-export/api/v1/exports", [
+            'entity_type' => 'leads', 'lead_form_id' => $form, 'start_epoch' => $start, 'end_epoch' => $end, 'response_format' => 'json',
+        ]);
+
+        if (filled($id = data_get($created, 'data.id', data_get($created, 'id')))) {
+            $pending[$form] = ['id' => (string) $id, 'end' => $end];
+        }
     }
 
     /** The history start a workspace asked for, never further back than two years and never in the future. */
@@ -152,7 +186,8 @@ class XLeadProvider extends AbstractLeadProvider
             : $request->send($method, $url.'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986));
 
         if ($response->failed()) {
-            throw new \RuntimeException('X Ads API error: '.$response->status());
+            // 401 / 403 read as "reconnect"; 429 is a timed wait with the platform's own Retry-After.
+            $this->guard($response, 'X Ads API');
         }
 
         return (array) ($response->json() ?? []);
@@ -161,8 +196,7 @@ class XLeadProvider extends AbstractLeadProvider
     /** Written straight to the row: the integration handed to a pull may be an unsaved copy holding borrowed keys. */
     private function remember(Integration $integration, array $pending, array $cursor): void
     {
-        // A catch-up hands the pull a copy whose config carries its own date: that is never written to the row.
-        $config = array_merge(array_diff_key((array) $integration->config, ['catchup_from' => 1]), ['x_exports' => $pending, 'x_cursor' => $cursor]);
+        $config = array_merge((array) $integration->config, ['x_exports' => $pending, 'x_cursor' => $cursor]);
 
         DB::table('integrations')->where('id', $integration->id)->where('tenant_id', $integration->tenant_id)->update(['config' => json_encode($config)]);
     }

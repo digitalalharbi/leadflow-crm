@@ -54,6 +54,7 @@ export function TrackingPage() {
 
   const [tab, setTab] = useState<Tab>(tabs[0] ?? 'links')
   const [days, setDays] = useState(30)
+  const [face, setFace] = useState<'links' | 'whatsapp' | 'hosts'>('links')
   const [openId, setOpenId] = useState<string | null>(null)
   const [drawer, setDrawer] = useState(false)
   const [qr, setQr] = useState<TrackingLink | null>(null)
@@ -130,6 +131,15 @@ export function TrackingPage() {
             <ErrorState message={error instanceof Error ? error.message : undefined} onRetry={() => void refetch()} />
           ) : (
             <>
+              <OptionChips
+                label={t('tracking.title')}
+                testId="tracking-face"
+                className="sm:hidden"
+                value={face}
+                onChange={(k) => setFace(k as 'links' | 'whatsapp' | 'hosts')}
+                options={[{ key: 'links', label: t('tracking.tabs.links') }, { key: 'whatsapp', label: t('linkCentre.wam.title') }, { key: 'hosts', label: t('linkCentre.host.title') }]}
+              />
+              <div className={face !== 'links' ? 'max-sm:hidden' : undefined}>
               <LinksBoard
                 onCreateFor={(ch) => openWizard(ch as Channel)}
                 links={links}
@@ -141,6 +151,7 @@ export function TrackingPage() {
                 onOpenAnalytics={setAnalyticsId}
                 quick={canEdit ? <QuickLink onMore={(p) => openWizard(p.channel, p.name)} onMade={(l) => setAnalyticsId(l.id)} /> : undefined}
               />
+              </div>
               {links.length === 0 && quick.length > 0 && canEdit && (
                 <div className="flex flex-wrap justify-center gap-2" data-testid="quick-links">
                   {quick.map((q) => (
@@ -150,8 +161,8 @@ export function TrackingPage() {
                   ))}
                 </div>
               )}
-              <WhatsappMetricsPanel days={days} canSimulate={canEdit} />
-              <ApprovedHostsPanel canEdit={canEdit} />
+              <div className={face !== 'whatsapp' ? 'max-sm:hidden' : undefined}><WhatsappMetricsPanel days={days} canSimulate={canEdit} /></div>
+              <div className={face !== 'hosts' ? 'max-sm:hidden' : undefined}><ApprovedHostsPanel canEdit={canEdit} /></div>
             </>
           )
         )}

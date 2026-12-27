@@ -209,7 +209,8 @@ class DataQualityController extends Controller
      */
     private function sourceChecks(): array
     {
-        $sources = collect(app(SyncHealthBoard::class)->build()['sources'])->where('active', true);
+        $board = app(SyncHealthBoard::class)->build();
+        $sources = collect($board['sources'])->concat($board['channels'])->where('active', true);
         $total = $sources->count();
         $now = CarbonImmutable::now();
 

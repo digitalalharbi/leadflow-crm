@@ -27,7 +27,7 @@ function DimensionCard({ dimension, label, filters }: { dimension: string; label
       {!data ? <Skeleton className="h-24" /> : rows.length === 0 ? <p className="py-4 text-center text-[var(--color-ink-muted)]">—</p> : (
         <ul className="space-y-1">
           {rows.map((r, i) => {
-            const name = r.value === null ? t('breakdown.unset') : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : r.value
+            const name = r.value === null ? t('breakdown.unset') : r.label ? r.label : dimension === 'platform' ? t(`platforms.${r.value}`, { defaultValue: r.value }) : r.value
             const color = dimension === 'platform' && r.value ? platformColor(r.value) : `color-mix(in srgb, var(--brand) ${Math.max(35, 100 - i * 12)}%, transparent)`
             const body = (
               <>

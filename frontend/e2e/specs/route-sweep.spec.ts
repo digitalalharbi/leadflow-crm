@@ -33,8 +33,8 @@ const NOISE = [/favicon/i, /Failed to load resource: the server responded with a
   // The email preview is `sandbox=""` on purpose; Chrome says so when Playwright's own init script is kept out of it.
   /Blocked script execution in 'about:srcdoc'/i]
 
-/** The same preview, seen as an exception: a script Playwright adds to every frame asks the sandboxed one for its service worker. The product never does. */
-const SANDBOXED_FRAME = /Failed to read the 'serviceWorker' property from 'Navigator'.*sandboxed/i
+/** The same preview, seen as an exception: a script the test tool adds to every frame asks the sandboxed one for its service worker. The product never does. */
+const SANDBOXED_FRAME = /service ?worker is disabled because the context is sandboxed/i
 
 function watch(page: Page): () => string[] {
   const seen: string[] = []

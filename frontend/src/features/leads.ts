@@ -422,8 +422,8 @@ export function fetchSameNumber(leadId: string) {
 /** The same person's leads in other projects: each its own opportunity, never merged. */
 export interface PersonOpportunity { id: string; project: string | null; project_id: string | null; status: LeadStatus | null; created_at: string | null }
 
-export function fetchPersonOpportunities(leadId: string) {
-  return apiGet<{ opportunities: PersonOpportunity[] }>(`/leads/${leadId}/opportunities`).then((d) => d.opportunities)
+export function fetchPersonOpportunities(leadId: string): Promise<PersonOpportunity[] & { total: number }> {
+  return apiGet<{ opportunities: PersonOpportunity[]; total?: number }>(`/leads/${leadId}/opportunities`).then((d) => Object.assign(d.opportunities, { total: d.total ?? d.opportunities.length }))
 }
 
 export function mergeLead(leadId: string, duplicateId: string) {

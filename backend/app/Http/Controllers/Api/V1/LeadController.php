@@ -343,7 +343,12 @@ class LeadController extends Controller
         $lead = $this->findLead($uuid);
         $this->authorize('view', $lead);
 
-        return ApiResponse::success(['opportunities' => app(DuplicateFinder::class)->relatedOpportunities($lead, $request->user())->values()]);
+        $finder = app(DuplicateFinder::class);
+
+        return ApiResponse::success([
+            'opportunities' => $finder->relatedOpportunities($lead, $request->user())->values(),
+            'total' => $finder->relatedTotal($lead, $request->user()),
+        ]);
     }
 
     /** Everything that has happened to this lead, as one list. */

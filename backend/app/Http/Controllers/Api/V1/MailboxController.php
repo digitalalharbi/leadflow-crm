@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Email\EmailManager;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -288,7 +289,7 @@ class MailboxController extends Controller
     {
         $provider = Mailbox::providerOf($connection);
         $own = $this->messagesOf($connection);
-        $today = now()->startOfDay();
+        $today = WorkspaceDay::start();
         $expires = $connection->credentials['expires_at'] ?? null;
 
         return [

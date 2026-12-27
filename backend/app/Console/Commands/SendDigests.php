@@ -145,7 +145,7 @@ class SendDigests extends Command
     private function mail(User $user, Tenant $tenant, string $kind, array $digest, array $rollup, CarbonImmutable $local): void
     {
         $digest['href'] ??= str_starts_with($kind, 'daily') ? '/dashboard' : '/reports';
-        $mail = DigestEmail::compose($digest, $rollup, $tenant->name);
+        $mail = DigestEmail::compose($digest, $rollup, $tenant->name, $user->locale);
 
         $this->deliveries->queue(
             new OutboundEmail($user->email, $user->name, $mail['subject'], $mail['html'], null, '', '', "digest:{$kind}:{$user->id}:{$local->toDateString()}", ['kind' => 'digest', 'digest' => $kind]),

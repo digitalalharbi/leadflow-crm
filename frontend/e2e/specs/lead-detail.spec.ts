@@ -50,6 +50,7 @@ test.describe('Lead screen — the place a rep continues from', () => {
 
   test('the stage track moves the lead in one press', async ({ page }) => {
     await page.getByTestId('stage-switcher').getByRole('button', { name: 'مؤهل' }).click()
+    await page.getByTestId('confirm-stage').click()
     await expect(page.getByTestId('lead-status-badge')).toHaveText('مؤهل')
   })
 })

@@ -83,6 +83,11 @@ class ActionPolicy
             $pct = max(1, (int) ($rules->max_budget_change_pct ?: 20));
             $limits['max_change_pct'] = $pct;
 
+            // An assistant never raises a budget on a campaign that has no total spend limit to stop it: the person decides that.
+            if ($proposal->proposed_by === 'agent' && $current && $next > $current && ! (int) ($proposal->campaign?->lifetime_budget_minor ?? 0)) {
+                $blocks[] = 'no_lifetime_cap';
+            }
+
             if ($current) {
                 $limits['current_minor'] = $current;
                 $limits['min_minor'] = (int) floor($current * (1 - $pct / 100));

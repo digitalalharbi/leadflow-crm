@@ -19,6 +19,7 @@ const FINDING_ICON: Record<string, LucideIcon> = {
   quality_drop: TrendingDown, low_qualified_rate: TrendingDown, many_invalid: TrendingDown,
   spend_spike: Activity,
   over_ceiling: AlertTriangle,
+  budget_reached: AlertTriangle,
   fatigue: Waves,
 }
 

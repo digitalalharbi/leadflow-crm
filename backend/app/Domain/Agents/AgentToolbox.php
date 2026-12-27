@@ -11,7 +11,7 @@ use App\Models\AdSet;
 use App\Models\Campaign;
 use App\Models\ClientRule;
 use App\Models\User;
-use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 use InvalidArgumentException;
 
 /**
@@ -120,7 +120,7 @@ final class AgentToolbox
     private function performance(array $in): array
     {
         $days = $this->days($in);
-        $metrics = new CampaignMetrics(null, CarbonImmutable::today()->subDays($days - 1), CarbonImmutable::today());
+        $metrics = new CampaignMetrics(null, WorkspaceDay::today()->subDays($days - 1), WorkspaceDay::today());
         $rows = $metrics->rows(array_filter(['platform' => $in['platform'] ?? null]));
         $totals = $metrics->totals($rows);
         $byPlatform = collect($rows)->groupBy('platform')->map(fn ($g, $p) => ['label' => $p, 'value' => $g->sum('qualified'), 'note' => $g->sum('leads').' leads'])->values()->all();
@@ -144,7 +144,7 @@ final class AgentToolbox
     private function campaigns(array $in): array
     {
         $days = $this->days($in);
-        $rows = (new CampaignMetrics(null, CarbonImmutable::today()->subDays($days - 1), CarbonImmutable::today()))->rows(array_filter(['platform' => $in['platform'] ?? null]));
+        $rows = (new CampaignMetrics(null, WorkspaceDay::today()->subDays($days - 1), WorkspaceDay::today()))->rows(array_filter(['platform' => $in['platform'] ?? null]));
         $sort = in_array($in['sort'] ?? null, ['qualified', 'spend', 'cpql', 'leads'], true) ? $in['sort'] : 'qualified';
         $rows = collect($rows)->sortByDesc(fn ($r) => $r[$sort] ?? -1)->take(min(20, (int) ($in['limit'] ?? 10)))->values();
         $slim = $rows->map(fn ($r) => array_intersect_key($r, array_flip(['id', 'name', 'platform', 'status', 'spend', 'leads', 'qualified', 'won', 'cpl', 'cpql', 'qualified_rate', 'roas'])))->all();
@@ -160,7 +160,7 @@ final class AgentToolbox
         $campaign = Campaign::query()->where('uuid', (string) ($in['campaign_id'] ?? ''))->first()
             ?? throw new InvalidArgumentException('No such campaign in this workspace.');
         $days = $this->days($in);
-        $detail = (new CampaignMetrics(null, CarbonImmutable::today()->subDays($days - 1), CarbonImmutable::today()))->detail($campaign);
+        $detail = (new CampaignMetrics(null, WorkspaceDay::today()->subDays($days - 1), WorkspaceDay::today()))->detail($campaign);
         $ads = array_map(fn ($a) => array_intersect_key($a, array_flip(['id', 'name', 'status', 'leads', 'qualified', 'cpql', 'ctr', 'fatigue'])), $detail['ads']);
 
         return [

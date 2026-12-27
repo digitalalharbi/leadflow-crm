@@ -88,6 +88,7 @@ function alsoGrantedBy(method: string, rawPath: string): string[] {
   const path = rawPath.replace(/^\/?(api\/v1\/)?/, '').replace(/\/+$/, '')
   const verb = method.toUpperCase()
   const ok = ((verb === 'GET' || verb === 'HEAD') && (READS.includes(path) || /^message-campaigns\/[0-9a-f-]{36}\/report$/.test(path))) || (verb === 'POST' && PREVIEWS.includes(path))
+  if ((verb === 'GET' || verb === 'HEAD') && path === 'settings/qualification-rules') return ['leads.execute']
   return ok ? ['automation.view'] : []
 }
 

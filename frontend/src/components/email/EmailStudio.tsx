@@ -96,7 +96,7 @@ function TemplateEditor({
   // Where the cursor was last, so a variable lands there and not at the end.
   const cursor = useRef<number | null>(null)
   const [field, setField] = useState<'subject' | 'body'>('body')
-  const [pane, setPane] = useState<'write' | 'preview'>('write')
+  const [pane, setPane] = useState<'write' | 'look' | 'preview'>('write')
   const [device, setDevice] = useState<'phone' | 'desktop'>('phone')
 
   const [name, setName] = useState(template?.name ?? '')
@@ -181,11 +181,12 @@ function TemplateEditor({
         label={t('studio.preview')}
         testId="email-pane"
         value={pane}
-        onChange={(key) => setPane(key as 'write' | 'preview')}
-        options={[{ key: 'write', label: t('studio.write') }, { key: 'preview', label: t('studio.preview') }]}
+        onChange={(key) => setPane(key as 'write' | 'look' | 'preview')}
+        options={[{ key: 'write', label: t('studio.write') }, { key: 'look', label: t('studio.look') }, { key: 'preview', label: t('studio.preview') }]}
       />
       <Card className={cn('min-w-0', pane === 'preview' && 'hidden xl:block')}>
         <CardBody className="space-y-3">
+          <div className={cn('space-y-3', pane === 'look' && 'max-xl:hidden')}>
           <Input label={t('templates.name')} value={name} onChange={(e) => setName(e.target.value)} data-testid="email-template-name" />
           <Input label={t('studio.subject')} value={subject} onChange={(e) => setSubject(e.target.value)} onFocus={() => { setField('subject'); cursor.current = subject.length }} onSelect={(e) => { cursor.current = e.currentTarget.selectionStart }} data-testid="email-template-subject" />
           <Input label={t('studio.heading')} value={design.heading ?? ''} onChange={(e) => change({ heading: e.target.value })} />
@@ -203,6 +204,8 @@ function TemplateEditor({
               </span>
             )}
           </div>
+          </div>
+          <div className={cn('space-y-3', pane === 'write' && 'max-xl:hidden')}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input label={t('studio.buttonLabel')} value={design.button_label ?? ''} onChange={(e) => change({ button_label: e.target.value })} />
             <Input label={t('studio.buttonUrl')} dir="ltr" placeholder="https://" value={design.button_url ?? ''} onChange={(e) => change({ button_url: e.target.value })} />
@@ -223,6 +226,7 @@ function TemplateEditor({
               <input type="checkbox" checked={design.show_logo ?? true} onChange={(e) => change({ show_logo: e.target.checked })} />
               {t('studio.showLogo')}
             </label>
+          </div>
           </div>
           <div className="flex flex-wrap gap-2 border-t border-[var(--color-line)] pt-3">
             <Button loading={save.isPending} disabled={!editable || !name.trim() || !written} title={editable ? undefined : t('studio.readOnly')} onClick={() => save.mutate()} data-testid="save-email-template">{t('common.save')}</Button>

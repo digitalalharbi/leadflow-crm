@@ -4981,6 +4981,11 @@ export default {
         widget: {holding:'نظرة الشركة القابضة',journey:'رحلة العميل',board:'لوحة اليوم',ops_pulse:'نبض التشغيل',operations_home:'مركز التشغيل',insights:'الرؤى',recommendations:'التوصيات',manager:'مركز المدير',today:'ما يجب فعله اليوم'},
         kpi: {leads_today:'عملاء اليوم',qualified:'المؤهلون',overdue:'متابعات متأخرة',stalled:'متوقفون',response:'زمن الاستجابة',appointment_rate:'معدل الزيارات',conversion:'معدل الإغلاق',period:'عملاء الفترة',revenue:'الإيراد'},
         chart: {funnel:'قمع المبيعات',velocity:'سرعة الحركة',campaign_quality:'جودة الحملات',platforms:'المنصات',lead_quality:'جودة العملاء',response_time:'زمن الاستجابة',revenue_by_quality:'الإيراد حسب الجودة'}},
+      creatives: {
+        field: {
+          revenue: 'الإيراد والربح',
+        },
+      },
       campaigns: {
         field: {
           budget: 'الميزانية',
@@ -5008,6 +5013,11 @@ export default {
           export: 'التصدير',
         },
       },
+      creatives: {
+        field: {
+          revenue: 'الإيراد',
+        },
+      },
       partners: {
         field: {
           commission: 'العمولة',
@@ -5018,6 +5028,7 @@ export default {
       },
       report: {
         section: {
+          breakdown: 'التفصيل حسب القيمة',
           kpi_volume: 'أرقام الحجم',
           kpi_cost: 'أرقام التكلفة',
           kpi_revenue: 'أرقام الإيراد',

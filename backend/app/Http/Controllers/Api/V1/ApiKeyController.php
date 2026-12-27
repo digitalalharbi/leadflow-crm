@@ -68,7 +68,7 @@ class ApiKeyController extends Controller
         ['key' => $key, 'plain' => $plain] = $this->keys->issue($request->user(), $data['name'], $data['scopes'], $expires);
         $key->forceFill(['allowed_ips' => self::ips($data['allowed_ips'] ?? null), 'rate_limit_per_minute' => $data['rate_limit_per_minute'] ?? null])->save();
 
-        $this->audit->log('api_key.created', $request->user(), $key, ['name' => $key->name, 'scopes' => $key->scopes, 'prefix' => $key->prefix]);
+        $this->audit->log('api_key.created', $request->user(), $key, ['name' => $key->name, 'scopes' => $key->scopes, 'prefix' => $key->prefix, 'after' => ['scopes' => $key->scopes, 'prefix' => $key->prefix, 'status' => 'active']]);
 
         app(AccountEmail::class)->securityNotice($request->user(), 'api_key_created');
 
@@ -105,7 +105,7 @@ class ApiKeyController extends Controller
         $key->forceFill(['allowed_ips' => $old->allowed_ips, 'rate_limit_per_minute' => $old->rate_limit_per_minute])->save();
         $old->forceFill(['revoked_at' => now()])->save();
 
-        $this->audit->log('api_key.rotated', $request->user(), $key, ['name' => $key->name, 'old_prefix' => $old->prefix, 'prefix' => $key->prefix]);
+        $this->audit->log('api_key.rotated', $request->user(), $key, ['name' => $key->name, 'old_prefix' => $old->prefix, 'prefix' => $key->prefix, 'before' => ['prefix' => $old->prefix, 'status' => 'active'], 'after' => ['prefix' => $key->prefix, 'status' => 'active']]);
 
         app(AccountEmail::class)->securityNotice($request->user(), 'api_key_rotated');
 
@@ -119,7 +119,7 @@ class ApiKeyController extends Controller
 
         if ($key->revoked_at === null) {
             $key->forceFill(['revoked_at' => now()])->save();
-            $this->audit->log('api_key.revoked', $request->user(), $key, ['name' => $key->name, 'prefix' => $key->prefix]);
+            $this->audit->log('api_key.revoked', $request->user(), $key, ['name' => $key->name, 'prefix' => $key->prefix, 'before' => ['status' => 'active'], 'after' => ['status' => 'revoked']]);
         }
 
         return ApiResponse::success($this->present($key));

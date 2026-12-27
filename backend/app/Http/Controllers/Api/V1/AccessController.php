@@ -7,6 +7,7 @@ use App\Domain\Access\Permissions;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AccessRole;
+use App\Models\Invitation;
 use App\Models\PermissionRule;
 use App\Models\Project;
 use App\Models\User;
@@ -130,7 +131,7 @@ class AccessController extends Controller
         ]);
 
         $this->setElements($request->user(), $role->key, $data['elements'] ?? []);
-        $this->audit->log('access.role_created', $request->user(), $role, ['key' => $role->key, 'grants' => $role->grants]);
+        $this->audit->log('access.role_created', $request->user(), $role, ['key' => $role->key, 'grants' => $role->grants, 'after' => ['grants' => $role->grants, 'base_role' => $role->base_role]]);
         AccessResolver::flush();
 
         return ApiResponse::created(['role' => ['id' => $role->uuid, 'key' => $role->key]]);
@@ -147,6 +148,7 @@ class AccessController extends Controller
         abort_if($custom === null && ! in_array($key, Role::tenantRoles(), true), 404);
 
         $data = $this->validateRole($request, false);
+        $before = $custom ? ['grants' => $custom->grants, 'name' => $custom->name] : ['rules' => $this->heldRules($tenantId, 'role', ['role_key' => $key], false)];
 
         DB::transaction(function () use ($request, $custom, $key, $data) {
             if ($custom) {
@@ -182,7 +184,8 @@ class AccessController extends Controller
             }
         });
 
-        $this->audit->log('access.role_updated', $request->user(), $custom, ['key' => $key, 'grants' => $data['grants'] ?? null, 'elements' => $data['elements'] ?? null]);
+        $after = $custom ? ['grants' => $custom->fresh()->grants, 'name' => $custom->fresh()->name] : ['rules' => $this->heldRules($tenantId, 'role', ['role_key' => $key], false)];
+        $this->audit->log('access.role_updated', $request->user(), $custom, ['key' => $key, 'grants' => $data['grants'] ?? null, 'elements' => $data['elements'] ?? null, 'before' => $before, 'after' => $after]);
         AccessResolver::flush();
 
         return ApiResponse::success(['key' => $key]);
@@ -198,9 +201,14 @@ class AccessController extends Controller
             return ApiResponse::error('Move the people in this role to another role first.', null, 422);
         }
 
+        // An invitation still open holds this role: deleting it would let the invitee arrive as the plain base role, with more than was granted.
+        if (Invitation::where('access_role_id', $role->id)->whereNull('accepted_at')->whereNull('revoked_at')->exists()) {
+            return ApiResponse::error('Cancel the invitations to this role first.', null, 422);
+        }
+
         PermissionRule::where('layer', 'role')->where('role_key', $role->key)->delete();
         $role->delete();
-        $this->audit->log('access.role_deleted', $request->user(), null, ['key' => $role->key]);
+        $this->audit->log('access.role_deleted', $request->user(), $role, ['key' => $role->key, 'before' => ['grants' => $role->grants, 'name' => $role->name], 'after' => ['removed' => true]]);
         AccessResolver::flush();
 
         return ApiResponse::success(null);
@@ -242,8 +250,9 @@ class AccessController extends Controller
             $rules[$rule['permission']] = $rule['effect'];
         }
 
+        $before = $this->heldRules($tenantId, $data['layer'], $scope, true);
         $this->replace($request->user(), $data['layer'], $scope, $rules, true);
-        $this->audit->log('access.rules_changed', $request->user(), null, ['layer' => $data['layer'], 'scope' => $scope, 'rules' => $rules]);
+        $this->audit->log('access.rules_changed', $request->user(), null, ['layer' => $data['layer'], 'scope' => $scope, 'rules' => $rules, 'before' => $before, 'after' => $rules]);
         AccessResolver::flush();
 
         return ApiResponse::success(['count' => count($rules)]);
@@ -345,16 +354,15 @@ class AccessController extends Controller
         $this->replace($actor, 'role', ['role_key' => $roleKey], $rules, true);
     }
 
-    /**
-     * Rewrites the rules of one scope. `$onlyElements` leaves a role's permission rules alone (and
-     * the reverse): a role's grants and its element switches are saved separately.
-     *
-     * @param  array<string,string>  $scope
-     * @param  array<string,string>  $rules  permission → effect
-     */
-    private function replace(User $actor, string $layer, array $scope, array $rules, bool $elementsOnly): void
+    /** What a layer holds today, permission => effect, for the audit trail's "before". */
+    private function heldRules(int $tenantId, string $layer, array $scope, bool $elementsOnly): array
     {
-        $query = PermissionRule::where('tenant_id', $actor->tenant_id)->where('layer', $layer);
+        return $this->ruleQuery($tenantId, $layer, $scope, $elementsOnly)->pluck('effect', 'permission')->all();
+    }
+
+    private function ruleQuery(int $tenantId, string $layer, array $scope, bool $elementsOnly)
+    {
+        $query = PermissionRule::where('tenant_id', $tenantId)->where('layer', $layer);
 
         foreach (['role_key', 'project_id', 'user_id'] as $column) {
             array_key_exists($column, $scope) ? $query->where($column, $scope[$column]) : $query->whereNull($column);
@@ -367,7 +375,19 @@ class AccessController extends Controller
                 : $query->where('permission', 'not like', 'ui:%');
         }
 
-        $query->delete();
+        return $query;
+    }
+
+    /**
+     * Rewrites the rules of one scope. A role's permission rules and its element switches are saved separately, so a save
+     * leaves the other kind alone.
+     *
+     * @param  array<string,string>  $scope
+     * @param  array<string,string>  $rules  permission → effect
+     */
+    private function replace(User $actor, string $layer, array $scope, array $rules, bool $elementsOnly): void
+    {
+        $this->ruleQuery($actor->tenant_id, $layer, $scope, $elementsOnly)->delete();
 
         foreach ($rules as $permission => $effect) {
             PermissionRule::create($scope + ['layer' => $layer, 'permission' => $permission, 'effect' => $effect, 'created_by' => $actor->id]);

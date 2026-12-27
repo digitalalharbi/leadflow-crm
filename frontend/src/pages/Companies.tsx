@@ -52,6 +52,7 @@ export function CompaniesPage() {
 
   const [editing, setEditing] = useState<Company | null>(null)
   const [open, setOpen] = useState(false)
+  const [allShown, setAllShown] = useState(false)
   const [form, setForm] = useState({ name: '', description: '', color: SWATCHES[0], is_active: true })
   const [members, setMembers] = useState<string[]>([])
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -189,9 +190,10 @@ export function CompaniesPage() {
           </Card>
         )}
         <BoardGrid min="20rem" testId="company-grid">
-          {companies.map((company) => (
+          {companies.map((company, index) => (
             <CompanyCard
               key={company.id}
+              className={!allShown && index >= 2 ? 'max-sm:!hidden' : undefined}
               company={company}
               metrics={metrics.get(company.id)}
               admin={admin}
@@ -201,6 +203,11 @@ export function CompaniesPage() {
             />
           ))}
         </BoardGrid>
+        {!allShown && companies.length > 2 && (
+          <button type="button" onClick={() => setAllShown(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="companies-more">
+            {t('boards.more', { count: companies.length - 2 })}
+          </button>
+        )}
         </>
       )}
 
@@ -322,8 +329,9 @@ export function CompaniesPage() {
 }
 
 function CompanyCard({
-  company, metrics, admin, onEnter, onOpenDetail, onEdit,
+  company, metrics, admin, onEnter, onOpenDetail, onEdit, className,
 }: {
+  className?: string
   company: Company
   metrics?: CompanyMetrics
   admin: boolean
@@ -337,6 +345,7 @@ function CompanyCard({
 
   return (
     <BoardCard
+      className={className}
       testId={`company-card-${company.id}`}
       title={company.name}
       icon={Building}
@@ -355,7 +364,7 @@ function CompanyCard({
         <span className="block min-w-0 truncate" title={company.members?.map((m) => m.name).join('، ')}>
           {t('company.projectsCount', { count: company.projects_count ?? 0 })}
           {!company.is_active && <span className="ms-2">{t('company.inactive')}</span>}
-          {company.members && company.members.length > 0 && <span className="ms-2 opacity-70">{company.members.map((m) => m.name).join('، ')}</span>}
+          {company.members && company.members.length > 0 && <span className="contents opacity-70">{' '}{company.members.map((m) => m.name).join('، ')}</span>}
         </span>
       }
       foot={

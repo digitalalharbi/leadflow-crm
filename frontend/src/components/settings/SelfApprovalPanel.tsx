@@ -90,7 +90,7 @@ export function SelfApprovalPanel() {
 
             <div className="space-y-2" data-testid="self-approve-actions">
               <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">{t('selfApproval.actions')} <Badge source={data.actions_source} testId="self-approve-actions-source" /></p>
-              <BoardGrid as="ul" fill min="14rem">
+              <BoardGrid as="ul" fill min="8rem">
                 {data.configurable.map((action) => (
                   <BoardCard
                     key={action}

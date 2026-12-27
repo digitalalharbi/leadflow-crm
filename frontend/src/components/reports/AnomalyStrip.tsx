@@ -43,6 +43,13 @@ export function AnomalyStrip({ enabled = true }: { enabled?: boolean }) {
                 <b className="tabular-nums" dir="ltr">{formatNumber(a.driver.observed, i18n.language)}/{formatNumber(a.driver.expected, i18n.language)}</b>
               </span>
             )}
+            {a.why && (
+              <span className="inline-flex shrink-0 items-center gap-1 text-[0.8125rem] text-[var(--color-ink-muted)]" data-testid={`anomaly-why-${a.kind}`} title={t('anomalyWhy.title', { days: a.why.baseline_days })}>
+                <span className="rounded-full bg-[var(--brand-soft)] px-1.5 font-semibold text-[var(--brand)]">{t(`briefings.confidence.${a.why.confidence}`)}</span>
+                {a.why.sample !== null && <b className="tabular-nums" dir="ltr">{formatNumber(a.why.sample, i18n.language)}</b>}
+                {a.why.threshold !== null && a.why.threshold_unit === 'percent' && <b className="tabular-nums" dir="ltr">{formatNumber(a.why.threshold, i18n.language)}%</b>}
+              </span>
+            )}
             {a.href && <Arrow className="size-3.5 shrink-0 text-[var(--brand)]" aria-hidden />}
           </>
         )

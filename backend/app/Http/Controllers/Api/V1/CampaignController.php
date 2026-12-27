@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
+use App\Domain\Campaigns\AdBreakdownReader;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
 use App\Domain\Campaigns\AdRecommendations;
@@ -21,6 +23,7 @@ use App\Domain\Conversions\ConversionHealth;
 use App\Http\Controllers\Controller;
 use App\Models\ActionProposal;
 use App\Models\AdAccount;
+use App\Models\AdBreakdownSnapshot;
 use App\Models\AdConnection;
 use App\Models\Campaign;
 use App\Models\Lead;
@@ -55,7 +58,7 @@ class CampaignController extends Controller
         return ApiResponse::success([
             'advice' => (new CampaignAdvice)->for($rows, $sources, $ads, $window),
             // Per ad: the reason, the evidence and the confidence. Advice only; nothing is changed.
-            'ad_recommendations' => (new AdRecommendations)->for($ads, $window),
+            'ad_recommendations' => (new AdRecommendations)->for($ads, $window, ! in_array('spend', Permissions::hiddenData($request->user()), true)),
         ]);
     }
 
@@ -165,6 +168,19 @@ class CampaignController extends Controller
         $this->authorize('export', Lead::class);
 
         return ApiResponse::success(app(CampaignOperations::class)->trackingHealth(Campaign::query()->where('uuid', $uuid)->firstOrFail()));
+    }
+
+    /** Where and how one campaign delivered: country, placement, device or video, as the platform reported it. */
+    public function breakdowns(Request $request, string $uuid)
+    {
+        $this->authorize('export', Lead::class);
+
+        $dimension = (string) $request->input('dimension', 'geo');
+        abort_unless(in_array($dimension, AdBreakdownSnapshot::DIMENSIONS, true), 422, 'Unknown breakdown.');
+
+        [$from, $to] = $this->window($request);
+
+        return ApiResponse::success(app(AdBreakdownReader::class)->forCampaign(Campaign::query()->where('uuid', $uuid)->firstOrFail(), $dimension, $from, $to));
     }
 
     /** From the money spent to the money earned: funnel, table, heatmap, trend, mix, comparison, rankings. */

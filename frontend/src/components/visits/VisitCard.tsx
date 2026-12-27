@@ -23,7 +23,7 @@ const TONE: Record<VisitStatus, 'info' | 'success' | 'warning' | 'danger' | 'neu
  * One visit and every move open to it. The buttons come from the server (`moves`), so a screen
  * never offers what the workflow would refuse.
  */
-export function VisitCard({ visit }: { visit: Visit }) {
+export function VisitCard({ visit, className }: { visit: Visit; className?: string }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const toast = useUi((s) => s.toast)
@@ -75,7 +75,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const subtitle = [when ?? t('visits.noTime', { when: formatLastSeen(visit.requested_at, i18n.language) }), visit.location, visit.project?.name, visit.property?.title].filter(Boolean).join(' · ')
 
   return (
-    <RowShell testId={`visit-${visit.id}`} status={visit.status} tone={tone} row={(
+    <RowShell className={className} testId={`visit-${visit.id}`} status={visit.status} tone={tone} row={(
       <CompactRow
         className="flex-wrap [&>:first-child]:min-w-40 [&>span:last-child]:min-w-0 [&>span:last-child]:max-w-full [&>span:last-child]:shrink"
         titleTestId="visit-lead"

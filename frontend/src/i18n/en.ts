@@ -932,6 +932,7 @@ export default {
       hint: 'What each signal adds, and where priority, hot and warm begin.',
       custom: 'Set for this project',
       default: 'Default {{value}}',
+      partSignals: 'Engagement', partActions: 'Actions', partLines: 'Lines',
       whatsapp_reply: 'WhatsApp reply',
       email_open: 'Email open',
       email_click: 'Link click',
@@ -2230,6 +2231,7 @@ export default {
     engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },
   },
   studio: {
+    look: 'Look',
     readOnly: 'You can read and preview; editing is for a manager',
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
@@ -3170,6 +3172,7 @@ export default {
     scopeAll: 'All', scopeKind: { source: 'Source', campaign: 'Campaign', ad: 'Ad' }, sourceName: { snapchat: 'Snapchat', meta: 'Meta', tiktok: 'TikTok', google: 'Google', linkedin: 'LinkedIn' },
   },
   agentChat: {
+    face: { chat: 'Chat', threads: 'History', memory: 'Memory' },
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
     aiOn: 'AI is on',
@@ -3880,7 +3883,7 @@ export default {
       live: 'Live now', restore: 'Restore as draft', confirm: 'Confirm: replaces the current draft', restored: 'The draft is back at version {{n}}. Publish it to go live.', empty: 'Nothing published yet.', by: 'Published by {{name}}', leads: '{{n}} leads', draftLost: 'Replaces the current draft',
     },
     journey: {
-      period: 'Period', sessions: '{{n}} sessions', sample: 'Sessions behind this number', lowSample: 'Small sample: this moves a lot, do not lean on it alone.',
+      faceFunnel: 'Funnel', period: 'Period', sessions: '{{n}} sessions', sample: 'Sessions behind this number', lowSample: 'Small sample: this moves a lot, do not lean on it alone.',
       by: { label: 'Split by', campaign: 'Campaign', source: 'Source', device: 'Device', version: 'Version', page: 'Page', day: 'Day' },
       step: { eligible: 'Saw the page', started: 'Started', attempted: 'Pressed send', accepted: 'Accepted' },
       rate: { start_rate: 'Start', completion_rate: 'Completion', conversion_rate: 'Conversion' },
@@ -4033,6 +4036,7 @@ export default {
     },
   },
   tracking: {
+    deck: { funnel: 'Funnel', trends: 'Trend', ranked: 'Ranking' },
     title: 'Tracking', new: 'New link', edit: 'Link', copy: 'Copy', script: 'Copy script', copied: 'Copied.',
     live: 'Live', off: 'Off', status: 'Status', recent: 'Latest events', name: 'Link name', channel: 'Channel', project: 'Project', kind: 'Kind',
     destination: 'Destination',
@@ -5136,7 +5140,7 @@ export default {
     windowCount: '{{count}} in {{days}} days',
     age: { s: '{{n}}s', m: '{{n}}m', h: '{{n}}h', d: '{{n}}d' },
   },
-  orgBoard: { details: 'Details',
+  orgBoard: { filter: 'Filter', details: 'Details',
     priority: 'Needs you most',
     reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed', queue_failed: 'Failed jobs' },
     all: 'All',
@@ -5169,7 +5173,8 @@ export default {
   platformAdmin: {
     readOnly: 'Read only',
     activity: { label: 'Business', real_estate: 'Real estate (units, reservations)', general: 'General business' },
-    svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
+    alertsFace: 'Alerts', 
+    svc: { faceServices: 'Services', health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
       aiWhat: '{{calls}} calls this month across {{workspaces}} workspaces', mailWhat: 'System notifications', missingKeys: '{{count}} keys missing',

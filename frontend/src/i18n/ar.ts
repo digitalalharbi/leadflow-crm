@@ -3408,6 +3408,7 @@ export default {
     scopeAll: 'الكل', scopeKind: { source: 'مصدر', campaign: 'حملة', ad: 'إعلان' }, sourceName: { snapchat: 'سناب', meta: 'ميتا', tiktok: 'تيك توك', google: 'قوقل', linkedin: 'لينكدإن' },
   },
   agentChat: {
+    face: { chat: 'المحادثة', threads: 'سجل المحادثات', memory: 'يتذكّر' },
     memory: 'يتذكّر عنك', memoryHint: 'مثال: اختصر لي الأرقام',
     title: 'الوكلاء',
     aiOn: 'الذكاء الاصطناعي مفعّل',

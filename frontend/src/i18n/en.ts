@@ -3170,6 +3170,7 @@ export default {
     scopeAll: 'All', scopeKind: { source: 'Source', campaign: 'Campaign', ad: 'Ad' }, sourceName: { snapchat: 'Snapchat', meta: 'Meta', tiktok: 'TikTok', google: 'Google', linkedin: 'LinkedIn' },
   },
   agentChat: {
+    face: { chat: 'Chat', threads: 'History', memory: 'Memory' },
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
     aiOn: 'AI is on',

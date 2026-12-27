@@ -4,11 +4,26 @@ namespace App\Domain\Actions;
 
 use App\Models\ActionProposal;
 use App\Models\Lead;
+use Illuminate\Support\Collection;
 
 /** One shape for a proposal, wherever it is shown — the inbox, a chat reply, a WhatsApp page. */
 final class ProposalPresenter
 {
-    public static function present(ActionProposal $p): array
+    /**
+     * Many at once: the leads of all their campaigns are counted in one grouped query, so a page of proposals costs what one does.
+     *
+     * @param  Collection<int, ActionProposal>  $proposals
+     * @return list<array<string, mixed>>
+     */
+    public static function many(Collection $proposals): array
+    {
+        $counts = ProposalWhy::countsFor($proposals->map(fn (ActionProposal $p) => $p->campaign?->id)->filter()->unique()->values()->all());
+
+        return $proposals->map(fn (ActionProposal $p) => self::present($p, $p->campaign ? ($counts[$p->campaign->id] ?? ProposalWhy::NO_LEADS) : null))->values()->all();
+    }
+
+    /** @param array{tied:int,leads:int,qualified:int}|null $counts the campaign's lead counts when already read; null reads them here */
+    public static function present(ActionProposal $p, ?array $counts = null): array
     {
         $p->loadMissing(['campaign', 'adSet', 'ad', 'proposer', 'decider', 'log', 'outcome']);
 
@@ -37,8 +52,8 @@ final class ProposalPresenter
             'campaign' => $p->campaign ? ['id' => $p->campaign->uuid, 'name' => $p->campaign->name, 'daily_budget_minor' => $p->campaign->daily_budget_minor] : null,
             'ad_set' => $p->adSet?->name,
             'ad' => $p->ad?->name,
-            'effect' => self::effect($p),
-            'why' => ProposalWhy::for($p),
+            'effect' => self::effect($p, $counts),
+            'why' => ProposalWhy::for($p, $counts),
             'outcome' => ProposalOutcomes::present($p),
         ];
     }
@@ -48,9 +63,10 @@ final class ProposalPresenter
      * the budget before and after, the status before and after, and how many customers are tied to the campaign. Nothing
      * has been carried out; a person approves inside Mohtam. Spends, changes access or touches customers: all wait.
      *
+     * @param  array{tied:int,leads:int,qualified:int}|null  $counts
      * @return array{kind:string,spends:bool,customers_tied:int,from:?int,to:?int,change_pct:?float,status_from:?string,status_to:?string}
      */
-    public static function effect(ActionProposal $p): array
+    public static function effect(ActionProposal $p, ?array $counts = null): array
     {
         $campaign = $p->campaign;
         $payload = $p->payload ?? [];
@@ -65,7 +81,7 @@ final class ProposalPresenter
         return [
             'kind' => $p->action,
             'spends' => in_array($p->action, ['update_budget', 'resume', 'create_campaign', 'duplicate_ad_set', 'create_ad', 'schedule'], true),
-            'customers_tied' => $campaign ? Lead::query()->where('campaign_ref_id', $campaign->id)->count() : 0,
+            'customers_tied' => $campaign ? $counts['tied'] ?? Lead::query()->where('campaign_ref_id', $campaign->id)->count() : 0,
             'from' => $to !== null ? $from : null,
             'to' => $to,
             'change_pct' => $to !== null && $from ? round(($to - $from) / $from * 100, 1) : null,

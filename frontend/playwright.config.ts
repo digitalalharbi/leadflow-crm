@@ -29,7 +29,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
 
   reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never', outputFolder: './e2e/.report' }], ['list']]
+    ? [['github'], ['html', { open: 'never', outputFolder: './e2e/.report' }], ['json', { outputFile: './e2e/.results/timings.json' }], ['list']]
     : [['list']],
 
   use: {
@@ -42,6 +42,8 @@ export default defineConfig({
     // The product is Arabic-first; testing it in English would test a path no
     // customer uses on day one.
     locale: 'ar-SA',
+    // A production build registers a service worker; it would cache across specs. pwa.spec.ts opts back in.
+    serviceWorkers: process.env.E2E_PROD_BUILD ? 'block' : 'allow',
     extraHTTPHeaders: { 'Accept-Language': 'ar' },
   },
 

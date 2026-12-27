@@ -218,4 +218,19 @@ class ContactsOpportunitiesTest extends TestCase
         $this->getJson("/api/v1/leads/{$leadA->uuid}/opportunities")->assertNotFound();
         $this->postJson("/api/v1/leads/{$leadA->uuid}/merge/preview", ['duplicate_id' => $inB->lead->uuid])->assertNotFound();
     }
+
+    public function test_the_opportunities_read_lists_only_this_persons_other_leads_in_this_workspace(): void
+    {
+        $one = $this->arrive($this->a, ['phone' => '0551000021'], $this->p1);
+        $two = $this->arrive($this->a, ['phone' => '+966 55 100 0021'], $this->p2);
+        $this->arrive($this->a, ['phone' => '0551000022'], $this->p2);   // someone else
+        $this->arrive($this->b, ['phone' => '0551000021']);              // the same number elsewhere is another person
+
+        Sanctum::actingAs($this->a['admin']);
+        $list = $this->getJson("/api/v1/leads/{$one->lead->uuid}/opportunities")->assertOk()->json('data.opportunities');
+
+        $this->assertCount(1, $list);
+        $this->assertSame($two->lead->uuid, $list[0]['id']);
+        $this->assertSame('واحة النرجس', $list[0]['project']);
+    }
 }

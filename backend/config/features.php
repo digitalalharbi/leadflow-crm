@@ -62,6 +62,8 @@ return [
         'campaigns.field.spend' => ['kind' => 'field', 'needs' => ['spend.view'], 'scrub' => ['paths' => ['campaigns', 'campaigns/*'], 'keys' => ['spend', 'spend_source', 'budget_spent']]],
         'campaigns.field.roas' => ['kind' => 'field', 'needs' => ['spend.view', 'revenue.view'], 'scrub' => ['paths' => ['campaigns', 'campaigns/*'], 'keys' => ['roas']]],
         'campaigns.field.cost_per' => ['kind' => 'field', 'needs' => ['spend.view'], 'scrub' => ['paths' => ['campaigns', 'campaigns/*'], 'keys' => ['cpl', 'cpql', 'cpa', 'cac', 'cost_per_appointment', 'cost_per_interested', 'cost_per_visit', 'cost_per_reservation']]],
+        // What an ad or a campaign earned and the profit after its spend (recorded deal values of won leads minus ad spend).
+        'creatives.field.revenue' => ['kind' => 'field', 'needs' => ['revenue.view'], 'scrub' => ['paths' => ['creatives', 'creatives/*', 'campaigns', 'campaigns/*'], 'keys' => ['revenue', 'profit', 'won_unpriced']]],
         'campaigns.section.revenue' => ['kind' => 'section', 'needs' => ['revenue.view']],
         'campaigns.action.pause' => ['kind' => 'action', 'needs' => ['campaigns.execute']],
         'campaigns.action.budget' => ['kind' => 'action', 'needs' => ['campaigns.execute']],
@@ -70,7 +72,7 @@ return [
         // A lead
         'lead.field.phone' => ['kind' => 'field', 'needs' => ['contacts.view'], 'scrub' => ['paths' => ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline'], 'keys' => ['phone', 'phone_normalized', 'whatsapp', 'lead_phone']]],
         'lead.field.email' => ['kind' => 'field', 'needs' => ['contacts.view'], 'scrub' => ['paths' => ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline'], 'keys' => ['email', 'lead_email']]],
-        'lead.field.deal_value' => ['kind' => 'field', 'needs' => ['revenue.view'], 'scrub' => ['paths' => ['leads', 'leads/*', 'work/*', 'pipeline'], 'keys' => ['deal_value', 'deal_value_minor']]],
+        'lead.field.deal_value' => ['kind' => 'field', 'needs' => ['revenue.view'], 'scrub' => ['paths' => ['leads', 'leads/*', 'work/*', 'pipeline'], 'keys' => ['deal_value', 'deal_value_minor', 'deal_value_total', 'deal_value_unpriced']]],
         'lead.action.reassign' => ['kind' => 'action', 'needs' => ['leads.execute']],
         'lead.action.export' => ['kind' => 'action', 'needs' => ['leads.export']],
 
@@ -116,6 +118,7 @@ return [
         'report.section.real_estate' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.decision_metrics' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         // The ads and the tracking links. Ad cost leaves with the cost section, whatever else is on.
+        'report.section.breakdown' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.ads' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.forms' => ['kind' => 'report_section', 'needs' => ['analytics.view']],
         'report.section.ad_comparison' => ['kind' => 'report_section', 'needs' => ['analytics.view']],

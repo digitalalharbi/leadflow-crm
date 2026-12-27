@@ -45,7 +45,7 @@ export function CampaignCard({ campaign, currency }: { campaign: CampaignRow; cu
     <Link
       to={`/campaigns/${campaign.id}`}
       data-testid="campaign-card"
-      className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-raised)]"
+      className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-[var(--color-surface)] p-4 max-sm:gap-1.5 max-sm:p-3 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-raised)]"
     >
       <div className="flex items-start gap-2.5">
         <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: platformColor(campaign.platform) }} aria-hidden />
@@ -67,11 +67,11 @@ export function CampaignCard({ campaign, currency }: { campaign: CampaignRow; cu
       </div>
 
       <div className="flex items-end justify-between gap-2">
-        <div>
+        <div className="flex items-baseline gap-1.5 sm:block">
           <p className="text-[1.375rem] font-bold leading-none tabular-nums" dir="ltr">{formatNumber(campaign.leads, i18n.language)}</p>
-          <p className="mt-1 text-[0.8125rem] text-[var(--color-ink-muted)]">{t('campaigns.leads')}</p>
+          <p className="text-[0.8125rem] text-[var(--color-ink-muted)] sm:mt-1">{t('campaigns.leads')}</p>
         </div>
-        {campaign.daily.length > 1 && <MiniTrend values={campaign.daily.map((d) => d.spend)} />}
+        {campaign.daily.length > 1 && <span className="max-sm:hidden"><MiniTrend values={campaign.daily.map((d) => d.spend)} /></span>}
       </div>
 
       {/* Quality: qualified · in between · cold, as one bar. */}

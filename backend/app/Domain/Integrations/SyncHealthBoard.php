@@ -6,6 +6,7 @@ use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
 use App\Models\LeadSourceEvent;
 use App\Models\PullFailure;
+use App\Models\WebhookLog;
 use App\Services\Integrations\ProviderRegistry;
 use Carbon\CarbonImmutable;
 
@@ -52,7 +53,21 @@ class SyncHealthBoard
         $arrivals = LeadSourceEvent::query()->where('received_at', '>=', $now->subDays(SilenceThreshold::WINDOW_DAYS))
             ->selectRaw('provider, count(*) as n')->groupBy('provider')->pluck('n', 'provider');
 
-        $sources = $integrations->map(function (Integration $integration) use ($now, $runs, $recent, $failing, $events, $arrivals) {
+        // Per source, not per provider: two sources of one kind (a default webhook and another form) each keep their own last event.
+        // The delivery log says which endpoint, hence which source, took a lead in; a provider with a single source falls back to its events.
+        $perSource = WebhookLog::query()->join('webhook_endpoints', 'webhook_endpoints.id', '=', 'webhook_logs.webhook_endpoint_id')
+            ->whereIn('webhook_logs.status', ['accepted', 'duplicate'])->whereIn('webhook_endpoints.integration_id', $ids)
+            ->selectRaw('webhook_endpoints.integration_id as iid, max(webhook_logs.received_at) as last_at, count(*) filter (where webhook_logs.received_at >= ?) as n', [$now->subDays(SilenceThreshold::WINDOW_DAYS)])
+            ->groupBy('webhook_endpoints.integration_id')->get()->keyBy('iid');
+        // Providers where at least one source has its own delivery log: there, a source without one has received nothing of its own.
+        $attributed = $integrations->filter(fn (Integration $i) => $perSource->has($i->id))->map(fn (Integration $i) => $i->provider->value)->unique()->flip();
+
+        $sources = $integrations->map(function (Integration $integration) use ($now, $runs, $recent, $failing, $events, $arrivals, $perSource, $attributed) {
+            $own = $perSource->get($integration->id);
+            $sole = ! $attributed->has($integration->provider->value);
+            $lastAt = $own?->last_at ?? ($sole ? ($events[$integration->provider->value] ?? null) : null);
+            $arrivalsHere = $own !== null ? (int) $own->n : ($sole ? (int) ($arrivals[$integration->provider->value] ?? 0) : 0);
+
             $provider = $this->registry->get($integration->provider);
             $pull = $provider->pullsLeads();
             $day = $runs->get($integration->id, collect());
@@ -73,9 +88,9 @@ class SyncHealthBoard
                 'last_success_at' => $integration->last_synced_at?->toIso8601String(),
                 'checkpoint_at' => $latest?->window_from?->toIso8601String(),
                 'connection' => $this->connection($integration, $pull, $configured),
-                'delivery' => $this->delivery($integration, $pull, $now, $latest, ($events[$integration->provider->value] ?? null) ? CarbonImmutable::parse($events[$integration->provider->value]) : null, (int) ($arrivals[$integration->provider->value] ?? 0)),
+                'delivery' => $this->delivery($integration, $pull, $now, $latest, $lastAt ? CarbonImmutable::parse($lastAt) : null, $arrivalsHere),
                 'signature_rejections' => ['count' => (int) ($integration->config['rejected_signatures']['count'] ?? 0), 'last_at' => $integration->config['rejected_signatures']['last_at'] ?? null],
-                'last_event_at' => ($events[$integration->provider->value] ?? null) ? CarbonImmutable::parse($events[$integration->provider->value])->toIso8601String() : null,
+                'last_event_at' => $lastAt ? CarbonImmutable::parse($lastAt)->toIso8601String() : null,
                 'next_run_at' => $next?->toIso8601String(),
                 'last_error' => $integration->last_error,
                 'last_error_category' => filled($integration->last_error) ? IntegrationHub::category((string) $integration->last_error) : null,

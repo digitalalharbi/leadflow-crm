@@ -5004,6 +5004,11 @@ export default {
           export: 'التصدير',
         },
       },
+      creatives: {
+        field: {
+          revenue: 'الإيراد',
+        },
+      },
       partners: {
         field: {
           commission: 'العمولة',

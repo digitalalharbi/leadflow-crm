@@ -4660,6 +4660,11 @@ export default {
           export: 'Export',
         },
       },
+      creatives: {
+        field: {
+          revenue: 'Revenue',
+        },
+      },
       partners: {
         field: {
           commission: 'Commission',

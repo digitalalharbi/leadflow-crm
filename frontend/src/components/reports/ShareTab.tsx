@@ -20,6 +20,7 @@ import { useUi } from '@/stores/ui'
 import { formatLastSeen, formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Hint } from '@/components/boards/Hint'
+import { useBreakdown } from '@/features/breakdown'
 import { platformColor } from '@/components/charts'
 
 const ALL_PLATFORMS = ['meta', 'facebook', 'instagram', 'tiktok', 'snapchat', 'google_ads', 'linkedin', 'website', 'landing_page', 'manual']
@@ -273,6 +274,10 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [from, setFrom] = useState(share?.filters?.from ?? '')
   const [to, setTo] = useState(share?.filters?.to ?? '')
   const [platforms, setPlatforms] = useState<string[]>(share?.filters?.platforms ?? [])
+  const [dimension, setDimension] = useState(share?.filters?.dimension ?? 'platform')
+  const breakdownOn = layout.some((row) => row.key === 'breakdown' && row.on)
+  // A person or an ad is named only on the workspace's own screen; a link a client opens carries counts alone.
+  const dimensions = useBreakdown('platform', {}).data?.dimensions.filter((d) => d.kind === 'column' || d.kind === 'field')
   const [password, setPassword] = useState('')
   const [removePassword, setRemovePassword] = useState(false)
   const [expires, setExpires] = useState(share?.expires_at?.slice(0, 10) ?? '')
@@ -321,8 +326,8 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         default_view: defaultView,
         allow_download: allowDownload,
         days: Number(days) || 30,
-        filters: (days === 'custom' && from && to) || platforms.length
-          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}) }
+        filters: (days === 'custom' && from && to) || platforms.length || (breakdownOn && dimension !== 'platform')
+          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}), ...(breakdownOn && dimension !== 'platform' ? { dimension } : {}) }
           : null,
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
         partner_id: template === 'partner' ? partnerId || null : null,
@@ -576,6 +581,11 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
           </div>
           <Hint text={t('share.platformsHint')} />
         </fieldset>
+
+        {breakdownOn && (dimensions?.length ?? 0) > 1 && (
+          <OptionChips label={t('share.breakdownBy')} testId="share-breakdown-dimension" value={dimension} onChange={setDimension}
+            options={dimensions!.map((d) => ({ key: d.key, label: d.label ?? t(`breakdown.dimension.${d.key}`) }))} />
+        )}
 
         <div className="space-y-1">
           <Input

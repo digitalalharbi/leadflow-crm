@@ -9,6 +9,7 @@ use App\Enums\MessageChannel;
 use App\Enums\MessageDirection;
 use App\Models\Lead;
 use App\Models\LeadMessage;
+use App\Models\WhatsappEvent;
 use App\Services\Leads\ActivityLogger;
 use App\Services\Leads\LeadScoringService;
 use App\Support\ApiResponse;
@@ -43,6 +44,16 @@ class EmailInboundController extends Controller
 
         if ($expected === '' || ! hash_equals($expected, $secret)) {
             return ApiResponse::error('not_found', null, 404);
+        }
+
+        // Proven sender, empty or unreadable body: counted on the platform's own tally (no workspace to name), still answered 200
+        // because a provider retries anything else and an empty body will not improve.
+        if ($request->all() === []) {
+            try {
+                WhatsappEvent::recordRejection(null, null, null, 'email_inbound_malformed');
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         $events = $this->normalise($request);

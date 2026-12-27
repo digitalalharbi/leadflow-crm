@@ -111,7 +111,7 @@ class ImportantAlertsTest extends TestCase
         $alerts = $this->important($this->t['admin'])->where('data.kind', 'automation_failed');
         $this->assertCount(1, $alerts);
         $this->assertStringContainsString('رسالة الترحيب', $alerts->first()->data['body']);
-        $this->assertSame('/automation', $alerts->first()->data['link']);
+        $this->assertSame('/automation?tab=history&rule='.$rule->uuid, $alerts->first()->data['link'], 'opens that rule\'s own history');
     }
 
     public function test_a_gate_opens_once_per_key(): void

@@ -556,7 +556,7 @@ export interface AftercareData {
 export const fetchFormAftercare = (id: string, days = 30) => apiGet<AftercareData>(`/tracking/forms/${id}/aftercare`, { days })
 /* ------------------------------------------------------------------ what the answers of a form say (any business, any field) */
 
-export interface FormAnswerGroup { answer: string; originals: { text: string; n: number }[]; n: number; share: number | null; qualified: number; won: number; qualified_rate: number; won_rate: number }
+export interface FormAnswerGroup { answer: string; originals: { text: string; n: number }[]; n: number; share: number | null; qualified: number; won: number; qualified_rate: number; won_rate: number; href?: string | null; quality?: { suppressed: boolean; avg_score: number | null; qualified_rate: number | null; won_rate: number | null } }
 export interface FormAnswerField { key: string; label: string; type: string; answered: number; blank: number; answered_rate: number | null; distinct: number; free_text: boolean; answers: FormAnswerGroup[]; best: string | null }
 export interface FormAnswersData {
   totals: { received: number; unique: number; repeats: number; repeat_rate: number | null; completeness: number | null }

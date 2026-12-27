@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Campaigns\AdOAuth;
+use App\Domain\Integrations\InboundOutcomes;
 use App\Domain\Integrations\RejectedDeliveries;
 use App\Http\Controllers\Controller;
 use App\Models\AdConnection;
@@ -117,8 +118,11 @@ class SnapchatLeadWebhookController extends Controller
             return ApiResponse::error('Invalid signature.', null, 401);
         }
 
-        if (! $this->signed($request, (array) ($integration->credentials['hmac_secrets'] ?? []))) {
-            $this->noteRejected($integration, $endpoint);
+        $problem = $this->signatureProblem($request, (array) ($integration->credentials['hmac_secrets'] ?? []));
+
+        if ($problem !== null) {
+            // One answer for every cause, so nothing is learned from it; the board is told which it was.
+            $problem === 'stale' ? InboundOutcomes::note($integration, 'stale') : $this->noteRejected($integration, $endpoint);
 
             return ApiResponse::error('Invalid signature.', null, 401);
         }
@@ -131,6 +135,13 @@ class SnapchatLeadWebhookController extends Controller
 
         $payload = $request->json()->all();
         $leads = array_is_list($payload) ? $payload : [$payload];
+
+        // Signed by Snapchat but no lead in it (not JSON, or an empty one): nothing arrived, so nothing is stamped as received.
+        if (array_filter($leads, 'is_array') === [] || $payload === []) {
+            InboundOutcomes::note($integration, 'malformed');
+
+            return ApiResponse::error('Unreadable delivery.', null, 422);
+        }
         $provider = app(SnapchatLeadProvider::class);
         $counts = ['created' => 0, 'duplicates' => 0, 'skipped' => 0, 'failed' => 0];
 
@@ -164,6 +175,14 @@ class SnapchatLeadWebhookController extends Controller
                 $form !== null && $perForm[$form]['failed'] = ($perForm[$form]['failed'] ?? 0) + 1;
                 Log::error('snapchat.webhook_ingest_failed', ['endpoint' => $endpoint->uuid, 'exception' => $e::class]);
             }
+        }
+
+        if ($counts['skipped'] > 0) {
+            InboundOutcomes::note($integration, 'duplicate');
+        }
+
+        if ($counts['failed'] > 0) {
+            InboundOutcomes::note($integration, 'failed');
         }
 
         $this->context->withTenant($tenant, function () use ($endpoint, $integration, $counts, $perForm) {
@@ -216,8 +235,14 @@ class SnapchatLeadWebhookController extends Controller
             ?? WebhookEndpoint::issue($integration->id, 'Snapchat lead forms')[0];
     }
 
-    /** @param  list<string>  $secrets */
-    private function signed(Request $request, array $secrets): bool
+    /**
+     * Why a delivery cannot be trusted, or null when it can: `refused` (no signature, wrong secret, a body that is not the
+     * one signed) or `stale` (the signature is right but its timestamp is outside the window, which is what a captured
+     * delivery sent again looks like). Only a signature that really matches earns the name `stale`.
+     *
+     * @param  list<string>  $secrets
+     */
+    private function signatureProblem(Request $request, array $secrets): ?string
     {
         $given = (string) $request->header('Signature', '');
         $stamp = (string) $request->header('t', '');
@@ -227,17 +252,24 @@ class SnapchatLeadWebhookController extends Controller
             [, $stamp, $given] = $m;
         }
 
-        if ($given === '' || $stamp === '' || $secrets === [] || ! $this->freshStamp($stamp)) {
-            return false;
+        if ($given === '' || $stamp === '' || $secrets === [] || ! ctype_digit($stamp)) {
+            return 'refused';
         }
+
+        $matches = false;
 
         foreach ($secrets as $secret) {
             if (is_string($secret) && $secret !== '' && hash_equals(hash_hmac('sha256', $stamp.'.'.$request->getContent(), $secret), strtolower($given))) {
-                return true;
+                $matches = true;
+                break;
             }
         }
 
-        return false;
+        if (! $matches) {
+            return 'refused';
+        }
+
+        return $this->freshStamp($stamp) ? null : 'stale';
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\RuleMatcher;
 use App\Domain\Campaigns\AdHierarchy;
 use App\Domain\Insights\FindingLists;
+use App\Domain\Leads\JourneyWindow;
 use App\Domain\Leads\LeadClassification;
 use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
@@ -375,6 +376,11 @@ class LeadQueryBuilder
             ->when($request->filled('campaign_id'), fn ($q) => $q->where('leads.campaign_id', (string) $request->input('campaign_id')))
             ->when($request->filled('adset_id'), fn ($q) => $q->where('leads.adset_id', (string) $request->input('adset_id')))
             ->when($request->filled('ad_id'), fn ($q) => $q->where('leads.ad_id', (string) $request->input('ad_id')))
+            ->when($request->filled('country') && isset(LeadBreakdown::geo()['country']), fn ($q) => $q->whereIn('leads.country', array_map('strval', (array) $request->input('country'))))
+            ->when($request->filled('region') && isset(LeadBreakdown::geo()['region']), fn ($q) => $q->whereIn('leads.region', array_map('strval', (array) $request->input('region'))))
+            ->when($request->filled('city') && isset(LeadBreakdown::geo()['city']), fn ($q) => $q->whereIn('leads.city', array_map('strval', (array) $request->input('city'))))
+            ->when($request->filled('geo_source') && isset(LeadBreakdown::geo()['geo_source']), fn ($q) => $q->whereIn('leads.geo_source', array_map('strval', (array) $request->input('geo_source'))))
+            ->when($request->filled('geo_precision') && isset(LeadBreakdown::geo()['geo_precision']), fn ($q) => $q->whereIn('leads.geo_precision', array_map('strval', (array) $request->input('geo_precision'))))
             // What the buyer told the form (exact values the column already holds): the breakdown's rows open these lists.
             ->when($request->filled('purchase_purpose'), fn ($q) => $q->whereIn('leads.purchase_purpose', array_map('strval', (array) $request->input('purchase_purpose'))))
             ->when($request->filled('payment_method'), fn ($q) => $q->whereIn('leads.payment_method', array_map('strval', (array) $request->input('payment_method'))))
@@ -404,6 +410,9 @@ class LeadQueryBuilder
             })
             // Leads handed to their current owner since a date, live ones only: the list behind the fairness view's «وصله».
             ->when($request->filled('assigned_from'), fn ($q) => LeadCounters::receivedSince($q, $request->date('assigned_from')->toDateString()))
+            // The dashboard journey's two window steps: the same predicate the count uses, from the workspace's own midnight.
+            ->when($request->filled('arrived_from'), fn ($q) => JourneyWindow::arrived($q, WorkspaceDay::startOf($request->date('arrived_from')->toDateString())))
+            ->when($request->filled('reached_from'), fn ($q) => JourneyWindow::reached($q, WorkspaceDay::startOf($request->date('reached_from')->toDateString())))
             // Calendar days are the workspace's own (Riyadh's "yesterday" starts at 21:00 UTC), never the UTC date of the stored time.
             ->when($request->filled('date_from'), fn ($q) => $q->where('leads.created_at', '>=', WorkspaceDay::startOf($request->date('date_from')->toDateString())))
             ->when($request->filled('date_to'), fn ($q) => $q->where('leads.created_at', '<=', WorkspaceDay::endOf($request->date('date_to')->toDateString())))
@@ -455,6 +464,8 @@ class LeadQueryBuilder
             // The contact-coverage board opens these: the cohort rules are LeadCounters' own (with date_from/date_to).
             ->when(in_array($request->input('contact'), ['attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_contacted', 'cohort_replied', 'cohort_unanswered'], true) && ! $request->boolean('history'),
                 fn (Builder $q) => LeadCounters::apply($q, (string) $request->input('contact'), 'UTC', LeadCounters::targetFor($request->user())))
+            // The qualified cohort of a period (with date_from/date_to): what a before/after outcome counts, by LeadCounters' own rule.
+            ->when($request->input('cohort') === 'qualified', fn (Builder $q) => LeadCounters::apply($q, 'cohort_qualified'))
             // The team board's «late»: the lead's own first-contact deadline or an overdue follow-up, the one definition (LateLeads).
             ->when($request->boolean('late'), fn (Builder $q) => LateLeads::applyLate($q, $request->user()?->tenant?->settings, LeadCounters::timezoneFor($request->user()), LeadCounters::targetFor($request->user())))
             ->when($request->boolean('awaiting_contact'), fn (Builder $q) => LeadCounters::apply($q, 'awaiting_contact', 'UTC', LeadCounters::targetFor($request->user())))

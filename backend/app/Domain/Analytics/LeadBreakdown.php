@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One dynamic breakdown for any lead dimension: how many leads carry each value of a column or of a workspace's own selectable
@@ -61,6 +62,18 @@ final class LeadBreakdown
         return "(select {$pick} from lead_activities la where la.lead_id = leads.id and la.tenant_id = leads.tenant_id and la.attempt_outcome is not null order by la.created_at desc, la.id desc limit 1)";
     }
 
+    /**
+     * Where a lead is, as the lead row records it (country is ISO-3166 alpha-2, region and city are text, all nullable), with how the
+     * place was learned and how fine it is. They are offered only once the columns exist, so the engine never asks for what is not there.
+     */
+    public const GEO = ['country' => 'country[]', 'region' => 'region[]', 'city' => 'city[]', 'geo_source' => 'geo_source[]', 'geo_precision' => 'geo_precision[]'];
+
+    /** @return array<string,string> the geo dimensions this database can answer */
+    public static function geo(): array
+    {
+        return array_filter(self::GEO, fn (string $p, string $c) => Schema::hasColumn('leads', $c), ARRAY_FILTER_USE_BOTH);
+    }
+
     /** Field types that are a choice among fixed values: the only ones whose list filter is an exact match. */
     private const CHOICE_TYPES_EXCLUDED = ['text', 'boolean', 'number', 'date'];
 
@@ -87,7 +100,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', ...array_keys(self::ATTEMPT_KEYS)]),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', ...array_keys(self::ATTEMPT_KEYS), ...array_keys(self::geo())]),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -141,7 +154,11 @@ final class LeadBreakdown
     {
         $query = (clone $query)->reorder();
 
-        if ($dimension === 'budget') {
+        if (isset(self::geo()[$dimension])) {
+            $column = 'leads.'.$dimension;
+            $rows = (clone $query)->toBase()->selectRaw("{$column} as value, count(*) as n")->groupBy($column)->orderByDesc('n')->limit(self::LIMIT)->get();
+            $param = self::geo()[$dimension];
+        } elseif ($dimension === 'budget') {
             $band = self::budgetBandSql();
             $rows = (clone $query)->toBase()->selectRaw("{$band} as value, count(*) as n")->groupBy(DB::raw($band))->orderByDesc('n')->limit(self::LIMIT)->get();
             $param = 'budget_band[]';

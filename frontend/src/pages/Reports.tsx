@@ -420,6 +420,7 @@ function OverviewTab({
   previous: { from: string; to: string } | null
 }) {
   const { t, i18n } = useTranslation()
+  const [deck, setDeck] = useState<'funnel' | 'compare'>('funnel')
   const data = query.data
 
   if (query.isError) {
@@ -451,8 +452,13 @@ function OverviewTab({
 
   return (
     <Card className="min-w-0 space-y-4 p-4" data-testid="report-overview">
-      <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
-      <div className="border-t border-[var(--color-line)] pt-3">
+      {/* On a phone the funnel and the period comparison are one panel the chips switch, not two stacked screens. */}
+      <OptionChips label={t('home.analysis.title')} testId="overview-deck" value={deck} onChange={(k) => setDeck(k as 'funnel' | 'compare')} className="lg:hidden"
+        options={[{ key: 'funnel', label: t('home.analysis.funnel') }, { key: 'compare', label: t('home.analysis.compare') }]} />
+      <div className={cn(deck !== 'funnel' && 'max-lg:hidden')}>
+        <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} />
+      </div>
+      <div className={cn('border-t border-[var(--color-line)] pt-3 max-lg:border-t-0 max-lg:pt-0', deck !== 'compare' && 'max-lg:hidden')}>
         <TrendsBoard
           rows={rows}
           currentLabel={`${range.from} → ${range.to}`}

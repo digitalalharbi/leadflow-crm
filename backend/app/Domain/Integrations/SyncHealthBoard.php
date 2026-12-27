@@ -96,6 +96,7 @@ class SyncHealthBoard
                 'last_event_at' => $lastAt ? CarbonImmutable::parse($lastAt)->toIso8601String() : null,
                 'next_run_at' => $next?->toIso8601String(),
                 'last_error' => $integration->last_error,
+                'last_error_category' => filled($integration->last_error) ? IntegrationHub::category((string) $integration->last_error) : null,
                 'consecutive_failures' => $integration->consecutive_failures,
                 'unresolved_rows' => (int) ($failing[$integration->id] ?? 0),
                 'last_run' => $latest === null ? null : $this->runShape($latest),

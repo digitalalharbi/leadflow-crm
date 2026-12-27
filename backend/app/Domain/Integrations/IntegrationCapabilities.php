@@ -82,6 +82,20 @@ class IntegrationCapabilities
             'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],
             'history_import' => [null, 'not_offered'], 'conversions' => [null, 'not_offered'], 'messaging' => self::IMPLEMENTED, 'reconnect' => [null, 'not_offered'],
         ],
+        // Sources that need no platform's keys: an external CRM calls our signed webhook, a developer's script calls the API with a key,
+        // a QR or smart link sends a person to a page of ours. Built and tested here, never tried with a real third party.
+        'external_crm' => [
+            'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],
+            'history_import' => [null, 'not_offered'], 'conversions' => [null, 'not_built'], 'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'not_offered'],
+        ],
+        'api_key' => [
+            'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],
+            'history_import' => [null, 'not_offered'], 'conversions' => [null, 'not_built'], 'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'not_offered'],
+        ],
+        'qr' => [
+            'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::IMPLEMENTED, 'periodic_sync' => [null, 'not_offered'],
+            'history_import' => [null, 'not_offered'], 'conversions' => self::IMPLEMENTED, 'messaging' => [null, 'not_offered'], 'reconnect' => [null, 'not_offered'],
+        ],
         // A published page and its form, proven on production on 5 November (docs/REQUIREMENTS_MATRIX.md §32-39).
         'website' => [
             'oauth' => [null, 'not_offered'], 'lead_pull' => [null, 'not_offered'], 'webhook' => self::VERIFIED, 'periodic_sync' => [null, 'not_offered'],

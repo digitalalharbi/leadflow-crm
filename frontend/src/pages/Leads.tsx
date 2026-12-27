@@ -114,7 +114,7 @@ export function LeadsPage() {
       // The list behind a tracking number: the link (or channel, or "no link") and the funnel step it counted.
       tracking_link: multi('tracking_link'),
       source_channel: searchParams.get('source_channel') ?? undefined,
-      source_kind: ['received', 'duplicates'].includes(searchParams.get('source_kind') ?? '') ? (searchParams.get('source_kind') as 'received' | 'duplicates') : undefined,
+      source_kind: ['received', 'duplicates', 'all'].includes(searchParams.get('source_kind') ?? '') ? (searchParams.get('source_kind') as 'received' | 'duplicates' | 'all') : undefined,
       source_days: Number(searchParams.get('source_days')) > 0 ? Number(searchParams.get('source_days')) : undefined,
       // The list behind a campaign's or an ad's number: the marketing screens count by the lead's link to the synced row.
       campaign_id: searchParams.get('campaign_id') ?? undefined,

@@ -52,6 +52,7 @@ const PAGES: Record<string, { sample: string; load: () => Promise<ComponentType>
   '/reports': { sample: '/reports', load: async () => (await import('@/pages/Reports')).ReportsPage },
   '/emails': { sample: '/emails', load: async () => (await import('@/pages/Emails')).EmailsPage },
   '/integrations': { sample: '/integrations', load: async () => (await import('@/pages/Integrations')).IntegrationsPage },
+  '/integrations/sources/:key': { sample: '/integrations/sources/website', load: async () => (await import('@/pages/SourcePage')).default },
   '/access': { sample: '/access', load: async () => (await import('@/pages/Access')).AccessPage },
   '/users': { sample: '/users', load: async () => (await import('@/pages/Users')).UsersPage },
   '/settings': { sample: '/settings', load: async () => (await import('@/pages/Settings')).SettingsPage },

@@ -134,6 +134,9 @@ export interface RuleSimulation {
   qualified: { already: number; estimated: number | null; rate_with_message: number | null; rate_without: number | null; reason: 'not_enough_history' | null }
   by_day: { date: string; leads: number; messages: number }[]
   examples: { id: string; name: string; status: string | null; at: string; would: string[] }[]
+  /** Every lead counted in leads_affected, up to a cap: the number is the length of this list. */
+  lead_list?: { id: string; name: string; status: string | null; at: string; would: string[] }[]
+  lead_list_capped?: boolean
   basis: 'history'
 }
 

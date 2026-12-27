@@ -57,3 +57,41 @@ describe('report sections render through the shared boards', () => {
     expect(screen.getByTestId('ranked-total').textContent).toBe('—')
   })
 })
+
+describe('the funnel in a report carries the period before only when the data does', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  const funnel = (extra: object) => [
+    { key: 'leads' as const, count: 10, rate: 100, lost: null, ...extra },
+    { key: 'qualified' as const, count: 5, rate: 50, lost: 50, ...extra },
+  ]
+
+  it('draws a change pill per step for a comparing report and none without the earlier figures', () => {
+    const { unmount } = renderWithProviders(<Probe data={{ ...base, funnel: funnel({ previous: 8 }) }}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    expect(screen.getAllByTestId('change-pill')).toHaveLength(2)
+    unmount()
+    renderWithProviders(<Probe data={{ ...base, funnel: funnel({}) }}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    expect(screen.queryAllByTestId('change-pill')).toHaveLength(0)
+  })
+
+  it('a null earlier figure is a dash, never a fall', () => {
+    renderWithProviders(<Probe data={{ ...base, funnel: funnel({ previous: null }) }}>{(ctx) => <FunnelSection ctx={ctx} />}</Probe>)
+    for (const pill of screen.getAllByTestId('change-pill')) expect(pill.getAttribute('data-kind')).toBe('none')
+  })
+})
+
+describe('the ranked boards carry the period before only when the data does', () => {
+  beforeEach(async () => { await i18n.changeLanguage('ar') })
+
+  it('a platform row shows its change, a dash when it was absent before, and nothing without the earlier figures', () => {
+    const rows = [{ key: 'meta', leads: 10, previous: { leads: 5 } }, { key: 'snapchat', leads: 4, previous: { leads: null } }]
+    const { unmount } = renderWithProviders(<Probe data={{ ...base, platforms: rows }}>{(ctx) => <PlatformsSection ctx={ctx} />}</Probe>)
+    const pills = screen.getAllByTestId('change-pill')
+    expect(pills).toHaveLength(2)
+    expect(pills[0]).toHaveTextContent('+100%')
+    expect(pills[1].getAttribute('data-kind')).toBe('none')
+    unmount()
+    renderWithProviders(<Probe data={{ ...base, platforms: [{ key: 'meta', leads: 10 }, { key: 'snapchat', leads: 4 }] }}>{(ctx) => <PlatformsSection ctx={ctx} />}</Probe>)
+    expect(screen.queryAllByTestId('change-pill')).toHaveLength(0)
+  })
+})

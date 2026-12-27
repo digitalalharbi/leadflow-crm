@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\DataRepairController;
 use App\Http\Controllers\Api\V1\DealClosingController;
 use App\Http\Controllers\Api\V1\DecisionBoardController;
 use App\Http\Controllers\Api\V1\DemoController;
+use App\Http\Controllers\Api\V1\DigestCentreController;
 use App\Http\Controllers\Api\V1\EmailDeliveryController;
 use App\Http\Controllers\Api\V1\EmailMessageController;
 use App\Http\Controllers\Api\V1\EmailSettingsController;
@@ -58,6 +59,7 @@ use App\Http\Controllers\Api\V1\GitHubWebhookController;
 use App\Http\Controllers\Api\V1\GoogleLoginController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\HistoryImportController;
 use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InboxAutoReplyController;
 use App\Http\Controllers\Api\V1\InboxController;
@@ -125,6 +127,7 @@ use App\Http\Controllers\Api\V1\SalesCapacityController;
 use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
+use App\Http\Controllers\Api\V1\SalesTeamController;
 use App\Http\Controllers\Api\V1\SavedViewController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SelfApprovalController;
@@ -351,7 +354,7 @@ Route::prefix('v1')->group(function () {
     | Authenticated
     |--------------------------------------------------------------------------
     */
-    Route::middleware(['auth:sanctum', 'tenant', RequireWorkspaceMfa::class, RequireVerifiedEmail::class, 'support.guard', 'company', 'project.scope', 'permission', 'hide.fields'])->group(function () {
+    Route::middleware(['auth:sanctum', 'tenant', 'presence', RequireWorkspaceMfa::class, RequireVerifiedEmail::class, 'support.guard', 'company', 'project.scope', 'permission', 'hide.fields'])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/auth/logout-all', [AuthController::class, 'logoutAll']);
@@ -407,6 +410,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
             Route::get('/recommended-actions', [RecommendedActionController::class, 'index']);
+            Route::get('/recommended-actions/impact', [RecommendedActionController::class, 'impact']);
             Route::post('/recommended-actions', [RecommendedActionController::class, 'store']);
             Route::post('/recommended-actions/{uuid}/approve', [RecommendedActionController::class, 'approve'])->whereUuid('uuid');
             Route::post('/recommended-actions/{uuid}/execute', [RecommendedActionController::class, 'execute'])->whereUuid('uuid');
@@ -414,6 +418,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/recommended-actions/{uuid}/measure', [RecommendedActionController::class, 'measure'])->whereUuid('uuid');
             Route::get('/anomaly-settings', [AnomalySettingsController::class, 'show']);
             Route::patch('/anomaly-settings', [AnomalySettingsController::class, 'update']);
+            Route::get('/digest-centre', [DigestCentreController::class, 'show']);
+            Route::patch('/digest-centre', [DigestCentreController::class, 'update']);
+            Route::post('/digest-centre/preview', [DigestCentreController::class, 'preview']);
             Route::get('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'show']);
             Route::patch('/settings/inbox-auto-replies', [InboxAutoReplyController::class, 'update']);
             Route::get('/settings/self-approval', [SelfApprovalController::class, 'show']);
@@ -551,6 +558,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/sales/goals', [SalesGoalController::class, 'index']);
             Route::put('/sales/goals', [SalesGoalController::class, 'update']);
             Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');
+            Route::get('/sales/teams', [SalesTeamController::class, 'index']);
+            Route::post('/sales/teams', [SalesTeamController::class, 'store']);
+            Route::put('/sales/teams/{uuid}', [SalesTeamController::class, 'update'])->whereUuid('uuid');
             Route::put('/pipeline/leads/{uuid}/value', [PipelineController::class, 'setValue']);
 
             // Follow-ups
@@ -708,6 +718,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
+            Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
+            Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/submissions', [LandingFormController::class, 'submissions'])->whereUuid('uuid');
             Route::get('/tracking/domains', [LandingDomainController::class, 'index']);
             Route::post('/tracking/domains', [LandingDomainController::class, 'store']);
@@ -885,6 +897,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
+            Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');
             Route::get('/creatives/{uuid}/drafts', [CreativeController::class, 'drafts'])->whereUuid('uuid');
             Route::post('/creatives/{uuid}/drafts', [CreativeController::class, 'store'])->whereUuid('uuid');
@@ -1083,7 +1096,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/imports', [ImportController::class, 'index']);
             Route::post('/imports', [ImportController::class, 'upload']);
             Route::get('/imports/{uuid}', [ImportController::class, 'show']);
+            Route::post('/imports/{uuid}/preview', [ImportController::class, 'preview'])->middleware('throttle:30,1');
             Route::post('/imports/{uuid}/process', [ImportController::class, 'process']);
+            Route::post('/imports/{uuid}/history/dry-run', [HistoryImportController::class, 'dryRun'])->middleware('throttle:20,1');
+            Route::post('/imports/{uuid}/history/approve', [HistoryImportController::class, 'approve'])->middleware('throttle:10,1');
+            Route::post('/imports/{uuid}/history/rollback', [HistoryImportController::class, 'rollback'])->middleware('throttle:10,1');
 
             /*
              * Sales demo helper. Registered only outside production: it creates a

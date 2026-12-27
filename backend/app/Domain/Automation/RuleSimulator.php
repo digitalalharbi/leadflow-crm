@@ -101,8 +101,9 @@ class RuleSimulator
                     }
                 }
 
-                if (count($examples) < 5) {
-                    $examples[] = ['id' => $lead->uuid, 'name' => $lead->full_name, 'status' => $then->status?->value, 'at' => $at->toIso8601String(), 'would' => array_values(array_unique($did))];
+                // One row per lead, the first time it would have been touched: the list behind the count (capped, and says so).
+                if (! isset($examples[$lead->uuid]) && count($examples) < self::LIST_CAP) {
+                    $examples[$lead->uuid] = ['id' => $lead->uuid, 'name' => $lead->full_name, 'status' => $then->status?->value, 'at' => $at->toIso8601String(), 'would' => array_values(array_unique($did))];
                 }
 
                 return $sent;
@@ -139,13 +140,18 @@ class RuleSimulator
             'other' => $other,
             'qualified' => ['already' => $qualifiedNow] + $this->estimate($user, $since, $affected->unique()->count(), $messaged->unique()->count()),
             'by_day' => $this->fill($byDay, $days),
-            'examples' => $examples,
+            'examples' => array_slice(array_values($examples), 0, 5),
+            // Every lead counted above, up to the cap, so the number on the screen is the length of a list one can open.
+            'lead_list' => array_values($examples),
+            'lead_list_capped' => $affected->unique()->count() > count($examples),
             // Said once, in the data: the screen words it.
             'basis' => 'history',
         ];
     }
 
     /** Run something with the clock set to a past moment, and put it back. */
+    private const LIST_CAP = 200;
+
     private function asOf(Carbon $moment, callable $work): mixed
     {
         Carbon::setTestNow($moment);

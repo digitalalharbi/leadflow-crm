@@ -274,4 +274,21 @@ class RuleSimulationTest extends TestCase
         $this->assertGreaterThan($rich['rate_without'], $rich['rate_with_message']);
         $this->assertNull($rich['reason']);
     }
+
+    public function test_the_count_is_the_length_of_the_list_and_another_workspace_sees_none_of_it(): void
+    {
+        $rule = $this->rule();
+        foreach (range(1, 5) as $i) {
+            $this->lead(['created_at' => now()->subDays($i % 3)]);
+        }
+
+        $sim = $this->simulate($rule);
+
+        $this->assertSame($sim['leads_affected'], count($sim['lead_list']), 'the number is the list');
+        $this->assertCount(count($sim['lead_list']), array_unique(array_column($sim['lead_list'], 'id')), 'one row per lead');
+        $this->assertFalse($sim['lead_list_capped']);
+
+        $other = $this->provisionTenant('Sim Other');
+        $this->actingAs($other['admin'])->getJson("/api/v1/automation/rules/{$rule->uuid}/simulate")->assertNotFound();
+    }
 }

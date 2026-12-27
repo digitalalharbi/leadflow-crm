@@ -44,7 +44,7 @@ class ReservationService
     /**
      * One open reservation per lead: asking twice is still holding once.
      *
-     * @param  array{amount_minor?:?int, expires_at?:mixed, notes?:?string}  $data
+     * @param  array{amount_minor?:?int, expires_at?:mixed, notes?:?string, decision_reason?:?string}  $data
      */
     public function create(Lead $lead, ?User $actor, ?Property $property = null, array $data = []): Reservation
     {
@@ -102,7 +102,7 @@ class ReservationService
 
             $property?->forceFill(['status' => 'reserved'])->save();
 
-            $this->activities->log($lead, ActivityType::ReservationCreated, $actor, null, ['reservation_id' => $reservation->uuid, 'property_id' => $property?->uuid]);
+            $this->activities->log($lead, ActivityType::ReservationCreated, $actor, null, ['reservation_id' => $reservation->uuid, 'property_id' => $property?->uuid], $data['decision_reason'] ?? null);
             app(EventRecorder::class)->outcome($lead, EventType::Reservation, ['reservation' => $reservation->uuid], $reservation->uuid);
             ImportantAlerts::aboutLead('reservation_created', $lead, [], true);
             // The signal a campaign can be optimised on, long before the sale.

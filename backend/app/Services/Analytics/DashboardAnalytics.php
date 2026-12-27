@@ -7,6 +7,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\PipelineOverview;
 use App\Enums\LeadStatus;
 use App\Enums\LeadTemperature;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -193,17 +194,13 @@ class DashboardAnalytics
     public function dailySeries(Builder $query, int $days = 14): array
     {
         $rows = (clone $query)
-            ->where('leads.created_at', '>=', now()->subDays($days - 1)->startOfDay())
-            ->selectRaw('date(leads.created_at) as day, count(*) as total')
-            ->groupBy(DB::raw('date(leads.created_at)'))
+            ->where('leads.created_at', '>=', WorkspaceDay::daysAgo($days - 1))
+            ->selectRaw(WorkspaceDay::sqlDay('leads.created_at').' as day, count(*) as total')
+            ->groupBy(DB::raw(WorkspaceDay::sqlDay('leads.created_at')))
             ->pluck('total', 'day');
 
-        return collect(range($days - 1, 0))
-            ->map(function (int $ago) use ($rows) {
-                $day = now()->subDays($ago)->toDateString();
-
-                return ['key' => $day, 'count' => (int) ($rows[$day] ?? 0)];
-            })->all();
+        return collect(WorkspaceDay::lastDays($days))
+            ->map(fn (string $day) => ['key' => $day, 'count' => (int) ($rows[$day] ?? 0)])->all();
     }
 
     /**

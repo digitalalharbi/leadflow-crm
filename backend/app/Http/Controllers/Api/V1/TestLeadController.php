@@ -53,6 +53,9 @@ class TestLeadController extends Controller
 
         $lead = Lead::withTestLeads()->where('uuid', $uuid)->firstOrFail();
 
+        // Only the diagnostic's own lead is read here: a real lead's name, score and owner are not this screen's to give.
+        abort_unless($lead->is_test, 404);
+
         $runs = AutomationRun::where('lead_id', $lead->id)->with('rule:id,uuid,name')->get();
 
         return ApiResponse::success([

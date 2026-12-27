@@ -36,7 +36,7 @@ class SourceCatchUp
 
     public function supports(Integration $integration): bool
     {
-        return in_array($integration->provider, self::SUPPORTED, true) && $this->registry->has($integration->provider) && $this->registry->get($integration->provider)->pullsLeads();
+        return in_array($integration->provider, self::SUPPORTED, true) && $this->registry->has($integration->provider) && $this->registry->get($integration->provider)->pullsLeadsFor($integration);
     }
 
     /** The source's own numbers: filed events, and the distinct people they belong to. */

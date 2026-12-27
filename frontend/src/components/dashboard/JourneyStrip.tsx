@@ -24,7 +24,7 @@ const STEPS: Record<StepKey, { Icon: LucideIcon; to: string }> = {
   automated: { Icon: Workflow, to: '/automation' },
   reached: { Icon: MessageSquareShare, to: '/leads' },
   followed: { Icon: CalendarCheck, to: '/follow-ups' },
-  waiting: { Icon: Users, to: '/work' },
+  waiting: { Icon: Users, to: '/leads?view=team_waiting' },
   closed: { Icon: Sparkles, to: '/pipeline' },
 }
 

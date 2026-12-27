@@ -2,6 +2,8 @@
 
 namespace App\Domain\Mail;
 
+use App\Domain\Digest\DigestTranslation;
+
 /** A digest, rendered. The composer decides what is in it; this only dresses it. */
 class DigestEmail
 {
@@ -10,9 +12,12 @@ class DigestEmail
      * @param  list<array{title:string,body:string}>  $rollup
      * @return array{subject:string,html:string}
      */
-    public static function compose(array $digest, array $rollup, ?string $workspace = null): array
+    public static function compose(array $digest, array $rollup, ?string $workspace = null, ?string $locale = null): array
     {
+        $locale = $locale === 'en' ? 'en' : 'ar';
+        $digest = $locale === 'en' ? DigestTranslation::toEnglish($digest) : $digest;
         $html = view('emails.digest', [
+            'locale' => $locale,
             'title' => $digest['title'],
             'digest' => $digest,
             'rollup' => $rollup,

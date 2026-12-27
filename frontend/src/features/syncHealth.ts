@@ -18,6 +18,13 @@ export interface SyncRunShape {
   error: string | null
 }
 
+/** What became of the deliveries a pushed source received, by cause. A null count is a dash: nothing was ever counted. */
+export const INBOUND_KINDS = ['refused', 'stale', 'malformed', 'failed', 'replay', 'duplicate'] as const
+export type InboundKind = (typeof INBOUND_KINDS)[number]
+/** The kinds that mean a delivery was not taken; replay and duplicate are information, not trouble. */
+export const INBOUND_TROUBLE: readonly InboundKind[] = ['refused', 'stale', 'malformed', 'failed']
+export type InboundTally = Record<InboundKind, { count: number | null; last_at: string | null }>
+
 export interface SyncSource {
   id: string
   provider: string
@@ -32,6 +39,10 @@ export interface SyncSource {
   connection?: { status: ConnectionStatus; reason: string | null }
   delivery?: { status: DeliveryStatus; reason: string | null; last_event_at: string | null }
   signature_rejections?: { count: number; last_at: string | null }
+  /** Pushed sources only; null for a source we pull. */
+  inbound?: InboundTally | null
+  /** Pushed sources only: the quiet hours after which it is silent, and the owner's own number (null: measured or the type's default). */
+  silence?: { hours: number; owner: number | null } | null
   last_event_at: string | null
   next_run_at: string | null
   last_error: string | null
@@ -62,6 +73,9 @@ export function runSegments(run: SyncRunShape | null): { key: 'created' | 'updat
   if (total === 0) return []
   return parts.filter((part) => part.value > 0).map((part) => ({ ...part, pct: (part.value / total) * 100 }))
 }
+
+/** The numbers offered as chips for how long a pushed source may stay quiet; null is automatic. */
+export const SILENCE_CHOICES: readonly (number | null)[] = [null, 6, 12, 24, 72, 168, 336]
 
 /** Tone per state, as the product's own semantic colours. */
 export const SYNC_TONE: Record<SyncState, string> = {

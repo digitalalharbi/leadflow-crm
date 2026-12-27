@@ -27,7 +27,7 @@ describe('the journey strip', () => {
     // The two window steps open the list from the same first day the server counted from.
     expect(container.querySelector('a[href="/leads?arrived_from=2026-11-20"]')).not.toBeNull()
     expect(container.querySelector('a[href="/leads?reached_from=2026-11-20"]')).not.toBeNull()
-    expect(container.querySelector('a[href="/work"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/leads?view=team_waiting"]')).not.toBeNull()
   })
 
   it('links the automation step for somebody who holds automation.view', async () => {

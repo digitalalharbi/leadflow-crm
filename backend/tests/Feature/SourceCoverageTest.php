@@ -91,7 +91,8 @@ class SourceCoverageTest extends TestCase
         $this->source($this->b, 5, 4);
         // A returning registration on a lead that already has a new one still counts that person once.
         $this->asTenant($this->a['tenant'], function () {
-            $lead = Lead::query()->first();
+            // A lead that arrived new: an unordered first() could pick one that is already a returning person, and that is counted once.
+            $lead = Lead::query()->whereIn('id', LeadSourceEvent::query()->where('was_duplicate', false)->select('lead_id'))->orderBy('id')->firstOrFail();
             LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'was_duplicate' => true, 'provider_lead_id' => 'again', 'payload' => [], 'received_at' => now()->subHour()]);
             LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'meta', 'was_duplicate' => true, 'provider_lead_id' => 'again2', 'payload' => [], 'received_at' => now()->subMinutes(30)]);
         });

@@ -8,6 +8,7 @@ use App\Models\Ad;
 use App\Models\CreativeDraft;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -24,7 +25,7 @@ final class CreativePerformance
     /** @return list<array<string, mixed>> */
     public function rows(int $days = 30, ?string $platform = null, ?int $campaignId = null, ?CarbonImmutable $end = null): array
     {
-        $to = $end ?? CarbonImmutable::today();
+        $to = $end ?? WorkspaceDay::today();
         $from = $to->subDays($days - 1);
 
         $ads = Ad::query()->with(['creative', 'campaign:id,uuid,name,platform,currency,external_id', 'adSet:id,uuid,name,external_id'])
@@ -41,8 +42,13 @@ final class CreativePerformance
 
         $platformNumbers = MetricSnapshot::query()->whereIn('ad_id', $ids)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->selectRaw('ad_id, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
+            ->selectRaw('ad_id, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks, sum(video_views) as video_views, sum(video_p25) as video_p25, sum(video_p50) as video_p50, sum(video_p75) as video_p75, sum(video_p100) as video_p100')
             ->groupBy('ad_id')->get()->keyBy('ad_id');
+
+        // Reach and frequency are distinct-people figures per day: the latest day the platform reported one, never a sum over days.
+        $reach = MetricSnapshot::query()->whereIn('ad_id', $ids)->whereNotNull('reach')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('ad_id')->orderByDesc('date')->get(['ad_id', 'date', 'reach', 'frequency'])->unique('ad_id')->keyBy('ad_id');
 
         // "Qualified" is the one funnel rule every other screen uses, and revenue is what won leads were worth, nothing else.
         $crm = Lead::query()->whereIn('ad_ref_id', $ids)
@@ -63,7 +69,7 @@ final class CreativePerformance
         $drafts = CreativeDraft::query()->whereIn('ad_id', $ids)->where('status', 'draft')
             ->selectRaw('ad_id, count(*) as n')->groupBy('ad_id')->pluck('n', 'ad_id');
 
-        return $ads->map(function (Ad $ad) use ($platformNumbers, $crm, $fatigue, $drafts, $lostBy) {
+        return $ads->map(function (Ad $ad) use ($reach, $platformNumbers, $crm, $fatigue, $drafts, $lostBy) {
             $p = $platformNumbers->get($ad->id);
             $c = $crm->get($ad->id);
             $impressions = (int) ($p->impressions ?? 0);
@@ -87,6 +93,9 @@ final class CreativePerformance
                     'body' => $ad->creative->body,
                     'thumbnail_url' => $ad->creative->thumbnail_url ?? $ad->creative->media_url,
                 ] : null,
+                // Absent (null) when the platform did not report it; a reported zero stays 0. Reach is one day's own figure, not a total.
+                'reach' => ($r = $reach->get($ad->id)) ? ['date' => $r->date->toDateString(), 'value' => (int) $r->reach, 'frequency' => $r->frequency === null ? null : (float) $r->frequency] : null,
+                'video' => $p && $p->video_views !== null ? ['views' => (int) $p->video_views, 'p25' => $this->n($p->video_p25), 'p50' => $this->n($p->video_p50), 'p75' => $this->n($p->video_p75), 'p100' => $this->n($p->video_p100)] : null,
                 'spend' => $spendMinor !== null ? round($spendMinor / 100, 2) : null,
                 'impressions' => $p ? $impressions : null,
                 'clicks' => $p ? (int) $p->clicks : null,
@@ -107,5 +116,10 @@ final class CreativePerformance
                 'drafts' => (int) ($drafts[$ad->id] ?? 0),
             ];
         })->sortByDesc(fn ($r) => [$r['qualified'], $r['leads']])->values()->all();
+    }
+
+    private function n(mixed $v): ?int
+    {
+        return $v === null ? null : (int) $v;
     }
 }

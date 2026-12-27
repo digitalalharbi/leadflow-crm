@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Leads\JourneyWindow;
-use App\Domain\Leads\LeadClassification;
-use App\Enums\LeadStatus;
+use App\Domain\Leads\LeadCounters;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AutomationRun;
@@ -37,8 +36,8 @@ class JourneyController extends Controller
         $user = $request->user();
         $days = min(max((int) $request->input('days', 7), 1), 90);
         // The window starts at the workspace's own midnight, the same instant the lists it links to use.
-        $from = WorkspaceDay::daysAgo($days);
-        $since = WorkspaceDay::startOf($from);
+        $since = WorkspaceDay::daysAgo($days);
+        $from = $since->copy()->setTimezone(WorkspaceDay::zone())->toDateString();
 
         $visible = fn () => Lead::query()->visibleTo($user)->reorder()->select('leads.id');
 
@@ -55,10 +54,7 @@ class JourneyController extends Controller
             ->whereIn('lead_id', $visible())->distinct()->count('lead_id');
 
         // Waiting for the team now: open, and worth a person's time.
-        $waiting = Lead::query()->visibleTo($user)->reorder()
-            ->whereNotIn('status', [LeadStatus::Won->value, LeadStatus::Lost->value, LeadStatus::Invalid->value, LeadStatus::NoResponse->value])
-            ->whereRaw('('.LeadClassification::sql('leads').") in ('priority', 'hot', 'qualified')")
-            ->count();
+        $waiting = LeadCounters::apply(Lead::query()->visibleTo($user)->reorder(), 'team_waiting')->count();
 
         $closed = [
             'appointments' => Appointment::query()

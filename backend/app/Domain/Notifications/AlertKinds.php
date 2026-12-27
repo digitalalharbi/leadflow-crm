@@ -30,6 +30,7 @@ class AlertKinds
         'interest_sla_due_soon' => 'sla_breach',
         'interest_sla_breached' => 'sla_breach',
         'interest_sla_escalated' => 'sla_breach',
+        'reply_overdue_backlog' => 'sla_breach',
         'sla' => 'sla_breach',
         'automation_failed' => 'automation_failure',
         'agent_failed' => 'automation_failure',

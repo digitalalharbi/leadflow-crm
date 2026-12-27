@@ -48,6 +48,16 @@ class EmailInboundController extends Controller
             return ApiResponse::error('not_found', null, 404);
         }
 
+        // Proven sender, empty or unreadable body: counted on the platform's own tally (no workspace to name), still answered 200
+        // because a provider retries anything else and an empty body will not improve.
+        if ($request->all() === []) {
+            try {
+                WhatsappEvent::recordRejection(null, null, null, 'email_inbound_malformed');
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         $events = $this->normalise($request);
         $handled = ['replies' => 0, 'bounces' => 0, 'delivered' => 0, 'unmatched' => 0];
 

@@ -6,6 +6,7 @@ use App\Models\Ad;
 use App\Models\Campaign;
 use App\Models\Creative;
 use App\Models\Lead;
+use App\Models\LeadAttribution;
 use App\Models\MetricSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -80,5 +81,48 @@ class AdDiscoveryTest extends TestCase
         $this->assertSame('CR1', $rows[0]['creative_id']);
         $this->assertSame(2, $rows[0]['ads']);
         $this->assertGreaterThan(50, $rows[0]['fatigue']);
+    }
+
+    public function test_content_splits_attribution_and_keeps_each_platforms_claim_apart_from_what_we_received(): void
+    {
+        $a = $this->provisionTenant('Disc E');
+        $b = $this->provisionTenant('Disc F');
+        $make = function (array $t, string $status) {
+            $this->asTenant($t['tenant'], function () use ($t, $status) {
+                $cr = Creative::create(['platform' => 'meta', 'external_id' => 'CRX', 'name' => 'محتوى', 'format' => 'video']);
+                foreach (['meta' => 'm1', 'tiktok' => 't1'] as $platform => $ext) {
+                    $c = Campaign::create(['platform' => $platform, 'external_id' => 'c'.$ext, 'name' => 'ك', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']);
+                    $ad = Ad::create(['campaign_id' => $c->id, 'creative_id' => $cr->id, 'external_id' => $ext, 'name' => $ext, 'status' => 'active']);
+                    if ($platform === 'meta') {
+                        MetricSnapshot::create(['platform' => 'meta', 'level' => 'ad', 'campaign_id' => $c->id, 'ad_id' => $ad->id, 'date' => now()->toDateString(), 'impressions' => 100, 'clicks' => 5, 'leads' => 7, 'currency' => 'SAR']);
+                    }
+                    foreach ([$status, null] as $st) {
+                        $lead = Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665065'.self::uniqueDigits(5), 'status' => 'new', 'platform' => $platform, 'campaign_id' => 'c'.$ext, 'ad_id' => $ext, 'campaign_ref_id' => $c->id, 'ad_ref_id' => $ad->id, 'assigned_to' => $t['admin']->id]);
+                        $st && LeadAttribution::create(['lead_id' => $lead->id, 'status' => $st, 'window_days' => 30, 'is_current' => true, 'computed_at' => now()]);
+                    }
+                }
+            });
+        };
+        $make($a, 'inferred');
+        $make($b, 'verified'); // another workspace, the same content id
+
+        $row = $this->actingAs($a['admin'])->getJson('/api/v1/ad-discovery')->assertOk()->json('data.content.0');
+        $this->assertSame(4, $row['leads']);
+        $this->assertSame(2, $row['attribution']['inferred']['count']);
+        $this->assertSame(0, $row['attribution']['verified']['count']);
+        $this->assertSame(2, $row['attribution']['none']['count']);
+        $this->assertSame($row['leads'], collect($row['attribution'])->sum('count'));
+        foreach ($row['attribution'] as $part) {
+            $q = parse_url($part['href'], PHP_URL_QUERY);
+            $this->assertSame($part['count'], (int) $this->getJson('/api/v1/leads?'.$q.'&per_page=100')->assertOk()->json('meta.total'));
+        }
+
+        $by = collect($row['by_platform'])->keyBy('platform');
+        $this->assertSame(7, $by['meta']['claimed']);
+        $this->assertSame(2, $by['meta']['received']);
+        $this->assertNull($by['tiktok']['claimed']); // it sent nothing: a dash, not zero
+        $this->assertSame(2, $by['tiktok']['received']);
+        $this->assertNull($row['asset_claims']['value']);
+        $this->assertSame('not_stored_per_asset', $row['asset_claims']['reason']);
     }
 }

@@ -75,9 +75,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'hot_lead', 'عميل باهتمام مرتفع', "{$lead->full_name} صار اهتمامه مرتفعًا".self::about($lead).' — اتصل به الآن.', $lead->uuid, null, 'critical',
-        ));
+        self::fromTemplate('hot_lead', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
     }
 
     /** The customer showed they are coming toward us: the owner should be the next voice they hear. Once per lead. */
@@ -87,9 +85,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'interested_lead', 'عميل مهتم', "{$lead->full_name} أبدى اهتمامًا".self::about($lead).' — تواصل معه قبل غيرك.'.self::suggestion($lead), $lead->uuid, null, 'warning',
-        ));
+        self::fromTemplate('interested_lead', self::recipients($lead), self::leadVariables($lead) + ['suggestion' => self::suggestion($lead)], $lead->uuid, null);
     }
 
     /**
@@ -109,9 +105,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($lead->tenant_id, $lead), new ImportantNotification(
-                'new_lead', 'عميل جديد بلا مسؤول', "{$lead->full_name}".self::about($lead).' — أسنده إلى مندوب.', $lead->uuid, null, 'warning',
-            ));
+            self::fromTemplate('new_lead_unowned', self::managers($lead->tenant_id, $lead), self::leadVariables($lead), $lead->uuid, null);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -142,17 +136,9 @@ class ImportantAlerts
 
             $view = $channel === 'email' ? 'email' : 'whatsapp';
 
+            self::fromTemplate($channel === 'email' ? 'customer_reply_email' : 'customer_reply_whatsapp', self::recipients($lead), self::leadVariables($lead), $lead->uuid, "/leads/{$lead->uuid}?view={$view}");
             // Open until somebody answers (the sweep tells the managers once if nobody did; an answer closes it).
             AlertLedger::raise("reply:{$lead->id}", 525600, 525600);
-
-            self::send(self::recipients($lead), new ImportantNotification(
-                'customer_reply',
-                $channel === 'email' ? 'ردّ عميل بالبريد' : 'ردّ عميل على واتساب',
-                "{$lead->full_name} ردّ عليك".self::about($lead).' — جاوبه الآن.',
-                $lead->uuid,
-                "/leads/{$lead->uuid}?view={$view}",
-                'warning',
-            ));
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -169,9 +155,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($tenantId), new ImportantNotification(
-                'customer_reply_unassigned', 'ردّ واتساب يحتاج إسناد', 'وصلت رسالة واتساب من عميل له أكثر من فرصة — حدّد الفرصة الصحيحة.', null, '/inbox?view=needs_assignment', 'warning',
-            ));
+            self::fromTemplate('customer_reply_unassigned', self::managers($tenantId), [], null, '/inbox?view=needs_assignment');
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['tenant' => $tenantId, 'error' => $e->getMessage()]);
         }
@@ -185,17 +169,9 @@ class ImportantAlerts
                 return;
             }
 
+            self::fromTemplate('message_approval_needed', self::managers($lead->tenant_id, $lead), self::leadVariables($lead) + ['by' => $by], $lead->uuid, '/automation?tab=history');
             // Open until it is decided (the sweep says it once more to the managers; a decision closes it).
             AlertLedger::raise("approval:{$lead->id}:{$channel}", 525600, 525600);
-
-            self::send(self::managers($lead->tenant_id, $lead), new ImportantNotification(
-                'message_approval_needed',
-                'رسالة بانتظار اعتمادك',
-                "{$by} اقترح رسالة إلى {$lead->full_name}".self::about($lead).' — ولن تُرسل قبل موافقتك.',
-                $lead->uuid,
-                '/automation?tab=history',
-                'warning',
-            ));
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['lead' => $lead->id, 'error' => $e->getMessage()]);
         }
@@ -215,13 +191,14 @@ class ImportantAlerts
     }
 
     /** " — مشروع X · عبر ميتا": which project and where the customer came from, for every alert about a lead. */
-    public static function about(Lead $lead): string
+    public static function about(Lead $lead, ?string $locale = null): string
     {
         $project = $lead->project_id ? ($lead->project?->name ?? Project::withoutGlobalScopes()->whereKey($lead->project_id)->value('name')) : null;
         $platform = $lead->platform ? Platform::labelFor((string) ($lead->platform instanceof \BackedEnum ? $lead->platform->value : $lead->platform)) : null;
         // A project already named "مشروع …" is not called "مشروع مشروع …".
         $project = $project !== null ? preg_replace('/^مشروع\s+/u', '', $project) : null;
-        $parts = array_filter([$project ? "مشروع {$project}" : null, $platform ? "عبر {$platform}" : null]);
+        $en = $locale === 'en';
+        $parts = array_filter([$project ? ($en ? "Project {$project}" : "مشروع {$project}") : null, $platform ? ($en ? "via {$platform}" : "عبر {$platform}") : null]);
 
         return $parts === [] ? '' : ' — '.implode(' · ', $parts);
     }
@@ -232,9 +209,26 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'reservation_intent', 'عميل يريد الحجز', "{$lead->full_name} يريد حجز وحدة".self::about($lead).' — أكمل معه الآن.', $lead->uuid, null, 'critical',
-        ));
+        self::fromTemplate('reservation_intent', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
+    }
+
+    /**
+     * Interested leads nobody answered in time, as one line to the managers: the number is LeadCounters' `interest_late`,
+     * the very list the link opens. Told once an episode (and louder after a day); closed when the list is empty.
+     */
+    public static function replyOverdueBacklog(int $count): void
+    {
+        if ($count <= 0) {
+            AlertLedger::recover('reply_overdue_backlog');
+
+            return;
+        }
+
+        if (AlertLedger::raise('reply_overdue_backlog', 240, 1440) === AlertLedger::QUIET) {
+            return;
+        }
+
+        self::fromTemplate('reply_overdue_backlog', self::managers(), ['count' => $count], null, '/leads?view=interest_late');
     }
 
     /** A connected platform that has stopped delivering or reporting: once per platform per day, to the managers. */
@@ -245,9 +239,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification(
-            'tracking_failure', "عطل في التتبع — {$label}", $why, null, '/tracking', 'critical',
-        ));
+        self::fromTemplate('tracking_failure', self::managers(), ['label' => $label, 'why' => $why], null, '/tracking');
     }
 
     /** The platform's tracking is healthy again: the episode closes, and a new failure is told at once. */
@@ -295,9 +287,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'appointment_requested', 'عميل يطلب موعدًا', "{$lead->full_name} طلب موعد زيارة".self::about($lead).' — احجزه الآن.', $lead->uuid, null, 'critical',
-        ));
+        self::fromTemplate('appointment_requested', self::recipients($lead), self::leadVariables($lead), $lead->uuid, null);
     }
 
     public static function highValue(Lead $lead): void
@@ -310,9 +300,7 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::recipients($lead), new ImportantNotification(
-            'high_value_lead', 'عميل عالي القيمة', "{$lead->full_name}".self::about($lead).' — ميزانية تتجاوز '.number_format($from).' ر.س.', $lead->uuid, null, 'warning',
-        ));
+        self::fromTemplate('high_value_lead', self::recipients($lead), self::leadVariables($lead) + ['from' => number_format($from)], $lead->uuid, null);
     }
 
     /** One per rule per day: a rule that fails on forty leads is one message, not forty. */
@@ -325,10 +313,10 @@ class ImportantAlerts
         // The link opens that rule's own history (the failed steps are in it), not the whole automation screen.
         $ruleUuid = $ruleId ? AutomationRule::query()->whereKey($ruleId)->value('uuid') : null;
 
-        self::send(self::managers(), new ImportantNotification(
-            'automation_failed', 'فشل في الأتمتة', trim(($ruleName ? "القاعدة «{$ruleName}»: " : '').($why ?? 'لم يُنفَّذ إجراء.')), null,
-            $ruleUuid ? '/automation?tab=history&rule='.$ruleUuid : '/automation', 'warning',
-        ));
+        self::fromTemplate('automation_failed', self::managers(), [
+            'rule_prefix' => fn (string $locale) => $ruleName ? ($locale === 'en' ? "Rule “{$ruleName}”: " : "القاعدة «{$ruleName}»: ") : '',
+            'why' => fn (string $locale) => $why ?? ($locale === 'en' ? 'No action was carried out.' : 'لم يُنفَّذ إجراء.'),
+        ], null, $ruleUuid ? '/automation?tab=history&rule='.$ruleUuid : '/automation');
     }
 
     /** An agent the workspace wrote failed and its retries are spent: one message per agent per day, to the managers. */
@@ -338,9 +326,10 @@ class ImportantAlerts
             return;
         }
 
-        self::send(self::managers(), new ImportantNotification(
-            'agent_failed', 'تعذّر تشغيل وكيل', trim("الوكيل «{$agentName}»: ".($why ? mb_substr($why, 0, 160) : 'لم يكتمل التشغيل.')), null, '/agents', 'warning',
-        ));
+        self::fromTemplate('agent_failed', self::managers(), [
+            'agent_name' => $agentName,
+            'why' => fn (string $locale) => $why ? mb_substr($why, 0, 160) : ($locale === 'en' ? 'The run did not finish.' : 'لم يكتمل التشغيل.'),
+        ], null, '/agents');
     }
 
     /** A template about a lead, in each person's own language: its owner, and the people above them when asked. */
@@ -465,15 +454,23 @@ class ImportantAlerts
         }
     }
 
-    private static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
+    public static function fromTemplate(string $template, Collection $people, array $variables, ?string $leadUuid, ?string $link): void
     {
         foreach ($people as $person) {
-            $copy = NotificationTemplates::render($template, $person->locale, $variables);
+            // A variable that depends on the reader's language is given as a function of it.
+            $mine = array_map(fn ($value) => $value instanceof \Closure ? $value($person->locale === 'en' ? 'en' : 'ar') : $value, $variables);
+            $copy = NotificationTemplates::render($template, $person->locale, $mine);
 
             if ($copy !== null) {
                 $person->notify(new ImportantNotification($copy['kind'], $copy['title'], $copy['body'], $leadUuid, $link, $copy['severity']));
             }
         }
+    }
+
+    /** The lead's name and, in the reader's language, which project and source it came from. */
+    private static function leadVariables(Lead $lead): array
+    {
+        return ['lead_name' => $lead->full_name, 'about' => fn (string $locale) => self::about($lead, $locale)];
     }
 
     /** @return Collection<int,User> */
@@ -500,14 +497,7 @@ class ImportantAlerts
                 return;
             }
 
-            self::send(self::managers($rule->tenant_id), new ImportantNotification(
-                'rule_daily_cap',
-                'قاعدة بلغت سقفها اليومي',
-                "«{$rule->name}» نفّذت {$rule->daily_action_cap} إجراءً اليوم وتوقفت حتى الغد.",
-                null,
-                '/automation?tab=history&rule='.$rule->uuid,
-                'warning',
-            ));
+            self::fromTemplate('rule_daily_cap', self::managers($rule->tenant_id), ['rule_name' => $rule->name, 'cap' => $rule->daily_action_cap], null, '/automation?tab=history&rule='.$rule->uuid);
         } catch (\Throwable $e) {
             Log::warning('important_alert_failed', ['rule' => $rule->id, 'error' => $e->getMessage()]);
         }

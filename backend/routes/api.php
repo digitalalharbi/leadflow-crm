@@ -126,6 +126,7 @@ use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\SalesCapacityController;
 use App\Http\Controllers\Api\V1\SalesGoalController;
 use App\Http\Controllers\Api\V1\SalesIntelligenceController;
+use App\Http\Controllers\Api\V1\SalesPaceController;
 use App\Http\Controllers\Api\V1\SalesPerformanceController;
 use App\Http\Controllers\Api\V1\SalesTeamController;
 use App\Http\Controllers\Api\V1\SavedViewController;
@@ -408,6 +409,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/insights', [InsightController::class, 'index']);
             Route::get('/kpis', [InsightController::class, 'kpis']);
             Route::get('/analytics/breakdown', [InsightController::class, 'breakdown']);
+            Route::get('/analytics/periods', [InsightController::class, 'periods']);
             Route::get('/insights/recommendations', [InsightController::class, 'recommendations']);
             Route::get('/audit', AuditTrailController::class);
             Route::post('/anomalies/{uuid}/dismiss', [InsightController::class, 'dismiss'])->whereUuid('uuid');
@@ -559,6 +561,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/pipeline/win-loss', [PipelineController::class, 'winLoss']);
             Route::put('/pipeline/stage-probabilities', [PipelineController::class, 'setProbabilities']);
             Route::get('/sales/capacity', [SalesCapacityController::class, 'index']);
+            Route::get('/sales/pace', [SalesPaceController::class, 'index']);
             Route::get('/sales/goals', [SalesGoalController::class, 'index']);
             Route::put('/sales/goals', [SalesGoalController::class, 'update']);
             Route::delete('/sales/goals/{uuid}', [SalesGoalController::class, 'destroy'])->whereUuid('uuid');

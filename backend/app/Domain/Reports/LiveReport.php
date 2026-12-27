@@ -34,6 +34,7 @@ use App\Models\ReportShare;
 use App\Models\Reservation;
 use App\Models\TrackingLink;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -180,7 +181,7 @@ class LiveReport
             $days = (int) $from->diffInDays($to->startOfDay()) + 1;
         } else {
             $days = max(1, $days ?? $share->days);
-            $to = CarbonImmutable::today()->endOfDay();
+            $to = WorkspaceDay::today()->endOfDay();
             $from = $to->subDays($days - 1)->startOfDay();
         }
         $prevTo = $from->subDay()->endOfDay();

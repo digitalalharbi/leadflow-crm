@@ -13,6 +13,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Domain\Leads\LeadTags;
 use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
+use App\Domain\Tracking\EntryLevels;
 use App\Domain\Tracking\Forms\FormAftercare;
 use App\Domain\Tracking\LeadOrigins;
 use App\Enums\LeadStatus;
@@ -29,6 +30,7 @@ use App\Models\TrackingLink;
 use App\Models\User;
 use App\Support\Uuid;
 use App\Support\WorkspaceDay;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -56,6 +58,7 @@ class LeadQueryBuilder
 
         $this->applySearch($query, $request->string('search')->toString());
         $this->applyFilters($query, $request);
+        $this->applyLocalDays($query, $request, $user);
         $this->applySort($query, $request);
 
         return $query;
@@ -258,6 +261,28 @@ class LeadQueryBuilder
         is_string($to) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) && $sub->whereRaw("$date <= ?", [$to]);
     }
 
+    /**
+     * Days as the workspace lives them: `day_from` / `day_to` bound when a lead arrived, `won_from` / `won_to` when it was won
+     * (the goals' own clock), each date read in the workspace's timezone (midnight to midnight there), unlike `date_from` / `date_to`,
+     * which read the stored UTC date. A malformed date is ignored.
+     *
+     * @param  Builder<Lead>  $query
+     */
+    private function applyLocalDays(Builder $query, Request $request, User $user): void
+    {
+        $tz = LeadCounters::timezoneFor($user);
+
+        foreach (['day' => 'leads.created_at', 'won' => 'leads.won_at'] as $prefix => $column) {
+            foreach (['from' => ['>=', 'startOfDay'], 'to' => ['<=', 'endOfDay']] as $edge => [$op, $bound]) {
+                $value = $request->input("{$prefix}_{$edge}");
+
+                if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                    $query->where($column, $op, CarbonImmutable::createFromFormat('Y-m-d', $value, $tz)->{$bound}()->utc()->format('Y-m-d H:i:s'));
+                }
+            }
+        }
+    }
+
     private function applyRuleMatch(Builder $query, string $uuid): void
     {
         $rule = Uuid::isValid($uuid) ? AutomationRule::query()->where('uuid', $uuid)->first() : null;
@@ -388,6 +413,8 @@ class LeadQueryBuilder
 
                 return $start === null ? $q : $q->where('leads.created_at', '>=', WorkspaceDay::startOf(Carbon::parse($start)->setTimezone(WorkspaceDay::zone())->toDateString()));
             })
+            // The links centre's «how they arrived» rows open this: the same eligibility and the same CASE as EntryLevels counts by.
+            ->when(in_array($request->input('entry_level'), EntryLevels::LEVELS, true), fn ($q) => $q->whereRaw(LeadCounters::rule('attribution_eligible'))->whereRaw('('.EntryLevels::caseSql().') = ?', [(string) $request->input('entry_level')]))
             ->when($request->boolean('priority'), fn ($q) => LeadCounters::apply($q, 'priority'))
             ->when($request->boolean('wrong_fit'), fn ($q) => LeadCounters::apply($q, 'wrong_fit'))
             ->when($request->boolean('open'), fn ($q) => LeadCounters::apply($q, 'open'))

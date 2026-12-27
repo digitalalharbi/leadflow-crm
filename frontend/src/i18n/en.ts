@@ -11,6 +11,15 @@ export default {
     now: 'Now', before: 'Before', compare: 'Period vs previous', clear: 'Clear', projects: 'Project', owners: 'Owner', platforms: 'Platform',
     from: 'From', to: 'To', otherSources: 'Other',
   },
+  linkFilter: {
+    none: 'None',
+    stalled: 'Stalled',
+    lostReason: 'Lost reason: {{reason}}',
+    campaign: 'Campaign: {{name}}',
+    level: { source: 'Source', account: 'Account', campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad', content: 'Content', form: 'Form' },
+    funnel: { contacted: 'Contacted', qualified: 'Qualified', interested: 'Interested', opportunity: 'Opportunities', booked: 'Booked', visit: 'Visited', reservation: 'Reserved', won: 'Won' },
+    qualification: { qualified: 'Qualified', unqualified: 'Unqualified', pending: 'Pending', unknown: 'Unknown' },
+  },
   dateRange: {
     today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days', last30: 'Last 30 days', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
   },
@@ -2425,6 +2434,11 @@ export default {
     full: 'At most {{count}} tags', saved: 'Tags saved', filter: 'Tag', any: 'All tags',
   },
   leads: {
+    geo: {
+      label: 'Country',
+      source: { stated_form: 'from the form', stated_source: 'from the platform', stated_customer: 'said by the customer', phone_prefix_inferred: 'guessed from the number' },
+      precision: { country: 'country', region: 'region', city: 'city' },
+    },
     formAnswers: 'Form answers',
     classification: 'Classification',
     neverContacted: 'Not contacted yet',
@@ -2616,6 +2630,11 @@ export default {
     propose: 'Propose clearing the stalled ({{count}})', proposeReason: '{{count}} stalled leads across the team: follow them up and measure the effect on the stalled count.',
     title: 'Team load', unassigned: '{{count}} unassigned', heavy: 'Carrying more than the team', fine: 'Normal load', share: '{{n}}% of the team’s leads',
     stalled: 'Their stalled leads', overdue: 'Their overdue follow-ups', stalledShort: 'Stalled', overdueShort: 'Late',
+  },
+  leadPeriods: { title: 'Leads by period', today: 'Today', yesterday: 'Yesterday', last7: '7 days', last30: '30 days', since_launch: 'Since first lead' },
+  salesPace: {
+    title: 'Team pace', day: 'Today', week: 'This week', received: 'Received', attempted: 'Tried', reached: 'Reached', won: 'Won',
+    ahead: 'Ahead of goal', behind: 'Behind goal', expected: 'Expected {{n}}', team: 'Team', none: 'No activity yet',
   },
   salesGoals: {
     title: "This month's goals", none: 'No goal this month', metric: 'Goal type', won: 'Deals', revenue: 'Revenue', who: 'For',

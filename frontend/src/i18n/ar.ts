@@ -11,6 +11,15 @@ export default {
     now: 'الآن', before: 'قبلها', compare: 'الفترة مقابل السابقة', clear: 'مسح', projects: 'المشروع', owners: 'المسؤول', platforms: 'المنصة',
     from: 'من', to: 'إلى', otherSources: 'غيرها',
   },
+  linkFilter: {
+    none: 'بلا',
+    stalled: 'متوقفون',
+    lostReason: 'سبب الخسارة: {{reason}}',
+    campaign: 'الحملة: {{name}}',
+    level: { source: 'المصدر', account: 'الحساب', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان', content: 'المحتوى', form: 'النموذج' },
+    funnel: { contacted: 'تم التواصل', qualified: 'مؤهلون', interested: 'مهتمون', opportunity: 'فرص', booked: 'حجز موعد', visit: 'زاروا', reservation: 'حجزوا', won: 'مبيعات' },
+    qualification: { qualified: 'مؤهل', unqualified: 'غير مؤهل', pending: 'قيد التأهيل', unknown: 'غير محدد' },
+  },
   dateRange: {
     today: 'اليوم', yesterday: 'أمس', last7: 'آخر 7 أيام', last30: 'آخر 30 يومًا', week: 'هذا الأسبوع', month: 'هذا الشهر', lastMonth: 'الشهر الماضي', year: 'السنة الحالية', custom: 'تخصيص', all: 'الكل',
   },
@@ -2593,6 +2602,11 @@ export default {
     full: 'الحد الأقصى {{count}} وسوم', saved: 'حُفظت الوسوم', filter: 'الوسم', any: 'كل الوسوم',
   },
   leads: {
+    geo: {
+      label: 'الدولة',
+      source: { stated_form: 'من النموذج', stated_source: 'من المنصة', stated_customer: 'قالها العميل', phone_prefix_inferred: 'تقدير من الرقم' },
+      precision: { country: 'دولة', region: 'منطقة', city: 'مدينة' },
+    },
     formAnswers: 'إجابات النموذج',
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',
@@ -2837,6 +2851,11 @@ export default {
     propose: 'اقترح معالجة الراكد ({{count}})', proposeReason: '{{count}} عميل راكد عند الفريق؛ المطلوب متابعتهم وقياس أثرها على عدد الراكد.',
     title: 'حِمل الفريق', unassigned: 'بلا مسؤول {{count}}', heavy: 'حِمله أعلى من الفريق', fine: 'حِمل عادي', share: '{{n}}% من عملاء الفريق',
     stalled: 'العملاء الراكدون عنده', overdue: 'متابعاته المتأخرة', stalledShort: 'راكد', overdueShort: 'متأخر',
+  },
+  leadPeriods: { title: 'العملاء حسب الفترة', today: 'اليوم', yesterday: 'أمس', last7: '٧ أيام', last30: '٣٠ يومًا', since_launch: 'منذ أول عميل' },
+  salesPace: {
+    title: 'وتيرة الفريق', day: 'اليوم', week: 'هذا الأسبوع', received: 'وصل', attempted: 'حاولنا', reached: 'وصلنا', won: 'كسب',
+    ahead: 'قدّام الهدف', behind: 'متأخر عن الهدف', expected: 'المتوقع {{n}}', team: 'فريق', none: 'ما فيه نشاط بعد',
   },
   salesGoals: {
     title: 'أهداف الشهر', none: 'ما فيه هدف لهذا الشهر', metric: 'نوع الهدف', won: 'صفقات', revenue: 'إيراد', who: 'لمن',

@@ -43,13 +43,20 @@ class ReportScheduleAttachmentTest extends TestCase
 
     private function schedule(array $share, array $data = [], ?array $who = null)
     {
-        return $this->actingAs(($who ?? $this->a)['admin'])->postJson("/api/v1/report-shares/{$share['id']}/schedules", $data + ['frequency' => 'daily', 'recipients' => ['owner@example.test']]);
+        $response = $this->actingAs(($who ?? $this->a)['admin'])->postJson("/api/v1/report-shares/{$share['id']}/schedules", $data + ['frequency' => 'daily', 'recipients' => ['owner@example.test']]);
+
+        // A member of the workspace gets the file; the approval of outside addresses is tested in ReportScheduleApprovalTest.
+        if ($response->status() === 201) {
+            $this->actingAs(($who ?? $this->a)['admin'])->postJson('/api/v1/report-schedules/'.$response->json('data.schedule.id').'/approve', ['recipients' => $response->json('data.schedule.recipients')])->assertOk();
+        }
+
+        return $response;
     }
 
     public function test_a_schedule_attaches_a_file_built_when_it_is_sent_and_never_stored(): void
     {
         $share = $this->share($this->a);
-        $this->schedule($share, ['attach' => 'csv', 'recipients' => ['owner@acme-sa.com']])->assertCreated()->assertJsonPath('data.schedule.attach', 'csv');
+        $this->schedule($share, ['attach' => 'csv', 'recipients' => [$this->a['admin']->email]])->assertCreated()->assertJsonPath('data.schedule.attach', 'csv');
 
         Carbon::setTestNow(Carbon::parse('2026-12-02 06:00:00', 'UTC'));
         Log::spy();

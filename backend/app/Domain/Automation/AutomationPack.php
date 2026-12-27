@@ -135,7 +135,7 @@ class AutomationPack
      * workspace's journey exists and is on, and let this project's leads be
      * contacted. One press, and the answer is the pack's new state.
      */
-    public function activate(Project $project, array $answers = []): array
+    public function activate(Project $project, array $answers = [], ?User $approver = null): array
     {
         $this->complete($project, $answers);
 
@@ -143,7 +143,23 @@ class AutomationPack
         if ($tenant) {
             app(JourneyInstaller::class)->install($tenant);
         }
-        AutomationRule::whereIn('template_key', JourneyInstaller::RULES)->where('is_enabled', false)->update(['is_enabled' => true]);
+        foreach (AutomationRule::whereIn('template_key', JourneyInstaller::RULES)->where('is_enabled', false)->get() as $rule) {
+            // A rule that writes to customers is switched on only by an admin, and that is recorded as its approval.
+            $needsApproval = $rule->reachesCustomers() && ! $rule->isApproved();
+
+            if ($needsApproval && ! $approver?->isAdmin()) {
+                continue;
+            }
+
+            $rule->is_enabled = true;
+
+            // Stamped after it reads as it will run: what was approved is the behaviour that was read.
+            if ($needsApproval) {
+                $rule->forceFill(['approved_by' => $approver->id, 'approved_at' => now(), 'approved_hash' => $rule->behaviourHash()]);
+            }
+
+            $rule->save();
+        }
 
         $settings = ProjectSettings::of($project->refresh());
         $settings['active'] = true;

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Campaigns;
 
+use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Tracking\PlatformCapabilities;
 use App\Models\Ad;
 use App\Models\AdAccount;
@@ -122,6 +123,55 @@ final class AdHierarchy
                 'href' => $href,
             ];
         })->sortBy(fn (array $r) => [$r['id'] === null ? 1 : 0, -$r['leads']])->values()->all();
+    }
+
+    /**
+     * What one branch of the hierarchy became, step by step: leads, qualified, interested, opportunity, visit, reservation,
+     * won (the funnel's own conditions), with the money of the won ones. Every step carries the list it counts (`href`
+     * = the branch plus `funnel=<step>`), so a number is the length of its list. Money is absent (null) when the won leads
+     * carry no recorded value, never zero; lost is counted apart. It is the funnel of leads that arrived in the period.
+     *
+     * @param  callable():Builder<Lead>  $scoped
+     * @param  array<string,mixed>  $hier
+     * @return array<string,mixed>
+     */
+    public static function path(callable $scoped, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
+    {
+        $stage = LeadFunnel::stages();
+        $row = self::apply($scoped(), $hier)->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->selectRaw("count(*) as leads,
+                count(*) filter (where {$stage['qualified']}) as qualified,
+                count(*) filter (where {$stage['interested']}) as interested,
+                count(*) filter (where {$stage['opportunity']}) as opportunity,
+                count(*) filter (where {$stage['visit']}) as visit,
+                count(*) filter (where {$stage['reservation']}) as reservation,
+                count(*) filter (where {$stage['won']}) as won,
+                count(*) filter (where leads.status = 'lost') as lost,
+                count(*) filter (where {$stage['won']} and leads.deal_value_minor is not null) as won_priced,
+                ".LeadFunnel::wonRevenueSelect())
+            ->toBase()->first();
+
+        $base = array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => $hier];
+        $href = fn (?string $funnel) => '/leads?'.http_build_query($base + ($funnel ? ['funnel' => $funnel] : []));
+        $steps = [];
+
+        foreach (['leads', 'qualified', 'interested', 'opportunity', 'visit', 'reservation', 'won'] as $key) {
+            $steps[] = ['key' => $key, 'count' => (int) $row->$key, 'href' => $href($key === 'leads' ? null : $key)];
+        }
+
+        $won = (int) $row->won;
+        $priced = (int) $row->won_priced;
+
+        return [
+            'branch' => $hier,
+            'steps' => $steps,
+            'lost' => ['count' => (int) $row->lost, 'href' => '/leads?'.http_build_query($base + ['status' => ['lost']])],
+            // Recorded deal values of the won leads; absent when none carries a value, and the unpriced ones are counted.
+            'revenue' => $won > 0 && $priced === 0 ? null : ((int) $row->leads > 0 ? round(((int) $row->revenue_minor) / 100, 2) : null),
+            'won_unpriced' => max(0, $won - $priced),
+        ];
     }
 
     /** Why a step is absent: the platform never gives it, only a connected account can name it, or it was simply not sent. */

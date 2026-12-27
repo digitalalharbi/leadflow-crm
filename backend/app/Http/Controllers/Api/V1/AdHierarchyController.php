@@ -39,6 +39,21 @@ class AdHierarchyController extends Controller
         ]);
     }
 
+    /** What a branch became, from its leads to its sales; each number is the length of the list its link opens. */
+    public function path(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate([
+            'hier' => ['nullable', 'array'],
+            'hier.*' => ['nullable', 'string', 'max:191'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date'],
+        ]);
+        $user = $request->user();
+
+        return ApiResponse::success(AdHierarchy::path(fn () => Lead::query()->visibleTo($user), $data['hier'] ?? [], $data['date_from'] ?? null, $data['date_to'] ?? null));
+    }
+
     /** The ad figures of the registry per campaign, ad set or ad for a period; a dash with its reason where there is no figure. */
     public function kpis(Request $request)
     {

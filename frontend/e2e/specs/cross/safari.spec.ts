@@ -81,6 +81,9 @@ test.describe('Safari-sensitive surfaces', () => {
     await signInAs(page, ALPHA.admin.email)
     await page.goto('/reports')
 
+    // isVisible() answers at once: without this wait a slow page is asked before it has drawn, and the
+    // phone's folded filters stay folded.
+    await expect(page.getByTestId('report-filters')).toBeVisible()
     if (await page.getByTestId('report-filters-toggle').isVisible()) await page.getByTestId('report-filters-toggle').click()
     const from = page.getByTestId('report-date-from')
     await expect(from).toBeVisible()

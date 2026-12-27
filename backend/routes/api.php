@@ -172,6 +172,7 @@ use App\Http\Controllers\EmailInboundController;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsurePlatformSession;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\PublicLinkHeaders;
 use App\Http\Middleware\RequireVerifiedEmail;
 use App\Http\Middleware\RequireWorkspaceMfa;
 use App\Support\ApiResponse;
@@ -239,8 +240,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/public/contact', [PublicContactController::class, 'store'])->middleware('throttle:5,1');
     // The price list. Public and read-only; no public route opens a company.
     Route::get('/public/plans', [PublicPlansController::class, 'plans'])->middleware('throttle:60,1');
-    Route::get('/shared/reports/{token}', SharedReportController::class)->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{40}');
-    Route::get('/shared/reports/{token}/export', [SharedReportController::class, 'export'])->middleware('throttle:20,1')->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/shared/reports/{token}', SharedReportController::class)->middleware([PublicLinkHeaders::class, 'throttle:60,1'])->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/shared/reports/{token}/export', [SharedReportController::class, 'export'])->middleware([PublicLinkHeaders::class, 'throttle:20,1'])->where('token', '[A-Za-z0-9]{40}');
 
     // A person's calendar feed, read by their calendar app. The secret in the address is the credential.
     Route::get('/public/calendar/{token}.ics', [CalendarController::class, 'publicFeed'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{48}');

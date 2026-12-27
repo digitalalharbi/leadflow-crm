@@ -129,3 +129,10 @@ Not built:
 8. ROAS and cost per sale on the ad page (M5 computes cost per won; revenue attribution per ad is not shown).
 9. Recommendations with evidence on the ad page.
 10. Any look at production: every item above that exists is not verified live.
+
+### Update: previous period, export, content traits (PR on top of #930)
+
+- Previous period on the ad page and the discovery split uses M8's contract and components (`pctChange`, `ChangePill`): the `previous` key and the pills exist only when the comparison is on; a window with no leads is null and a value that cannot be compared is a dash, never zero; the percentage comes from raw values.
+- CSV export of the ads list (`/creatives/export`) and of discovery (`/ad-discovery/export`) through `CsvWriter` (formula protection); absent figures are empty cells; the number of lines equals the rows on the screen.
+- Content comparison (`/ad-content-compare`) by what is stored only: format, call to action and text length (headline plus body: short under 60, medium under 160, long above). Each row opens `/leads?trait[...]`.
+- Still waiting for the owner (not stored, migration and sync needed): video length, placement, landing page of the ad, and the other items above.

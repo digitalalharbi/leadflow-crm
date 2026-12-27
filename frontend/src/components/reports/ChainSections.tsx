@@ -222,7 +222,7 @@ export function MarketingSalesSection({ ctx, drill = false }: { ctx: Ctx; drill?
             metrics={sourceMetrics}
           />
           <div className="mt-3"><SourceQualityList rows={d.sources.rows} drill={drill ? { days: ctx.data.report.days, projectId: ctx.projectId } : undefined} /></div>
-          {drill && <div className="mt-3"><DiscoveryPanel days={ctx.data.report.days} /></div>}
+          {drill && <div className="mt-3"><DiscoveryPanel days={ctx.data.report.days} compare={ctx.data.report.compare} /></div>}
         </CardBody></Card>
       )}
 

@@ -65,6 +65,53 @@ final class AdDiscovery
         ], array_filter($rows, fn (array $r) => $base !== null && $r['leads'] >= self::MIN_LEADS && $base / 2 > $r['qualified'] / $r['leads'])));
     }
 
+    /**
+     * Content compared by what is stored about it: its format, its call to action and how long its text is. A value is read
+     * from the creatives table only (no video length, placement or landing page is stored, so none is compared), over the leads
+     * that came through its ads in the period; the rate is a dash when no lead came. Each row opens the list it counts.
+     *
+     * @return array<string,list<array<string,mixed>>>
+     */
+    public static function contentTraits(User $user, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $ads = Ad::query()->whereNull('archived_at')->whereNotNull('creative_id')->whereIn('campaign_id', Campaign::query()->select('id'))
+            ->with('creative:id,format,call_to_action,headline,body')->get(['id', 'creative_id']);
+        $query = http_build_query(['date_from' => $from->toDateString(), 'date_to' => $to->toDateString()]);
+        $valueOf = [
+            'format' => fn ($c) => $c->format ?: null,
+            'cta' => fn ($c) => $c->call_to_action ?: null,
+            'length' => function ($c) {
+                $n = mb_strlen((string) $c->headline.(string) $c->body);
+                foreach (AdHierarchy::LENGTH as $k => [$lo, $hi]) {
+                    if ($n >= $lo && $n <= $hi) {
+                        return $k;
+                    }
+                }
+
+                return null;
+            },
+        ];
+
+        $out = [];
+        foreach (AdHierarchy::TRAITS as $trait) {
+            $groups = $ads->filter(fn ($ad) => $ad->creative && $valueOf[$trait]($ad->creative) !== null)->groupBy(fn ($ad) => $valueOf[$trait]($ad->creative));
+            $out[$trait] = $groups->map(function ($group, $value) use ($user, $from, $to, $trait, $query) {
+                $row = AdHierarchy::applyTrait(Lead::query()->visibleTo($user)->reorder(), $trait, (string) $value)
+                    ->whereDate('leads.created_at', '>=', $from->toDateString())->whereDate('leads.created_at', '<=', $to->toDateString())
+                    ->selectRaw('count(*) as leads, count(*) filter (where '.LeadFunnel::stages()['qualified'].') as qualified')->toBase()->first();
+                $leads = (int) ($row->leads ?? 0);
+
+                return [
+                    'value' => (string) $value, 'ads' => $group->count(), 'leads' => $leads, 'qualified' => (int) ($row->qualified ?? 0),
+                    'qualified_rate' => $leads > 0 ? round((int) $row->qualified / $leads * 100, 1) : null,
+                    'href' => '/leads?'.$query.'&'.http_build_query(['trait' => [$trait => (string) $value]]),
+                ];
+            })->sortByDesc('leads')->values()->all();
+        }
+
+        return $out;
+    }
+
     /** @return list<array<string,mixed>> only creatives shared by two ads or more */
     /**
      * One content's ads grouped by platform family: what each platform says it brought (summed from its own ad-level snapshots,

@@ -9,6 +9,7 @@ use App\Domain\Campaigns\AdHierarchy;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Support\ApiResponse;
+use App\Support\CsvWriter;
 use Illuminate\Http\Request;
 
 /**
@@ -80,10 +81,51 @@ class AdHierarchyController extends Controller
     public function discovery(Request $request)
     {
         $this->authorize('export', Lead::class);
-        $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']]);
+        $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365'], 'compare' => ['nullable', 'boolean']]);
         $days = (int) ($data['days'] ?? 30);
+        $from = now()->subDays($days - 1)->startOfDay();
+        $out = AdDiscovery::build($request->user(), $from, now());
 
-        return ApiResponse::success(AdDiscovery::build($request->user(), now()->subDays($days - 1)->startOfDay(), now()));
+        // The window just before, in the same length. The key exists only when asked (comparison off = no key); a window with no leads is null, not zero.
+        if ($request->boolean('compare')) {
+            $before = AdDiscovery::originSplit($request->user(), $from->copy()->subDays($days), $from->copy()->subSecond());
+            $out['previous'] = ['origin_split' => $before['total'] > 0 ? array_map(fn ($k) => $before[$k]['count'], ['attributed' => 'attributed', 'direct' => 'direct', 'unknown' => 'unknown']) + ['total' => $before['total']] : null];
+        }
+
+        return ApiResponse::success($out);
+    }
+
+    /** Content compared by what is stored: format, call to action, text length. */
+    public function contentCompare(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $days = max(1, min(365, (int) $request->input('days', 30)));
+
+        return ApiResponse::success(['traits' => AdDiscovery::contentTraits($request->user(), now()->subDays($days - 1)->startOfDay(), now())]);
+    }
+
+    /** What discovery shows, as one file: a line per unqualified source, per shared content and per origin class, each with the number its list opens. */
+    public function exportDiscovery(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $days = max(1, min(365, (int) $request->input('days', 30)));
+        $d = AdDiscovery::build($request->user(), now()->subDays($days - 1)->startOfDay(), now());
+
+        return response()->streamDownload(function () use ($d) {
+            $out = fopen('php://output', 'w');
+            $csv = CsvWriter::open($out);
+            $csv->writeRow(['Section', 'Item', 'Leads', 'Qualified', 'Share %', 'Fatigue %', 'Ads', 'List']);
+            foreach ($d['unqualified_sources'] as $r) {
+                $csv->writeRow(['unqualified_source', $r['source'], $r['leads'], $r['qualified'], $r['qualified_share'] ?? '', '', '', $r['href']]);
+            }
+            foreach ($d['content'] as $r) {
+                $csv->writeRow(['content', $r['name'] ?? $r['creative_id'], $r['leads'], $r['qualified'], '', $r['fatigue'] ?? '', $r['ads'], $r['href']]);
+            }
+            foreach (['attributed', 'direct', 'unknown'] as $k) {
+                $csv->writeRow(['origin', $k, $d['origin_split'][$k]['count'], '', '', '', '', $d['origin_split'][$k]['href']]);
+            }
+            fclose($out);
+        }, 'ad-discovery-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** One synced ad by its platform id: preview, budget, schedule, daily spend and what the platform can give. Not found for another workspace's ad. */

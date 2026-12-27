@@ -24,10 +24,12 @@ vi.mock('@/features/adHierarchy', () => ({
       : [{ level, id: 'X', name: level, state: 'native', leads: 2, registrations: 3, duplicates: 1, href: '/leads?y', quality: { contacted: 2, qualified: 1, opportunities: 1, visits: 0, reservations: 0, won: 0, lost: 1 } }],
   }),
   useAdAttribution: () => ({ data: { unique: { count: 6, href: '/leads?u' }, registrations: 5, duplicates: 1, classes: { verified: { count: 3, href: '/leads?v' }, inferred: { count: 1, href: '/leads?i' }, unattributed: { count: 1, href: '/leads?n' }, none: { count: 1, href: '/leads?z' } } } }),
-  useAdDiscovery: () => ({
+  useAdContentTraits: () => ({ data: { format: [{ value: 'video', ads: 2, leads: 5, qualified: 2, qualified_rate: 40, href: '/leads?t' }, { value: 'image', ads: 1, leads: 0, qualified: 0, qualified_rate: null, href: '/leads?u' }], cta: [], length: [] } }),
+  useAdDiscovery: (_d: number, compare?: boolean) => ({
     data: {
       unqualified_sources: [{ source: 'snapchat', family: 'snapchat', leads: 12, qualified: 0, qualified_share: 0, workspace_share: 50, lost: 0, href: '/leads?z' }],
       content: [{ creative_id: 'CR1', name: 'محتوى', format: 'video', ads: 2, leads: 4, qualified: 1, fatigue: null, fatigue_reason: 'too_little_data', href: '/leads?c', attribution: { verified: { count: 1, href: '/leads?v' }, inferred: { count: 2, href: '/leads?i' }, unattributed: { count: 1, href: '/leads?n' }, none: { count: 0, href: '/leads?z' } }, by_platform: [{ platform: 'meta', ads: 1, claimed: 7, received: 3 }, { platform: 'tiktok', ads: 1, claimed: null, received: 1 }], asset_claims: { value: null, reason: 'not_stored_per_asset' } }],
+      ...(compare ? { previous: { origin_split: { attributed: 3, direct: 2, unknown: 0, total: 5 } } } : {}),
       origin_split: { total: 10, attributed: { count: 6, classes: [], href: '/leads?a' }, direct: { count: 2, classes: [], href: '/leads?d' }, unknown: { count: 2, classes: [], href: '/leads?u' } },
     },
   }),
@@ -54,6 +56,43 @@ describe('single ad page', () => {
     mount(<AdAnalysisPage />, '/ads/meta/A1')
     expect(screen.getByTestId('ad-claim').textContent).toContain('5')
     expect(screen.getByTestId('ad-claim').textContent).toContain('2')
+  })
+})
+
+describe('content comparison', () => {
+  it('lists what is stored with a dash where nobody came, and links only a row that has leads', () => {
+    mount(<DiscoveryPanel days={30} />)
+    const rows = screen.getAllByTestId('trait-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('فيديو')
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/leads?t')
+    expect(rows[1].textContent).toContain('—')
+    expect(rows[1].querySelector('a')).toBeNull()
+  })
+})
+
+describe('export', () => {
+  it('puts an export beside the discovery list', () => {
+    mount(<DiscoveryPanel days={30} />)
+    expect(screen.getByTestId('discovery-export')).toBeTruthy()
+  })
+})
+
+describe('previous period', () => {
+  it('has no pill and no previous request until the comparison is on, then a pill per figure', () => {
+    mount(<AdAnalysisPage />, '/ads/meta/A1')
+    expect(within(screen.getByTestId('ad-kpi-strip')).queryAllByTestId('change-pill')).toHaveLength(0)
+    fireEvent.click(within(screen.getByTestId('ad-compare')).getByText('الفترة السابقة'))
+    expect(within(screen.getByTestId('ad-kpi-strip')).getAllByTestId('change-pill').length).toBeGreaterThan(0)
+  })
+
+  it('compares the origin split from raw counts; an empty earlier window is a dash, never a zero change', () => {
+    mount(<DiscoveryPanel days={30} compare />)
+    const pills = within(screen.getByTestId('origin-split')).getAllByTestId('change-pill')
+    expect(pills).toHaveLength(3)
+    expect(pills[0].textContent).toContain('100') // 6 against 3 is +100%
+    expect(pills[2].getAttribute('data-kind')).toBe('none') // unknown 2 against 0 is not computable, so a dash
+    mount(<DiscoveryPanel days={30} />)
   })
 })
 

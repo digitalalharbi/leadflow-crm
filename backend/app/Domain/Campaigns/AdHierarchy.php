@@ -305,6 +305,32 @@ final class AdHierarchy
         return $r === null ? null : collect(['contacted', 'qualified', 'opportunities', 'visits', 'reservations', 'won', 'lost'])->mapWithKeys(fn ($k) => [$k => (int) $r->{$k}])->all();
     }
 
+    /** Text length of a creative's headline and body together, in characters: the buckets the comparison reads (a creative with no text has no length). */
+    public const LENGTH = ['short' => [1, 59], 'medium' => [60, 159], 'long' => [160, 100000]];
+
+    public const TRAITS = ['format', 'cta', 'length'];
+
+    private const TEXT_LEN = "char_length(coalesce(c.headline, '') || coalesce(c.body, ''))";
+
+    /** The SQL (with its bindings) a creative trait asks of the `creatives c` row: one place for the comparison and for the list behind it. @return array{0:string,1:list<mixed>} */
+    public static function traitCondition(string $trait, string $value): array
+    {
+        return match (true) {
+            $trait === 'format' => ['c.format = ?', [$value]],
+            $trait === 'cta' => ['c.call_to_action = ?', [$value]],
+            $trait === 'length' && isset(self::LENGTH[$value]) => [self::TEXT_LEN.' between ? and ?', self::LENGTH[$value]],
+            default => ['1 = 0', []],
+        };
+    }
+
+    /** Keep the leads whose ad's creative has this trait (tenant-bound on both tables). */
+    public static function applyTrait(Builder $query, string $trait, string $value): Builder
+    {
+        [$cond, $bind] = self::traitCondition($trait, $value);
+
+        return $query->whereRaw("exists (select 1 from ads a join creatives c on c.id = a.creative_id and c.tenant_id = leads.tenant_id where a.id = leads.ad_ref_id and a.tenant_id = leads.tenant_id and {$cond})", $bind);
+    }
+
     /** Why a step is absent: the platform never gives it, only a connected account can name it, or it was simply not sent. */
     public static function absence(string $level, ?string $family): string
     {

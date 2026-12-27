@@ -909,10 +909,13 @@ Route::prefix('v1')->group(function () {
             Route::get('/agents/ai', [AgentController::class, 'ai']);
             Route::delete('/agents/ai', [AgentController::class, 'forgetKey']);
             Route::get('/creatives', [CreativeController::class, 'index']);
+            Route::get('/creatives/export', [CreativeController::class, 'export']);
             Route::get('/ad-hierarchy', [AdHierarchyController::class, 'index']);
             Route::get('/ad-hierarchy/path', [AdHierarchyController::class, 'path']);
             Route::get('/ad-detail', [AdHierarchyController::class, 'detail']);
             Route::get('/ad-kpis', [AdHierarchyController::class, 'kpis']);
+            Route::get('/ad-content-compare', [AdHierarchyController::class, 'contentCompare']);
+            Route::get('/ad-discovery/export', [AdHierarchyController::class, 'exportDiscovery']);
             Route::get('/ad-attribution', [AdHierarchyController::class, 'attribution']);
             Route::get('/ad-discovery', [AdHierarchyController::class, 'discovery']);
             Route::get('/leads/{uuid}/ad-chain', [AdHierarchyController::class, 'chain'])->whereUuid('uuid');

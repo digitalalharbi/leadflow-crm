@@ -7,6 +7,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, Drawer, EmptyState, PageHeader, Skeleton, Textarea } from '@/components/ui'
+import { ExportButton } from '@/components/campaigns/ad/ExportButton'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { RankedRingBoard } from '@/components/boards/RankedRingBoard'
 import { PlatformChips } from '@/components/ui/PlatformChips'
@@ -58,6 +59,7 @@ export function CreativesPage() {
               options={[7, 30, 90].map((d) => ({ key: String(d), label: t('dashboard.lastDays', { count: d }) }))} />
             <PlatformChips label={t('leads.platform')} value={platform} onChange={setPlatform} allLabel={t('campaigns.allPlatforms')} testId="creatives-platform"
               platforms={CREATIVE_PLATFORMS} names={Object.fromEntries(CREATIVE_PLATFORMS.map((p) => [p, t(`platforms.${p}`)]))} />
+            <ExportButton path="/creatives/export" params={{ days, platform: platform || undefined }} filename="ads.csv" testId="creatives-export" />
           </div>
         }
       />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, CalendarX, ChevronLeft, ChevronRight, ClipboardCheck, Clock, KeyRound, UserX } from 'lucide-react'
+import { ArrowUpRight, CalendarX, ClipboardCheck, Clock, KeyRound, UserX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,8 @@ const KIND: Record<VisitAttentionKind, { Icon: LucideIcon; tone: Tone; doKey: st
   missed: { Icon: UserX, tone: 'bad', doKey: 'doMissed', bucket: 'no_show' },
 }
 
+const PHONE_ATTENTION = 1
+
 /**
  * What to do first about visits, ranked by the server over every visit this person may see: the five that wait on
  * someone longest, the funnel of the last 90 days and the no-show rate. Each card is one press from the move.
@@ -23,18 +25,15 @@ const KIND: Record<VisitAttentionKind, { Icon: LucideIcon; tone: Tone; doKey: st
  */
 export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary | undefined; onPick: (bucket: VisitBucket) => void; onHolds?: () => void }) {
   const { t, i18n } = useTranslation()
-  // On a phone one attention card is shown at a time, so four cards are not four screens.
-  const [at, setAt] = useState(0)
+  const [allAttention, setAllAttention] = useState(false)
   if (!summary) return null
-  const expiring = summary.holds?.expiring ?? 0
-  const off = expiring > 0 ? 1 : 0
-  const pages = off + summary.attention.length
-  const here = Math.min(at, Math.max(0, pages - 1))
   const f = summary.funnel
   const steps = (['asked', 'booked', 'held', 'reservation'] as const).map((k) => ({ k, n: f[k] }))
   const top = Math.max(1, ...steps.map((s) => s.n))
   const open = VISIT_BUCKETS.reduce((sum, b) => sum + summary.buckets[b], 0)
   const ago = (h: number) => (h >= 48 ? t('visits.now.days', { count: Math.floor(h / 24) }) : t('visits.now.hours', { count: h }))
+
+  const expiring = summary.holds?.expiring ?? 0
 
   if (summary.attention_total === 0 && f.asked === 0 && open === 0 && expiring === 0) return null
 
@@ -56,17 +55,8 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
         </div>
       </Card>
 
-      {pages > 1 && (
-        <div className="flex items-center justify-between gap-2 sm:hidden" data-testid="visits-attention-pager">
-          <button type="button" className="chrome-circle !size-9" aria-label={t('common.previous')} disabled={here === 0} onClick={() => setAt(here - 1)}><ChevronRight className="size-4 ltr:rotate-180" aria-hidden /></button>
-          <span className="text-[0.875rem] font-semibold tabular-nums" dir="ltr">{here + 1} / {pages}</span>
-          <button type="button" className="chrome-circle !size-9" aria-label={t('common.next')} disabled={here >= pages - 1} onClick={() => setAt(here + 1)}><ChevronLeft className="size-4 ltr:rotate-180" aria-hidden /></button>
-        </div>
-      )}
-
       {expiring > 0 && (
         <BoardCard
-          className={here !== 0 ? 'max-sm:!hidden' : undefined}
           testId="visits-holds-expiring"
           tone="bad"
           icon={KeyRound}
@@ -79,7 +69,6 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
       )}
 
       {summary.attention.length > 0 && (
-        <>
         <BoardGrid min="16rem" fill testId="visits-attention">
           {summary.attention.map((a, index) => {
             const { Icon, tone, doKey, bucket } = KIND[a.kind]
@@ -87,7 +76,7 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
             return (
               <BoardCard
                 key={a.id}
-                className={index + off !== here ? 'max-sm:!hidden' : undefined}
+                className={!allAttention && index >= PHONE_ATTENTION ? 'max-sm:!hidden' : undefined}
                 testId={`visits-attention-${a.id}`}
                 attrs={{ 'data-kind': a.kind }}
                 tone={tone}
@@ -106,7 +95,11 @@ export function VisitsNow({ summary, onPick, onHolds }: { summary: VisitsSummary
             )
           })}
         </BoardGrid>
-        </>
+      )}
+      {!allAttention && summary.attention.length > PHONE_ATTENTION && (
+        <button type="button" onClick={() => setAllAttention(true)} className="pressable min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-line)] text-[0.875rem] font-semibold text-[var(--brand)] sm:hidden" data-testid="visits-attention-more">
+          {t('boards.more', { count: summary.attention.length - PHONE_ATTENTION })}
+        </button>
       )}
     </div>
   )

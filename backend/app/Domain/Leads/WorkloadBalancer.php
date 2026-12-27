@@ -135,7 +135,7 @@ class WorkloadBalancer
         $available = $base()->available()->get();
 
         return $available->isNotEmpty()
-            ? $available
+            ? LoadRules::observed($available, LoadRules::settings($tenant))
             : $base()->where('is_active', true)->get();
     }
 
@@ -159,12 +159,17 @@ class WorkloadBalancer
             array_values(array_filter(LeadStatus::cases(), fn (LeadStatus $s) => $s->isClosed())),
         );
 
+        // A hot or priority lead may weigh more than a parked one (workspace setting); at 1 this is a plain count.
+        $urgent = LoadRules::urgentWeight(LoadRules::settings($tenant));
+
         return Lead::query()
             ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $tenant->id)
             ->whereIn('assigned_to', $userIds)
             ->whereNotIn('status', $closed)
-            ->selectRaw('assigned_to, count(*) as aggregate')
+            // Imported history is not work in hand: a rep who inherited an old archive is not busier for it.
+            ->whereNull('history_imported_at')
+            ->selectRaw("assigned_to, sum(case when is_priority or temperature = 'hot' then {$urgent} else 1 end) as aggregate")
             ->groupBy('assigned_to')
             ->pluck('aggregate', 'assigned_to')
             ->map(fn ($n) => (int) $n)

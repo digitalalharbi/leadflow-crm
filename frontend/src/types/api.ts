@@ -136,6 +136,11 @@ export interface LeadListItem {
   language: string | null
   email: string | null
   city: string | null
+  product_id?: string | null
+  country?: string | null
+  region?: string | null
+  geo_source?: 'stated_form' | 'stated_source' | 'stated_customer' | 'phone_prefix_inferred' | null
+  geo_precision?: 'country' | 'region' | 'city' | null
   status: LeadStatus
   /** Hot, and the one to call first. */
   is_priority?: boolean
@@ -180,7 +185,9 @@ export interface Lead extends LeadListItem {
   language: string | null
   source: string | null
   campaign_id: string | null
+  adset_id: string | null
   adset_name: string | null
+  ad_id: string | null
   ad_name: string | null
   form_name: string | null
   provider: string | null
@@ -665,9 +672,13 @@ export interface IntegrationCard {
   approval_only?: boolean
   /** Where that platform's app stands in the owner's console; null where there is no app to wait for. */
   app_state?: 'missing' | 'awaiting_review' | 'ready' | 'per_workspace' | null
+  /** Names of what this source still lacks (admin only; absent for others). Never a value. */
+  missing?: string[]
   /** Polled by us, rather than calling our webhook. */
   pulls_leads: boolean
   status: Integration['status']
+  /** Whether anything really arrived or was read: a connection without it is not shown as working. Null without a connection. */
+  evidence?: 'received' | 'none' | null
   integration: Integration | null
 }
 
@@ -730,6 +741,9 @@ export interface TenantSettings {
   stage_labels?: Record<string, string>
   sla_rules?: { by_source: Record<string, number>; priority_minutes: number | null }
   first_contact_target_minutes: number
+  /** Hours of quiet after which WhatsApp or email replies count as silent; null = measured from the channel's own rate. */
+  whatsapp_silent_after_hours?: number | null
+  email_silent_after_hours?: number | null
   whatsapp_template: string | null
   /**
    * When the business is open, in its own timezone. Null means always, which

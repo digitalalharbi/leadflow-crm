@@ -8,6 +8,7 @@ import { CopyButton } from '@/components/integrations/SourceCard'
 import { SheetSources } from '@/components/integrations/SheetSources'
 import { UnmappedFormsBoard } from '@/components/integrations/UnmappedFormsBoard'
 import { WebhooksCard } from '@/components/integrations/WebhooksCard'
+import { DeadLetters } from '@/components/integrations/command/DeadLetters'
 import { ChannelFacts } from '@/components/integrations/command/ChannelFacts'
 import { ChannelRecommendation } from '@/components/integrations/command/ChannelRecommendation'
 import { ReceiveNotice, SendDownNotice, SyncNotice } from '@/components/integrations/command/SendDownNotice'
@@ -50,7 +51,7 @@ export function ChannelDrawer({ channel, onClose, onImport, projectId }: { chann
   if (!channel) return null
 
   if (AD_KEYS.includes(channel.key)) {
-    return <ConnectDrawer platform={channel.key as AdPlatformKey} onClose={onClose} extra={<><ChannelFacts channel={channel} />{channel.integration_id && <SourceTools integrationId={channel.integration_id} provider={channel.key} />}</>} />
+    return <ConnectDrawer platform={channel.key as AdPlatformKey} onClose={onClose} extra={<><ChannelFacts channel={channel} />{channel.integration_id && <DeadLetters channel={channel.key} />}{channel.integration_id && <SourceTools integrationId={channel.integration_id} provider={channel.key} />}</>} />
   }
 
   const name = t(`health.name.${channel.key}`, { defaultValue: channel.key })
@@ -62,6 +63,7 @@ export function ChannelDrawer({ channel, onClose, onImport, projectId }: { chann
           {channel.send_down && <SendDownNotice down={channel.send_down} />}
           <ChannelRecommendation channel={channel} />
           <ChannelFacts channel={channel} />
+          {channel.integration_id && <DeadLetters channel={channel.key} />}
           {channel.sync?.reason && <SyncNotice sync={channel.sync} />}
           {channel.receive?.possible === false && <ReceiveNotice />}
           {channel.key === 'google_sheets' && <SheetSources onImportFile={onImport} />}
@@ -71,7 +73,8 @@ export function ChannelDrawer({ channel, onClose, onImport, projectId }: { chann
                 <Button loading={connectWebhook.isPending} onClick={() => connectWebhook.mutate('generic_webhook')} data-testid="connect-webhook">{t('ihub.action.connect')}</Button>
               )}
               <UnmappedFormsBoard />
-              <WebhooksCard />
+              {/* The outbound subscriptions belong to the webhook channels; a landing page's drawer is about what it received. */}
+              {channel.key !== 'landing_form' && <WebhooksCard />}
             </>
           )}
           {channel.key === 'whatsapp' && <><WhatsappSettingsCard /><MessageTemplates /></>}

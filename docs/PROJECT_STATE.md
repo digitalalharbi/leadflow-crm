@@ -12,6 +12,26 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-27 — `main` = `90e698b3` (#1003) is NOT deployed: End-to-end failed
+
+CI run 52012977344: Backend, Frontend and shards 1-4, 6 passed; shard 5/6 failed on `safari.spec.ts:80` on both mobile
+projects, both attempts (`isVisible()` on the phone filters toggle does not wait, so the click was skipped). Deploy
+production run 52012977348 is queued behind that gate. By curl at 01:09 UTC `/`, `/api/health`, `/api/v1/public/plans`
+200 and `/api/v1/email-messages` 401, served by the previous release. Fix: PR #1137 into `develop` (test only). Next:
+merge it when Backend, Frontend and every shard are green, then release `develop`.
+
+## 2026-12-26 — release-b (#847) deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
+
+`main` = `7768ae44` (#847). CI run 51972737506 passed; Deploy production run 51972737637 succeeded: `serving 7768ae44`,
+`Nothing to migrate` at the deploy step, `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`, `SMOKE: PASS 9 passed,
+0 failed`. By curl at 17:13 UTC: `/` and `/api/health` 200, `/api/v1/email-messages` 401; `/api/v1/public/plans` timed
+out once from this Mac and answered 200 twice on retry. No signed-in look, so not `LIVE_VERIFIED`.
+
+The autopilot queue is empty; the open `develop` PRs belong to the interactive session and the autopilot merged none.
+Platform mail still fails authentication (`email_auth_failure count=627 last=2026-12-26 06:01 sent_after=0`). Owner
+only: `MAIL_PASSWORD`, `mohtam:demo-access` on the VPS, plan prices, the Google sign-in invitation, the old demo
+workspace decision, the off-server backup destination. The owner's interactive session disables `mohtam-autopilot`.
+
 ## 2026-12-26 — release-e (#754) deployed to production, `DEPLOYED_SMOKE_PASS`; not seen by eye
 
 `main` = `2ef548d4` (#754). CI run 51840651219 passed; Deploy production run 51840651288 succeeded: `serving 2ef548d4`,

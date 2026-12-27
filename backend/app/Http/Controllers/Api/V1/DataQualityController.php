@@ -209,15 +209,14 @@ class DataQualityController extends Controller
      */
     private function sourceChecks(): array
     {
-        $sources = collect(app(SyncHealthBoard::class)->build()['sources'])->where('active', true);
+        $board = app(SyncHealthBoard::class)->build();
+        $sources = collect($board['sources'])->concat($board['channels'])->where('active', true);
         $total = $sources->count();
         $now = CarbonImmutable::now();
 
-        $failing = $sources->filter(fn ($s) => in_array($s['state'], ['failing', 'backoff'], true) || $s['consecutive_failures'] > 0 || $s['unresolved_rows'] > 0)->values();
-
-        // Silent: a pull source that stopped reading, or a push source that used to send and has not for three days.
-        $silent = $sources->filter(fn ($s) => $s['state'] === 'late'
-            || ($s['mode'] === 'push' && $s['last_event_at'] !== null && CarbonImmutable::parse($s['last_event_at'])->lt($now->subHours(72))))->values();
+        // Both lists come from the sync board's own rules, the ones the integrations screen uses.
+        $failing = $sources->filter(fn ($s) => SyncHealthBoard::isFailing($s))->values();
+        $silent = $sources->filter(fn ($s) => SyncHealthBoard::isSilent($s))->values();
 
         $shape = fn ($rows, string $clock) => $rows->take(5)->map(fn ($s) => [
             'key' => $s['id'], 'label' => $s['name'], 'provider' => $s['provider'],

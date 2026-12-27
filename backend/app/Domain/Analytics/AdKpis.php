@@ -10,6 +10,7 @@ use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,7 +46,7 @@ final class AdKpis
             ->groupBy($snapCol, 'platform', 'currency')->toBase()->get()->groupBy('ref');
 
         $scope = fn () => Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
-            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to);
+            ->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from))->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to));
         $crm = $scope()
             // One counting rule for every step: the funnel's own (LeadFunnel), so an ad's numbers equal the lists the funnel opens.
             ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where leads.first_attempt_at is not null and leads.first_reached_at is null) as not_reached, count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
@@ -62,7 +63,7 @@ final class AdKpis
                 continue;
             }
 
-            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c)] + ($breakdown ? ['breakdown' => $why[$id] ?? ['lost_reasons' => [], 'last_outcomes' => []]] : []);
+            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c), 'lists' => self::lists($level, $entity->uuid, $from, $to)] + ($breakdown ? ['breakdown' => $why[$id] ?? ['lost_reasons' => [], 'last_outcomes' => []]] : []);
         }
 
         return $out;
@@ -167,6 +168,23 @@ final class AdKpis
             'video_completion' => self::none(self::unstored($snapshotGroups, 'video_completion')),
             'cost_per_opportunity' => $ratio($spend, $opp, 0.01, 2, true),
             'cost_per_won' => $ratio($spend, $won, 0.01, 2, true),
+        ];
+    }
+
+    /**
+     * The lists behind the two figures that are leads of ours (`leads`, `qualified`): the entity's leads for the same dates, by the same
+     * filters the count was made with. The platform's own figures (spend, clicks, reach and so on) are not leads and have no list.
+     *
+     * @return array{leads:string,qualified:string}
+     */
+    private static function lists(string $level, string $uuid, string $from, string $to): array
+    {
+        $param = ['campaign' => 'campaign_ref', 'ad_set' => 'ad_set_ref', 'ad' => 'ad_ref'][$level];
+        $base = [$param => [$uuid], 'date_from' => $from, 'date_to' => $to];
+
+        return [
+            'leads' => '/leads?'.http_build_query($base, '', '&', PHP_QUERY_RFC3986),
+            'qualified' => '/leads?'.http_build_query($base + ['funnel' => 'qualified'], '', '&', PHP_QUERY_RFC3986),
         ];
     }
 

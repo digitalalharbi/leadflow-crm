@@ -1,3 +1,5 @@
+import { FormsCompare } from './FormsCompare'
+import { FormAnswersPanel } from './FormAnswersPanel'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,6 +10,7 @@ import { Button, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, M
 import { FormThumb } from '@/components/forms/FormThumb'
 import { NewFormDialog } from '@/components/forms/builder/NewFormDialog'
 import { JourneyBoard } from '@/components/forms/builder/JourneyBoard'
+import { FormAftercare } from './FormAftercare'
 import { duplicateForm, fetchForms } from '@/features/hub'
 import { useApiError } from '@/hooks/useApiError'
 import { askedFields, FORM_TONE, formState, type FormState } from '@/lib/formState'
@@ -59,6 +62,8 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
       {isLoading ? <Skeleton className="h-40" /> : isError ? <ErrorState onRetry={() => void refetch()} /> : forms.length === 0 ? (
         <EmptyState title={t('hub.forms.emptyTitle')} body={t('hub.forms.emptyBody')} next={canEdit ? { label: t('hub.forms.new'), onClick: () => setCreating(true), testId: 'new-form-empty' } : undefined} />
       ) : (
+        <>
+        <FormsCompare />
         <CompactList testId="form-list">
           {shown.map((f) => {
             const state = formState(f)
@@ -68,6 +73,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
             return (
               <CompactRow
                 key={f.id}
+                className="max-sm:flex-wrap"
                 testId={`form-${f.id}`}
                 title={f.name}
                 subtitle={f.project?.name ?? t(`hub.forms.next.${state}`)}
@@ -84,7 +90,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
                   </span>
                 )}
               >
-                <span className="flex shrink-0 items-center gap-1">
+                <span className="flex min-w-0 flex-wrap items-center gap-1">
                   <span className="w-7 shrink-0"><FormThumb form={f} compact /></span>
                   <span data-testid={`form-status-${f.id}`} data-state={state} className="sr-only">{stateWord}</span>
                   <MetricPill label={t('hub.forms.questions')} value={askedFields(f).length} />
@@ -95,6 +101,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
             )
           })}
         </CompactList>
+        </>
       )}
       {forms.length > 0 && <JourneyBoard groups={['page', 'campaign', 'source', 'device', 'day']} />}
       {(() => {
@@ -111,6 +118,9 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
               <div><dt className="t-caption">{t('hub.forms.links')}</dt><dd><b dir="ltr">{f.links_count ?? '—'}</b> — {t('hub.forms.def.links')}</dd></div>
               <div><dt className="t-caption">{t('tracking.stat.leads')}</dt><dd><b dir="ltr">{f.leads_count ?? '—'}</b> — {t('hub.forms.def.leads')}</dd></div>
             </dl>
+            <div className="mt-3"><FormAftercare formId={f.id} /></div>
+            <h3 className="t-card-title mt-4 mb-2">{t('hub.answers.title')}</h3>
+            <FormAnswersPanel formId={f.id} />
           </DetailSheet>
         )
       })()}

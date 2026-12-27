@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Ban, Clock, ShieldCheck, Copy, Download, Hourglass, ListChecks, ShieldX, Skull, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Ban, CircleAlert, Clock, KeyRound, ShieldCheck, Copy, Download, Hourglass, ListChecks, ShieldX, Skull, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { LifecycleChips, useSourceLifecycle } from '@/components/integrations/command/LifecycleChips'
+import { SilenceChips } from '@/components/integrations/command/SilenceChips'
+import { InboundBlock } from '@/components/integrations/command/InboundBlock'
 import { CapabilityChips } from '@/components/integrations/CapabilityChips'
 import { useCapabilities, useCapabilitySummary } from '@/features/integrationCapabilities'
 import type { HubChannel } from '@/features/integrationHub'
@@ -25,6 +29,9 @@ export interface Coverage {
 export interface SourceQuestion { form: string | null; field: string; answered: number; distinct: number; values: { value: string; count: number }[] }
 
 /** How long ago, in the smallest unit that reads plainly. Null stays a dash: never "0". */
+/** The list behind a number: the same leads the server counted, by the same channel, kind and period. */
+export const listOf = (channel: string, kind: 'received' | 'duplicates', days: number) => `/leads?source_channel=${encodeURIComponent(channel)}&source_kind=${kind}&source_days=${days}`
+
 export function lagLabel(minutes: number | null, t: (k: string, o?: Record<string, unknown>) => string): string {
   if (minutes === null) return '—'
   if (minutes < 60) return t('ifacts.minutes', { n: minutes })
@@ -33,19 +40,20 @@ export function lagLabel(minutes: number | null, t: (k: string, o?: Record<strin
   return t('ifacts.days', { n: Math.floor(minutes / 1440) })
 }
 
-function Pill({ icon: Icon, label, value, tone, testId }: { icon: LucideIcon; label: string; value: string; tone?: 'warn' | 'bad'; testId: string }) {
-  return (
-    <span
-      title={label}
-      aria-label={`${label}: ${value}`}
-      data-testid={testId}
-      className={cn('inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-1 text-[0.8125rem] tabular-nums',
-        tone === 'warn' && 'text-[var(--color-warning)]', tone === 'bad' && 'text-[var(--color-danger)]')}
-    >
+function Pill({ icon: Icon, label, value, tone, testId, to }: { icon: LucideIcon; label: string; value: string; tone?: 'warn' | 'bad'; testId: string; to?: string }) {
+  const className = cn('inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--color-chrome-fill)] px-2 py-1 text-[0.8125rem] tabular-nums', to && 'pressable',
+    tone === 'warn' && 'text-[var(--color-warning)]', tone === 'bad' && 'text-[var(--color-danger)]')
+  const inner = (
+    <>
       <Icon className="size-3.5 shrink-0" aria-hidden />
       <span className="truncate">{value}</span>
-    </span>
+    </>
   )
+
+  // A number with a list behind it opens that list; one without is plain.
+  return to
+    ? <Link to={to} title={label} aria-label={`${label}: ${value}`} data-testid={testId} className={className}>{inner}</Link>
+    : <span title={label} aria-label={`${label}: ${value}`} data-testid={testId} className={className}>{inner}</span>
 }
 
 /**
@@ -57,6 +65,8 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
   const { t, i18n } = useTranslation()
   const caps = useCapabilities()
   const summary = useCapabilitySummary().data?.[channel.key]
+  const lifecycle = useSourceLifecycle(channel.key).data
+  const word = summary?.status ?? lifecycle?.status
   const coverage = useQuery({
     queryKey: ['integration-hub', 'coverage', channel.key],
     queryFn: () => apiGet<{ coverage: Coverage[] }>(`/integrations/hub/coverage?channel=${encodeURIComponent(channel.key)}`).then((r) => r.coverage.find((c) => c.channel === channel.key) ?? null),
@@ -76,12 +86,13 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
   return (
     <div className="space-y-2 rounded-xl border border-[var(--color-line)] p-3" data-testid="channel-facts">
       <div className="flex flex-wrap items-center gap-2">
-        {summary && <Pill icon={ShieldCheck} label={t(`capabilities.status.${summary.status}`)} value={t(`capabilities.status.${summary.status}`)} tone={summary.status === 'AWAITING_CREDENTIALS' ? 'warn' : undefined} testId="facts-status" />}
+        {word && <Pill icon={ShieldCheck} label={t(`capabilities.status.${word}`)} value={t(`capabilities.status.${word}`)} tone={word === 'AWAITING_CREDENTIALS' ? 'warn' : undefined} testId="facts-status" />}
         {row && <CapabilityChips row={row} />}
+        {!row && lifecycle && <LifecycleChips source={lifecycle} />}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Pill icon={Download} label={`${t('ifacts.received')} — ${t('ifacts.coverageOf', { n: c?.period_days ?? 30 })}`} value={c ? String(c.received) : '—'} testId="facts-received" />
-        <Pill icon={Copy} label={t('ifacts.duplicates')} value={c ? String(c.duplicates) : '—'} testId="facts-duplicates" />
+        <Pill icon={Download} label={`${t('ifacts.received')} — ${t('ifacts.coverageOf', { n: c?.period_days ?? 30 })}`} value={c ? String(c.received) : '—'} testId="facts-received" to={c && c.received > 0 ? listOf(channel.key, 'received', c.period_days) : undefined} />
+        <Pill icon={Copy} label={t('ifacts.duplicates')} value={c ? String(c.duplicates) : '—'} testId="facts-duplicates" to={c && c.duplicates > 0 ? listOf(channel.key, 'duplicates', c.period_days) : undefined} />
         <Pill icon={ShieldX} label={t('ifacts.rejected')} value={c ? String(c.rejected) : '—'} tone={c && c.rejected > 0 ? 'warn' : undefined} testId="facts-rejected" />
         <Pill icon={TriangleAlert} label={t('ifacts.failed')} value={c ? String(c.failed) : '—'} tone={c && c.failed > 0 ? 'warn' : undefined} testId="facts-failed" />
         <Pill icon={Skull} label={t('ifacts.dead')} value={c ? String(c.dead) : '—'} tone={c && c.dead > 0 ? 'bad' : undefined} testId="facts-dead" />
@@ -90,6 +101,14 @@ export function ChannelFacts({ channel }: { channel: HubChannel }) {
         {c && c.platform_count === null && <Pill icon={Ban} label={`${t('ifacts.platformCount')}: ${t('ifacts.awaiting')}`} value="—" testId="facts-platform-count" />}
         {channel.backing_off_until && <Pill icon={Hourglass} label={t('ifacts.backoff')} value={formatRelative(channel.backing_off_until, i18n.language)} tone="warn" testId="facts-backoff" />}
       </div>
+      <InboundBlock integrationId={channel.integration_id} />
+      <SilenceChips integrationId={channel.integration_id} />
+      {(channel.error || (summary?.owner_needs ?? []).length > 0) && (
+        <div className="flex flex-wrap gap-1.5" data-testid="facts-trouble">
+          {channel.error && <Pill icon={CircleAlert} label={t('ifacts.lastError')} value={channel.error} tone="bad" testId="facts-error" />}
+          {(summary?.owner_needs ?? []).map((name) => <Pill key={name} icon={KeyRound} label={`${t('ifacts.ownerNeeds')}: ${name}`} value={name} tone="warn" testId={`facts-need-${name}`} />)}
+        </div>
+      )}
       {fields.length > 0 && (
         <div className="flex flex-wrap gap-1" data-testid="facts-fields">
           {fields.map((q) => (

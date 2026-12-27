@@ -22,7 +22,7 @@ class AdHierarchyController extends Controller
     {
         $this->authorize('export', Lead::class);
         $data = $request->validate([
-            'level' => ['required', 'in:'.implode(',', [...AdHierarchy::LEVELS, 'registration'])],
+            'level' => ['required', 'in:'.implode(',', [...AdHierarchy::LEVELS, 'registration', 'source'])],
             'hier' => ['nullable', 'array'],
             'hier.*' => ['nullable', 'string', 'max:191'],
             'date_from' => ['nullable', 'date'],
@@ -33,6 +33,10 @@ class AdHierarchyController extends Controller
         $scoped = fn () => Lead::query()->visibleTo($user);
         $hier = $data['hier'] ?? [];
 
+        if ($data['level'] === 'source') {
+            return ApiResponse::success(['level' => 'source', 'rows' => AdHierarchy::sources($scoped, $data['date_from'] ?? null, $data['date_to'] ?? null)]);
+        }
+
         if ($data['level'] === 'registration') {
             return ApiResponse::success(['level' => 'registration', 'rows' => AdHierarchy::registrations($scoped, $hier)]);
         }
@@ -41,6 +45,21 @@ class AdHierarchyController extends Controller
             'level' => $data['level'],
             'rows' => AdHierarchy::rows($scoped, $data['level'], $hier, $data['date_from'] ?? null, $data['date_to'] ?? null, (bool) ($data['quality'] ?? false)),
         ]);
+    }
+
+    /** What a branch became, from its leads to its sales; each number is the length of the list its link opens. */
+    public function path(Request $request)
+    {
+        $this->authorize('export', Lead::class);
+        $data = $request->validate([
+            'hier' => ['nullable', 'array'],
+            'hier.*' => ['nullable', 'string', 'max:191'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date'],
+        ]);
+        $user = $request->user();
+
+        return ApiResponse::success(AdHierarchy::path(fn () => Lead::query()->visibleTo($user), $data['hier'] ?? [], $data['date_from'] ?? null, $data['date_to'] ?? null));
     }
 
     /** The ad figures of the registry per campaign, ad set or ad for a period; a dash with its reason where there is no figure. */

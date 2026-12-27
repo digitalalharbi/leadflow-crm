@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Integrations\DeadLetters;
 use App\Domain\Integrations\IntegrationHub;
 use App\Domain\Integrations\SourceCoverage;
+use App\Domain\Integrations\SourceLifecycle;
 use App\Domain\Integrations\SourceQuestions;
 use App\Domain\LeadSources\FormCatalog;
 use App\Http\Controllers\Controller;
@@ -101,6 +103,39 @@ class IntegrationHubController extends Controller
         }
 
         $this->audit->log('integration.hub_retried', $request->user(), null, [
+            'requested' => count($results),
+            'done' => count(array_filter($results, fn ($r) => $r['ok'])),
+        ]);
+
+        return ApiResponse::success(['results' => $results]);
+    }
+
+    /** Connect, probe, sync, errors and retry for every source that is not an ad platform: one honest word each, this workspace's state. */
+    public function lifecycle(SourceLifecycle $lifecycle)
+    {
+        $this->authorize('viewAny', Integration::class);
+
+        return ApiResponse::success(['sources' => $lifecycle->read()]);
+    }
+
+    /** Rows a source delivered that stayed unreadable after five tries, one by one with the reason. */
+    public function deadLetters(Request $request, DeadLetters $dead)
+    {
+        $this->authorize('viewAny', Integration::class);
+        $data = $request->validate(['channel' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/']]);
+
+        return ApiResponse::success(['dead_letters' => $dead->list($data['channel'] ?? null)]);
+    }
+
+    /** Try dead rows again by pulling their source; what was already taken is skipped, so nothing is created twice. */
+    public function retryDeadLetters(Request $request, DeadLetters $dead)
+    {
+        $this->authorize('create', Integration::class);
+
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:'.IntegrationHub::MAX_BULK], 'ids.*' => ['required', 'string', 'max:200']]);
+        $results = array_map(fn ($id) => $dead->retry($id), array_values(array_unique($data['ids'])));
+
+        $this->audit->log('integration.dead_letters_retried', $request->user(), null, [
             'requested' => count($results),
             'done' => count(array_filter($results, fn ($r) => $r['ok'])),
         ]);

@@ -16,6 +16,8 @@ export interface HierRow {
   duplicates: number | null
   /** The list the number opens: its length is `leads`. */
   href: string
+  /** The funnel's steps of this row (asked with `quality`); each equals the list its filter opens. */
+  quality?: Record<'contacted' | 'qualified' | 'opportunities' | 'visits' | 'reservations' | 'won' | 'lost', number> | null
 }
 
 export interface KpiCell { value: number | null; reason: string | null; currency?: string | null }
@@ -48,12 +50,12 @@ export interface Discovery {
 
 const useCan = () => can.has(useAuth((s) => s.user), 'campaigns.view')
 
-export function useAdHierarchy(level: HierLevel, hier: Record<string, string>) {
+export function useAdHierarchy(level: HierLevel, hier: Record<string, string>, period?: { from: string; to: string }) {
   const allowed = useCan()
 
   return useQuery({
-    queryKey: ['ad-hierarchy', level, hier],
-    queryFn: () => apiGet<{ rows: HierRow[] }>('/ad-hierarchy', { level, hier }).then((r) => r.rows),
+    queryKey: ['ad-hierarchy', level, hier, period ?? null],
+    queryFn: () => apiGet<{ rows: HierRow[] }>('/ad-hierarchy', { level, hier, ...(period ? { date_from: period.from, date_to: period.to, quality: 1 } : {}) }).then((r) => r.rows),
     enabled: allowed,
   })
 }

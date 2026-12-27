@@ -223,6 +223,7 @@ export function MarketingSalesSection({ ctx, drill = false }: { ctx: Ctx; drill?
           />
           <div className="mt-3"><SourceQualityList rows={d.sources.rows} drill={drill ? { days: ctx.data.report.days, projectId: ctx.projectId } : undefined} /></div>
           {drill && <div className="mt-3"><DiscoveryPanel days={ctx.data.report.days} /></div>}
+        </CardBody></Card>
       )}
 
       <h2 className="t-card-title flex items-center gap-1 pt-1" data-testid="campaign-attribution-title">

@@ -91,7 +91,7 @@ final class AdHierarchy
      * @param  array<string,mixed>  $hier  the branch (source and the steps above)
      * @return list<array<string,mixed>>
      */
-    public static function rows(callable $scoped, string $level, array $hier, ?string $dateFrom = null, ?string $dateTo = null): array
+    public static function rows(callable $scoped, string $level, array $hier, ?string $dateFrom = null, ?string $dateTo = null, bool $quality = false): array
     {
         abort_unless(in_array($level, self::LEVELS, true), 422);
 
@@ -104,11 +104,18 @@ final class AdHierarchy
             ->selectRaw("{$expr} as ref, max(nullif({$name}, '')) as name, count(distinct leads.id) as leads, count(e.id) as registrations, count(e.id) filter (where e.was_duplicate) as duplicates")
             ->groupByRaw($expr)->toBase()->get();
 
+        // The same funnel rule M5's ad-kpis counts with (LeadFunnel), grouped by the same step, so a step equals the list its link opens.
+        $steps = $quality ? self::apply($scoped(), $hier)->reorder()
+            ->when($dateFrom, fn ($q, $d) => $q->whereDate('leads.created_at', '>=', $d))
+            ->when($dateTo, fn ($q, $d) => $q->whereDate('leads.created_at', '<=', $d))
+            ->selectRaw("{$expr} as ref, ".LeadFunnel::aggregateSelect(['contacted', 'qualified', 'visits', 'reservations', 'won', 'lost']).', count(*) filter (where '.LeadFunnel::stages()['opportunity'].') as opportunities')
+            ->groupByRaw($expr)->toBase()->get()->keyBy(fn ($r) => (string) ($r->ref ?? '')) : collect();
+
         $source = (string) ($hier['source'] ?? '');
         $family = $source === '' ? null : (PlatformCapabilities::sourceOf($source) ?? $source);
         $names = self::syncedNames($level, $query->pluck('ref')->filter()->all());
 
-        return $query->map(function ($r) use ($level, $hier, $family, $names, $dateFrom, $dateTo) {
+        return $query->map(function ($r) use ($level, $hier, $family, $names, $dateFrom, $dateTo, $quality, $steps) {
             $href = '/leads?'.http_build_query(array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo]) + ['hier' => array_merge($hier, [$level => $r->ref ?? 'none'])]);
 
             return [
@@ -121,7 +128,7 @@ final class AdHierarchy
                 'registrations' => (int) $r->registrations > 0 ? (int) $r->registrations : null,
                 'duplicates' => (int) $r->registrations > 0 ? (int) $r->duplicates : null,
                 'href' => $href,
-            ];
+            ] + ($quality ? ['quality' => self::stepsOf($steps->get((string) ($r->ref ?? '')))] : []);
         })->sortBy(fn (array $r) => [$r['id'] === null ? 1 : 0, -$r['leads']])->values()->all();
     }
 
@@ -227,6 +234,12 @@ final class AdHierarchy
             'duplicates' => $reg > 0 ? (int) $events->duplicates : null,
             'classes' => $classes,
         ];
+    }
+
+    /** @return array<string,int>|null the funnel steps of one row; null when the row has no leads (a dash, never zeros) */
+    private static function stepsOf(?object $r): ?array
+    {
+        return $r === null ? null : collect(['contacted', 'qualified', 'opportunities', 'visits', 'reservations', 'won', 'lost'])->mapWithKeys(fn ($k) => [$k => (int) $r->{$k}])->all();
     }
 
     /** Why a step is absent: the platform never gives it, only a connected account can name it, or it was simply not sent. */

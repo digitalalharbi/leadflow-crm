@@ -87,4 +87,24 @@ class AdKpisTest extends TestCase
         $this->assertTrue($keys->contains('ad_cpl'));
         $this->assertNull($rows->firstWhere('key', 'ad_cpl')['count']);
     }
+
+    public function test_reach_frequency_and_video_are_never_numbers_and_never_added_across_platforms(): void
+    {
+        $a = $this->provisionTenant('Reach A');
+        $this->asTenant($a['tenant'], function () {
+            foreach (['meta' => 'm', 'linkedin' => 'l', 'tiktok' => 't'] as $platform => $e) {
+                $c = Campaign::create(['platform' => $platform, 'external_id' => 'c'.$e, 'name' => 'ح'.$e, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']);
+                MetricSnapshot::create(['platform' => $platform, 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->toDateString(), 'spend_minor' => 1000, 'impressions' => 100, 'clicks' => 5, 'currency' => 'SAR']);
+            }
+        });
+
+        $rows = $this->actingAs($a['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.now()->subDay()->toDateString().'&to='.now()->addDay()->toDateString())->assertOk()->json('data.rows');
+        $this->assertCount(3, $rows);
+        foreach ($rows as $r) {
+            foreach (['reach', 'frequency', 'video_views', 'video_completion'] as $k) {
+                $this->assertNull($r['kpis'][$k]['value'], "{$r['name']} {$k} must be a dash");
+                $this->assertContains($r['kpis'][$k]['reason'], ['available_not_stored', 'not_provided'], "{$r['name']} {$k} needs its reason");
+            }
+        }
+    }
 }

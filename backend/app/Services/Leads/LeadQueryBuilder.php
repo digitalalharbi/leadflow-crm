@@ -15,6 +15,7 @@ use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
+use App\Models\AdSet;
 use App\Models\AutomationRule;
 use App\Models\Campaign;
 use App\Models\ConversionExport;
@@ -311,6 +312,7 @@ class LeadQueryBuilder
             ->when(array_key_exists((string) $request->input('funnel'), LeadFunnel::stages()), fn ($q) => $q->whereRaw(LeadFunnel::stages()[(string) $request->input('funnel')]))
             // The leads of one campaign or one ad, by the id a report row carries (another workspace's id matches nothing: both queries are tenant-scoped).
             ->when($request->filled('campaign_ref'), fn ($q) => $q->whereIn('leads.campaign_ref_id', Campaign::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('campaign_ref')))->select('id')))
+            ->when($request->filled('ad_set_ref'), fn ($q) => $q->whereIn('leads.ad_set_ref_id', AdSet::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_set_ref')))->select('id')))
             ->when($request->filled('ad_ref'), fn ($q) => $q->whereIn('leads.ad_ref_id', Ad::query()->whereIn('uuid', Uuid::onlyValid((array) $request->input('ad_ref')))->select('id')))
             // One branch of the ad hierarchy by the platform's own ids (AdHierarchy), the list behind a hierarchy row's number.
             ->when(is_array($request->input('hier')), fn ($q) => AdHierarchy::apply($q, (array) $request->input('hier')))

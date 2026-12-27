@@ -4431,6 +4431,7 @@ export default {
   },
 
   qualify: {
+    rulesRead: { minutes: 'دقيقة', enough: 'يكفي {{n}} من غير الإلزامي' },
     title: 'التأهيل',
     yes: 'مؤهل',
     no: 'غير مؤهل',

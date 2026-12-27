@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Access\AccessResolver;
+use App\Domain\Access\Permissions;
 use App\Domain\Campaigns\AdRecommendations;
+use App\Enums\Role;
 use App\Models\Ad;
 use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
+use App\Models\PermissionRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -101,5 +105,54 @@ class AdRecommendationsTest extends TestCase
 
         $this->assertNotContains($theirs->uuid, array_column(array_column($mine, 'ad'), 'id'));
         $this->assertCount(1, collect($this->advice($b))->where('ad.id', $theirs->uuid));
+    }
+
+    public function test_a_person_who_may_not_see_spend_gets_the_advice_without_the_cost(): void
+    {
+        $t = $this->provisionTenant('Reco Spend');
+        $this->ad($t, 'good', 12, 0);
+        $x = $this->ad($t, 'dead', 0, 11);
+
+        $admin = collect($this->advice($t))->firstWhere('ad.id', $x->uuid);
+        $this->assertContains('spend', array_column($admin['evidence'], 'key'));
+
+        // The workspace takes spend away from managers: they still get the advice, without the cost.
+        $manager = $this->makeUser($t['tenant'], Role::Manager);
+        $this->asTenant($t['tenant'], fn () => PermissionRule::create(['layer' => 'role', 'role_key' => 'manager', 'permission' => 'spend.view', 'effect' => 'deny']));
+        AccessResolver::flush();
+        $this->assertContains('spend', Permissions::hiddenData($manager->fresh()));
+
+        $row = collect($this->actingAs($manager->fresh())->getJson('/api/v1/campaigns/advice')->assertOk()->json('data.ad_recommendations'))->firstWhere('ad.id', $x->uuid);
+        $this->assertSame('spend_without_qualified', $row['reason']);
+        $this->assertNotContains('spend', array_column($row['evidence'], 'key'));
+        $this->assertStringNotContainsString('10000', json_encode($row));
+    }
+
+    public function test_reading_the_advice_changes_nothing(): void
+    {
+        $t = $this->provisionTenant('Reco ReadOnly');
+        $this->ad($t, 'good', 12, 0);
+        $this->ad($t, 'dead', 0, 11);
+        $tables = ['leads', 'ads', 'campaigns', 'recommended_actions', 'metric_snapshots', 'audit_logs'];
+        $count = fn () => array_map(fn ($tb) => DB::table($tb)->count(), $tables);
+
+        $before = $count();
+        $this->advice($t);
+        $this->advice($t);
+
+        $this->assertSame($before, $count());
+    }
+
+    public function test_an_absent_figure_is_never_written_as_zero_in_the_evidence(): void
+    {
+        $r = new AdRecommendations;
+        $ad = ['id' => 'x', 'name' => 'x', 'status' => 'active', 'platform' => 'meta', 'leads' => 0, 'qualified' => 0, 'spend' => null, 'fatigue' => 70, 'impressions' => null];
+
+        $row = $r->for([$ad])[0];
+
+        $this->assertSame('fatigue', $row['reason']);
+        $this->assertNotContains('impressions', array_column($row['evidence'], 'key'));
+        $this->assertSame('low', $row['confidence']);
+        $this->assertSame([], $r->for([['fatigue' => null, 'spend' => null] + $ad]), 'an ad nobody measured is not bad');
     }
 }

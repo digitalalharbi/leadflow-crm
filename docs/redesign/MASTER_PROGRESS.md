@@ -120,3 +120,17 @@ Rotate `MAIL_PASSWORD`; platform ad apps and credentials; `mohtam:demo-access` o
 - Chain B: #890 (M5 ad outcomes, on `feat/m4-kpis`), then #896 (ad breakdown), then #905 (Customer 360 ads). Needs #877 first.
 - Chain C: #883 (registrations card, on `feat/m3-lead-source-answers`, whose PR #870 is merged): retarget to `develop`.
 - Rule: no new work is layered on a branch that is not merged. New M4/M5 work waits for its parent to merge.
+
+## Red wave after UTC midnight, 2026-12-27 (cause and fix)
+
+From about 00:00 UTC (03:00 Riyadh) Backend went red on unrelated PRs. Cause: tests and one product rule that mix the UTC date with the workspace day (Riyadh, UTC+3), or the application clock with the database clock.
+
+| Test | Cause | Fix | State |
+|---|---|---|---|
+| MyDayTest "due later today..." | fixture `subHours(3)` is yesterday in Riyadh from 00:00 to 03:00; helper passed UTC to `LeadCounters::apply` | fixtures stay inside the workspace day, helper passes the workspace timezone | #1130, IMPLEMENTED_NOT_VERIFIED |
+| LeadIntelligenceTest trend | `LeadIntelligence::trend()` bucketed by UTC date (product defect) | buckets by the workspace timezone | #1130 |
+| AnomalyRulesTest "every new rule opens a list..." | fixture "inside the grace" was `now()->subHours(2)`; the detector counts whole UTC days, so after UTC midnight it is yesterday (5 instead of 4). Reproduced at 00:18 UTC | fixture is `now()` | #1130 |
+| InterestedQueueTest sweep | not a clock defect: #1048 adds a `reply_overdue_backlog` alert to managers; the exact-list assertion needs the new kind | owner of #1048 updates the expectation | open |
+| Raw SQL `now()` vs frozen test clock | one SQL fragment read two clocks | one application clock per SQL segment | #1128 (canonical); #1011 keeps `SqlClock` for `StageDwell` only |
+
+Known gaps, not fixed: `PipelineOverview` still reads the database `now()` for `avg_age_days`; `AnomalyDetector` uses `CarbonImmutable::today()` (UTC) while the workspace day is Riyadh. Boundary tests: `DayBoundaryTest` (20 cases: 23:59 and 00:01 in Riyadh and UTC, Friday, Sunday, month end, new year).

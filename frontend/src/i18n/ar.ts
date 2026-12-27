@@ -5990,6 +5990,10 @@ export default {
     invitation: 'دعوة للانضمام', setPassword: 'اختيار كلمة المرور', forgotPassword: 'استعادة كلمة المرور', report: 'تقرير', form: 'نموذج',
     poweredBy: 'مدعوم بواسطة مهتم', notFound: 'الصفحة غير موجودة',
   },
+  lifecycle: {
+    stage: { connect: 'ربط', probe: 'فحص', sync: 'مزامنة', errors: 'أخطاء', retry: 'إعادة' },
+    reason: { not_built: 'غير مبني', not_offered: 'ما ينطبق', sender_pushes: 'المصدر هو اللي يرسل', sender_retries: 'المصدر يعيد الإرسال', use_webhook_or_api: 'يدخل عبر الويبهوك أو مفتاح الـAPI' },
+  },
   ifacts: {
     silenceAuto: 'تلقائي', silenceAfter: 'يوقف بعد',
     inbound: { refused: 'توقيع مرفوض', stale: 'توقيت قديم', malformed: 'ما انقرأ', failed: 'ما عالجناه', replay: 'أُعيد إرساله', duplicate: 'موجود عندنا' },

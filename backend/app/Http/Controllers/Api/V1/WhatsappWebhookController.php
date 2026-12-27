@@ -65,6 +65,12 @@ class WhatsappWebhookController extends Controller
         $phoneNumberId = self::phoneNumberIdFrom($payload);
 
         if ($phoneNumberId === null) {
+            // A body that is not JSON at all is somebody's mistake or a probe, and is counted (with no workspace: there is
+            // nothing to say whose it was). A well-formed one for no number we know is the ordinary ping and is not.
+            if ($raw !== '' && ! is_array(json_decode($raw, true))) {
+                WhatsappEvent::recordRejection(null, null, null, 'malformed_payload');
+            }
+
             return $this->accepted();
         }
 
@@ -110,6 +116,9 @@ class WhatsappWebhookController extends Controller
                 'exception' => $e::class,
                 'at' => $e->getFile().':'.$e->getLine(),
             ]);
+
+            // Counted against the workspace, so its screen can say a message arrived and could not be filed.
+            WhatsappEvent::recordRejection($integration->tenant_id, $integration->id, $phoneNumberId, 'processing_failed');
 
             // Still a 200: Meta retries on an error, and a payload we cannot
             // parse will fail again on every retry until the callback is

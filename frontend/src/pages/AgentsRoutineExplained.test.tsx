@@ -19,4 +19,12 @@ describe('a routine run explained by a model', () => {
 
     expect(screen.queryByTestId('routine-explained')).toBeNull()
   })
+
+  it('shows the rules-only why line: confidence, whole counts and the list link', () => {
+    renderWithProviders(<Bubble message={msg({ why: { routine: 'hot_lead_review', reason: 'سبب', evidence: { hot_without_owner: 3 }, sample: 3, confidence: 'low', link: '/leads?view=hot_unassigned', uses_ai: false } })} tools={[]} />)
+
+    expect(screen.getByTestId('routine-why-confidence')).toBeTruthy()
+    expect(screen.getByTestId('routine-why-hot_without_owner').textContent).toContain('3')
+    expect(screen.getByTestId('routine-why-link').getAttribute('href')).toBe('/leads?view=hot_unassigned')
+  })
 })

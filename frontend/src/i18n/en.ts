@@ -223,6 +223,7 @@ export default {
     whenDaily: 'Every day at {{at}}', whenWeekly: 'Every {{day}} at {{at}}', whenMonthly: 'On day {{day}} of every month at {{at}}',
     to: 'To {{count}} recipient(s)', next: 'Next {{when}}', stopped: 'Stopped: the report is closed', on: 'On', off: 'Off', add: 'Add schedule', created: 'Schedule added.', deleted: 'Schedule removed.',
     recipientsHint: 'Addresses separated by a comma or a new line (up to 20). In the workspace’s time zone.', attach: 'Attached file', attachNone: 'Link only',
+    pending: 'Outside the workspace, nothing is sent until you approve ({{count}})', approve: 'Approve sending', approved: 'Approved.',
   },
   partners: {
     title: 'Partners', subtitle: 'Brokers, influencers and affiliates — each with their own link, QR code and results',

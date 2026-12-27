@@ -836,6 +836,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'index']);
             Route::post('/report-shares/{uuid}/schedules', [ReportScheduleController::class, 'store']);
             Route::patch('/report-schedules/{uuid}', [ReportScheduleController::class, 'update']);
+            Route::post('/report-schedules/{uuid}/approve', [ReportScheduleController::class, 'approve']);
             Route::delete('/report-schedules/{uuid}', [ReportScheduleController::class, 'destroy']);
             Route::get('/email-deliveries', [EmailDeliveryController::class, 'index']);
             Route::post('/email-deliveries/{uuid}/retry', [EmailDeliveryController::class, 'retry']);

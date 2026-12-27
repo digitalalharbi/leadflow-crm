@@ -1645,7 +1645,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
-    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare' },
+    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare', team: 'Team' },
     marketing: {
       open: 'Open its leads',
       owner: 'Marketing manager',

@@ -13,6 +13,7 @@ use App\Domain\LeadSources\LeadFormMappings;
 use App\Domain\Notifications\ImportantAlerts;
 use App\Domain\Qualification\QualificationEngine;
 use App\Domain\Tracking\Attribution;
+use App\Domain\Tracking\AttributionKeys;
 use App\Domain\Tracking\EventRecorder;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
@@ -131,6 +132,35 @@ class LeadIngestionService
         }
     }
 
+    /**
+     * What ingesting this row would do, decided by the same phone normalisation, the same validation and the same duplicate matcher
+     * as a real ingest, and written nowhere. The import preview is built on this, so the preview and the import cannot disagree.
+     *
+     * @return array{outcome:'new'|'duplicate'|'failed', reason:?string, key:?string}
+     */
+    public function classify(Tenant $tenant, IncomingLead $incoming): array
+    {
+        return $this->context->withTenant($tenant, function () use ($tenant, $incoming) {
+            $phone = $this->phones->normalize($incoming->phone, $tenant->settings?->default_country_code ?? '966');
+            $invalid = $this->validate($incoming, $phone);
+
+            if ($invalid !== null) {
+                $reason = match (true) {
+                    str_starts_with($invalid, 'A lead needs at least') => 'no_contact',
+                    str_starts_with($invalid, 'The phone number could not') => 'phone_invalid',
+                    default => 'field_invalid',
+                };
+
+                return ['outcome' => 'failed', 'reason' => $reason, 'key' => null];
+            }
+
+            $key = $phone ?? ($incoming->email ? 'email:'.mb_strtolower(trim($incoming->email)) : null);
+            $existing = $this->duplicates->find($incoming, $phone, $incoming->projectId);
+
+            return ['outcome' => $existing ? 'duplicate' : 'new', 'reason' => null, 'key' => $key];
+        });
+    }
+
     private function validate(IncomingLead $incoming, ?string $normalizedPhone): ?string
     {
         if (! $incoming->hasIdentity()) {
@@ -191,6 +221,8 @@ class LeadIngestionService
             'adset_id' => $incoming->adsetId,
             'ad_name' => $incoming->adName,
             'ad_id' => $incoming->adId,
+            // The provider's id of the video/image, only when the payload carried one: no back-filling, no guessing.
+            'asset_external_id' => AttributionKeys::asset($incoming->rawPayload),
             'form_name' => $incoming->formName,
             'form_id' => $incoming->formId,
             'click_id' => $incoming->clickId,
@@ -429,7 +461,13 @@ class LeadIngestionService
 
             CustomFieldValue::updateOrCreate(
                 ['custom_field_id' => $fields[$key]->id, 'lead_id' => $lead->id],
-                ['value' => (string) $value],
+                [
+                    'value' => (string) $value,
+                    // Which question, from which form: what a form-quality reading needs, kept beside the answer.
+                    'question' => mb_substr((string) ($incoming->customLabels[$key] ?? $fields[$key]->label), 0, 255),
+                    'form_version_id' => $incoming->formVersionId,
+                    'form_ref' => filled($incoming->formId) ? mb_substr((string) $incoming->formId, 0, 120) : null,
+                ],
             );
         }
     }

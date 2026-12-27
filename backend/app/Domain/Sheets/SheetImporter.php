@@ -94,9 +94,50 @@ class SheetImporter
         }
 
         $columns = array_flip($headers['headers']);
+
+        /*
+         * A phone or email column the mapping names but the sheet no longer has — somebody renamed it. Every row
+         * would then arrive without a number and be refused one by one, a page of "no phone" for a column that is
+         * only called something else. One named error instead, with the missing header, and the cursor stays put
+         * so nothing is skipped once the name or the mapping is put right.
+         */
+        $missing = $this->missingContactHeaders($source, $columns);
+
+        if ($missing !== []) {
+            $this->apply(
+                $run,
+                $source,
+                $startedAt,
+                ['seen' => 0, 'imported' => 0, 'duplicates' => 0, 'failed' => 0],
+                array_map(fn ($header) => ['row' => (int) ($source->header_row ?? 1), 'reason' => $header], $missing),
+            );
+
+            return $this->finish($run, $source, 'mapped_column_missing');
+        }
+
         $cursor = $startedAt;
         $failures = [];
         $counts = ['seen' => 0, 'imported' => 0, 'duplicates' => 0, 'failed' => 0];
+        $lastRow = null;
+
+        /*
+         * Rows deleted above the place we stopped slide the rows below them up, so the customers who were added
+         * after the delete land at or above the cursor and are never read: a silent loss. The row at the cursor is
+         * remembered by its contact cells; if it is not the same row any more, the sheet changed under us and the
+         * read starts again from the top. Phone matching makes the second read harmless: a known number is a
+         * duplicate, not a second lead.
+         */
+        if ($cursor > (int) ($source->header_row ?? 1) && filled($source->mapping_meta['cursor_fp'] ?? null)) {
+            $probe = $this->reader->rows($connection, $source->spreadsheet_id, $source->sheet_name, $cursor, 1);
+
+            if ($probe['error'] !== null) {
+                return $this->finish($run, $source, $probe['error']);
+            }
+
+            if ($this->fingerprint($source, $columns, $probe['rows'][0] ?? null) !== $source->mapping_meta['cursor_fp']) {
+                $cursor = (int) ($source->header_row ?? 1);
+            }
+        }
 
         while ($counts['seen'] < self::MAX_ROWS_PER_RUN) {
             $from = max($cursor, (int) ($source->header_row ?? 1)) + 1;
@@ -125,6 +166,7 @@ class SheetImporter
                  */
                 if ($this->isBlank($row)) {
                     $cursor = $rowNumber;
+                    $lastRow = $row;
 
                     continue;
                 }
@@ -149,6 +191,7 @@ class SheetImporter
                 }
 
                 $cursor = $rowNumber;
+                $lastRow = $row;
 
                 match (true) {
                     $result->isDuplicate() => $counts['duplicates']++,
@@ -163,8 +206,52 @@ class SheetImporter
         }
 
         $this->apply($run, $source, $cursor, $counts, $failures);
+        $this->rememberCursorRow($source, $columns, $lastRow, $cursor, $startedAt);
 
         return $this->finish($run, $source, null);
+    }
+
+    /** The mapped phone or email headers that are not in the sheet any more. */
+    private function missingContactHeaders(SheetSource $source, array $columns): array
+    {
+        $missing = [];
+
+        foreach (['phone', 'email'] as $field) {
+            // What a person chose counts even when the guess has already dropped it for being gone.
+            foreach ([$source->mapping_overrides[$field] ?? null, $source->mapping[$field] ?? null] as $header) {
+                if (filled($header) && ! array_key_exists($header, $columns)) {
+                    $missing[(string) $header] = (string) $header;
+                }
+            }
+        }
+
+        return array_values($missing);
+    }
+
+    /** What identifies the row at the cursor: its phone and email cells, nothing else, so a note edited later is not a change. */
+    private function fingerprint(SheetSource $source, array $columns, ?array $row): string
+    {
+        $cells = [];
+
+        foreach (['phone', 'email'] as $field) {
+            $header = $source->mapping[$field] ?? null;
+            $index = filled($header) ? ($columns[$header] ?? null) : null;
+            $cells[] = $index === null ? '' : trim((string) ($row[$index] ?? ''));
+        }
+
+        return md5(json_encode($cells));
+    }
+
+    private function rememberCursorRow(SheetSource $source, array $columns, ?array $lastRow, int $cursor, int $startedAt): void
+    {
+        // Nothing was read and the cursor did not move: what was remembered still stands.
+        if ($lastRow === null && $cursor === $startedAt) {
+            return;
+        }
+
+        $meta = $source->mapping_meta ?? [];
+        $meta['cursor_fp'] = $this->fingerprint($source, $columns, $lastRow);
+        $source->forceFill(['mapping_meta' => $meta])->save();
     }
 
     /**
@@ -203,6 +290,7 @@ class SheetImporter
                 'confidence' => $result['confidence'],
                 'ambiguous' => $result['ambiguous'],
                 'custom' => $result['custom'],
+                'cursor_fp' => $meta['cursor_fp'] ?? null,
                 'mapped_at' => now()->toIso8601String(),
             ],
         ])->save();
@@ -288,12 +376,14 @@ class SheetImporter
         /*
          * The platform's own lead id identifies the lead when the sheet carries
          * one, so the same lead arriving through the API later is the same
-         * lead. Otherwise the sheet and the row do: re-importing after somebody
-         * widens the mapping must not create a second copy of row 41.
+         * lead. Otherwise the sheet, the row and the row's contact do: re-importing after somebody
+         * widens the mapping must not create a second copy of row 41. The contact is part of it because a
+         * row number alone is not a person — delete a row and the customer added next takes its number, and
+         * would be taken for the one who used to sit there and never become a lead.
          */
         $providerLeadId = filled($mapped['lead_id'] ?? null)
             ? (string) $mapped['lead_id']
-            : $source->spreadsheet_id.':'.$source->sheet_name.':'.$rowNumber;
+            : $source->spreadsheet_id.':'.$source->sheet_name.':'.$rowNumber.':'.substr(md5(($mapped['phone'] ?? '').'|'.($mapped['email'] ?? '')), 0, 8);
 
         $submittedAt = $this->submittedAt($mapped['submitted_at'] ?? null);
 
@@ -438,6 +528,10 @@ class SheetImporter
     {
         if ($error !== null) {
             ImportantAlerts::integrationFailure((int) $source->tenant_id, 'sheets_sync_failed', 'sheet:'.$source->id, ['source_name' => $source->name ?? $source->sheet_name]);
+        }
+
+        if ($error === null) {
+            ImportantAlerts::integrationRecovered((int) $source->tenant_id, 'sheets_sync_failed', 'sheet:'.$source->id);
         }
 
         $run->forceFill([

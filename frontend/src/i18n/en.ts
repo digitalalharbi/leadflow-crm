@@ -11,6 +11,15 @@ export default {
     now: 'Now', before: 'Before', compare: 'Period vs previous', clear: 'Clear', projects: 'Project', owners: 'Owner', platforms: 'Platform',
     from: 'From', to: 'To', otherSources: 'Other',
   },
+  linkFilter: {
+    none: 'None',
+    stalled: 'Stalled',
+    lostReason: 'Lost reason: {{reason}}',
+    campaign: 'Campaign: {{name}}',
+    level: { source: 'Source', account: 'Account', campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad', content: 'Content', form: 'Form' },
+    funnel: { contacted: 'Contacted', qualified: 'Qualified', interested: 'Interested', opportunity: 'Opportunities', booked: 'Booked', visit: 'Visited', reservation: 'Reserved', won: 'Won' },
+    qualification: { qualified: 'Qualified', unqualified: 'Unqualified', pending: 'Pending', unknown: 'Unknown' },
+  },
   dateRange: {
     today: 'Today', yesterday: 'Yesterday', last7: 'Last 7 days', last30: 'Last 30 days', week: 'This week', month: 'This month', lastMonth: 'Last month', year: 'This year', custom: 'Custom', all: 'All time',
   },
@@ -30,6 +39,15 @@ export default {
     yes: 'Yes', no: 'No', today: 'Today', yesterday: 'Yesterday', copy: 'Copy',
     copied: 'Copied', copyFailed: 'Could not copy', unassigned: 'Unassigned', showMore: 'Show more', date: 'Date',
     from: 'From', to: 'To', status: 'Status', active: 'Active', inactive: 'Inactive',
+  },
+  sourcePath: {
+    face: { steps: 'Steps', result: 'Result' },
+    title: 'From lead to sale',
+    open: 'Open the list',
+    lost: 'Lost',
+    revenue: 'Revenue',
+    unpriced: '{{count}} deals without a value',
+    step: { leads: 'Leads', qualified: 'Qualified', interested: 'Interested', opportunity: 'Opportunities', visit: 'Visits', reservation: 'Reservations', won: 'Won' },
   },
   pwa: {
     offline: 'You are offline. What you see may be out of date, and nothing can be changed until the connection is back.',
@@ -162,7 +180,7 @@ export default {
       'partner.created': 'New partner', 'partner.updated': 'Partner edited', 'partner.deleted': 'Partner deleted', 'anomaly.dismissed': 'Anomaly seen',
     },
   },
-  recommended: { scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
+  recommended: { view: { label: 'Result', acceptance: 'Acceptance rate', taken: 'Taken', done: 'Done', better: 'Improved', worse: 'Worse' }, why: { open: 'Open the list', confidence: { low: 'Low confidence', medium: 'Medium confidence', high: 'High confidence' } }, scope: { label: 'Measured over', all: 'All', source: 'Source', campaign: 'Campaign', ad: 'Ad' }, title: 'Recommended actions', hint: 'Why, which action, who does it, and what it did to the metric before and after. A sensitive action waits for a manager inside Mohtam.', status: { proposed: 'Proposed', approved: 'Approved', executed: 'Done', dismissed: 'Dismissed' }, step: { approve: 'Approve', execute: 'Mark done', measure: 'Measure', dismiss: 'Dismiss' }, action: { retry_sync: 'Retry the sync', reconnect_channel: 'Reconnect the channel', fix_channel: 'Fix the channel', assign_leads: 'Assign leads', follow_up: 'Follow up', review_source: 'Review the source', fix_tracking: 'Fix tracking', send_message: 'Send a message', pause_campaign: 'Pause the campaign', change_access: 'Change access', delete_data: 'Delete data', shift_budget: 'Move the budget' } },
   insights: {
     title: 'Look at first', dismiss: 'Seen',
     cardTitle: { holds_expiring: 'Holds expiring', interested_waiting: 'Interested, waiting', visit_gap: 'Visit gap', no_shows: 'No-shows', funnel_leak: 'Funnel leak', best_campaign: 'Best campaign', wasted_spend: 'Spend, no result', top_partner: 'Top partner' },
@@ -170,7 +188,7 @@ export default {
     anomaly: {
       lead_spike: 'Spike in leads', lead_drop: 'Drop in leads', cpl_spike: 'Cost per lead jumped', qualified_rate_drop: 'Qualified rate fell',
       no_response_spike: 'Leads going unanswered', tracking_drop: 'Tracking events dried up', spend_no_qualified: 'Spend, nobody qualified', backlog_growth: 'Sales backlog growing',
-      manual_spend_stale: 'Entered spend gone stale',
+      manual_spend_stale: 'Entered spend gone stale', source_silent: 'Source went quiet', stalled_opportunities: 'Stalled opportunities', outcome_unlogged: 'Calls with no outcome', assignment_delay: 'Leads with no owner',
     },
     card: {
       holds_expiring_one: '1 reservation lapses within 24h', holds_expiring_other: '{{count}} reservations lapse within 24h',
@@ -214,6 +232,7 @@ export default {
     whenDaily: 'Every day at {{at}}', whenWeekly: 'Every {{day}} at {{at}}', whenMonthly: 'On day {{day}} of every month at {{at}}',
     to: 'To {{count}} recipient(s)', next: 'Next {{when}}', stopped: 'Stopped: the report is closed', on: 'On', off: 'Off', add: 'Add schedule', created: 'Schedule added.', deleted: 'Schedule removed.',
     recipientsHint: 'Addresses separated by a comma or a new line (up to 20). In the workspace’s time zone.', attach: 'Attached file', attachNone: 'Link only',
+    pending: 'Outside the workspace, nothing is sent until you approve ({{count}})', approve: 'Approve sending', approved: 'Approved.',
   },
   partners: {
     title: 'Partners', subtitle: 'Brokers, influencers and affiliates — each with their own link, QR code and results',
@@ -236,8 +255,9 @@ export default {
     links_one: '1 link', links_other: '{{count}} links',
   },
   share: {
+    waProposal: { title: 'WhatsApp: {{name}}', search: 'Find a customer', created: 'Proposal is waiting for a decision', exists: 'The proposal already waits for a decision', hint: 'Nothing is sent before approval.', note: 'Approve it in the automation history; the message is the company name and the link only.', state: { awaiting: 'Awaiting decision', rejected: 'Rejected', sent: 'Sent', failed: 'Failed' } },
     whatsapp: 'WhatsApp',
-    customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
+    dimension: 'Split by', customDates: 'Chosen dates', from: 'From', to: 'To', platforms: 'Platforms', platformsHint: 'None selected: every source. With a selection, sections that cannot be filtered are hidden.',
     projectCreated: 'Report created',
     projectTitle: 'This project’s reports', projectHint: 'A live report on one link, or a frozen copy that does not change. Choose a type to make one.',
     intro: 'Live reports that open with a link — no sign-in. The numbers are always current.',
@@ -397,6 +417,7 @@ export default {
     notifications: 'Notifications',
     held: { quiet_hours: 'Quiet hours', duplicate_message: 'Repeat message', brochure_repeat: 'Repeat brochure', max_frequency: 'Daily cap', cooldown: 'Cooldown', human_takeover: 'With a rep', project_paused: 'Project paused' },
     basis: 'Read from each lead as it was when the event happened, with the guardrails of that moment.',
+    list: { capped: 'Showing {{shown}} of {{total}} leads.' },
     capped: 'Sampled the first 500 leads.',
   },
   merge: {
@@ -413,6 +434,7 @@ export default {
     done: 'Merged',
   },
   leadJourney: {
+    reason: 'Reason',
     filter: 'Filter by kind',
     empty: 'Nothing has happened yet.',
     kind: {
@@ -596,6 +618,10 @@ export default {
       send_whatsapp: 'Send WhatsApp',
       send_email: 'Send email',
       send_brochure: 'Send brochure',
+      prepare_visit: 'Prepare the visit',
+      offer_reservation: 'Offer a reservation',
+      confirm_reservation: 'Confirm the reservation',
+      close_sale: 'Close the sale',
       nurture: 'Nurture',
       close_lost: 'Close as lost',
       schedule_follow_up: 'Schedule a follow-up',
@@ -930,6 +956,7 @@ export default {
       hint: 'What each signal adds, and where priority, hot and warm begin.',
       custom: 'Set for this project',
       default: 'Default {{value}}',
+      partSignals: 'Engagement', partActions: 'Actions', partLines: 'Lines',
       whatsapp_reply: 'WhatsApp reply',
       email_open: 'Email open',
       email_click: 'Link click',
@@ -1425,6 +1452,13 @@ export default {
     oauthMissing: 'Google sign-in is not enabled on the platform yet — that is ours to fix, not yours.',
     neverSynced: 'Never synced',
     lastRun: 'Last sync {{when}} — {{imported}} added, {{duplicates}} duplicate, {{failed}} refused',
+    runError: {
+      generic: 'The sync stopped. Try again or check the connection.',
+      no_headers: 'This tab has no header row.',
+      no_contact_column: 'No phone or email column found. Name one that way, or pick it in the mapping.',
+      mapped_column_missing: 'The mapped phone or email column is no longer in the sheet. Restore its name or change the mapping; nothing is lost.',
+      import_failed: 'The import failed on our side. The next sync continues from the same row.',
+    },
     rowRefused: 'Row {{row}}: {{reason}}',
     spreadsheet: 'Spreadsheet',
     tab: 'Sheet',
@@ -1489,7 +1523,7 @@ export default {
       },
       delivery: {
         ok: 'Leads arriving', partial: 'Some not added', late: 'Read is late', failing: 'Not arriving', silent: 'Silent', never: 'None yet', idle: 'Paused',
-        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_7d: 'No lead for a week' },
+        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_quiet: 'Quieter than usual for this source' },
       },
       rejected: '{{n}} calls refused for a bad signature',
       attempt: 'Last try',
@@ -1620,7 +1654,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
-    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow' },
+    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare', team: 'Team' },
     marketing: {
       open: 'Open its leads',
       owner: 'Marketing manager',
@@ -2228,6 +2262,7 @@ export default {
     engagement: { opened: 'Opens', clicked: 'Clicks', note: 'Email opens and clicks are not tracked yet, so no rate is shown.' },
   },
   studio: {
+    look: 'Look',
     readOnly: 'You can read and preview; editing is for a manager',
     title: 'Email', templates: 'Templates', log: 'Send log', add: 'New template', empty: 'No templates yet', emptyHint: 'Write your first email and see it as your customer will.',
     blocks: 'Extra parts (drag to reorder)', moveUp: 'Move up', moveDown: 'Move down', block: { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider' },
@@ -2373,6 +2408,7 @@ export default {
     eraseTitle: 'Erase {{name}} permanently', eraseBody: 'Their name, number, email, messages, answers and notes are removed everywhere. The record stays, anonymous, so the numbers do not change. This cannot be undone.',
     confirmLabel: 'Type the lead’s name to confirm', suppress: 'Add their number and email to the do-not-contact list', erased: 'The lead’s data was erased',
   },
+  registrations: { title: 'Registrations ({{count}})', first: 'first', last: 'latest', repeat: 'came back with the same number', noPath: 'no source details', wroteAs: 'wrote' },
   stageLabels: { title: 'Stage names', hint: 'Call the stages what your team calls them. A blank keeps the usual name; counts and lists do not change.' },
   slaRules: {
     title: 'First-contact target by source and priority', hint: 'The general target is {{minutes}} minutes. Make it shorter here for some leads; the strictest applies.',
@@ -2398,6 +2434,7 @@ export default {
     full: 'At most {{count}} tags', saved: 'Tags saved', filter: 'Tag', any: 'All tags',
   },
   leads: {
+    formAnswers: 'Form answers',
     classification: 'Classification',
     neverContacted: 'Not contacted yet',
     bulk: {
@@ -2580,6 +2617,7 @@ export default {
     action: {
       call_now: 'Call now', reply_now: 'Reply now', follow_up: 'Follow up', assign: 'Assign', book_meeting: 'Book a meeting',
       send_whatsapp: 'Send WhatsApp', send_email: 'Send email', send_brochure: 'Send the brochure', close_lost: 'Close as lost',
+      prepare_visit: 'Prepare the visit', offer_reservation: 'Offer a reservation', confirm_reservation: 'Confirm the reservation', close_sale: 'Close the sale',
       nurture: 'Nurture message', review_fit: 'Review fit', wait: 'Wait',
     },
   },
@@ -2588,6 +2626,11 @@ export default {
     title: 'Team load', unassigned: '{{count}} unassigned', heavy: 'Carrying more than the team', fine: 'Normal load', share: '{{n}}% of the team’s leads',
     stalled: 'Their stalled leads', overdue: 'Their overdue follow-ups', stalledShort: 'Stalled', overdueShort: 'Late',
   },
+  leadPeriods: { title: 'Leads by period', today: 'Today', yesterday: 'Yesterday', last7: '7 days', last30: '30 days', since_launch: 'Since first lead' },
+  salesPace: {
+    title: 'Team pace', day: 'Today', week: 'This week', received: 'Received', attempted: 'Tried', reached: 'Reached', won: 'Won',
+    ahead: 'Ahead of goal', behind: 'Behind goal', expected: 'Expected {{n}}', team: 'Team', none: 'No activity yet',
+  },
   salesGoals: {
     title: "This month's goals", none: 'No goal this month', metric: 'Goal type', won: 'Deals', revenue: 'Revenue', who: 'For',
     team: 'Team', target: 'Target', save: 'Save', remove: 'Remove', dealsUnit: 'deals', sar: 'SAR', behind: 'Behind pace',
@@ -2595,6 +2638,7 @@ export default {
   },
   pipeline: {
     view: { board: 'Board', analysis: 'Analysis' },
+    deck: { stages: 'Stages', targets: 'Targets', decisions: 'Decisions' },
     noFollowUp: 'No follow-up',
     title: 'Pipeline', subtitle: 'Drag a lead to move it between stages',
     moveError: 'Could not move that lead. It has been put back.',
@@ -2777,6 +2821,9 @@ export default {
       done: 'Rules on; {{changed}} assessments changed.',
     },
   },
+  leadAssignment: { sentence: '{{name}} got it because: {{why}}' },
+  personReservations: { title: 'Reservations ({{count}})', status: { pending: 'Awaiting confirmation', confirmed: 'Confirmed', converted: 'Became a sale', cancelled: 'Cancelled', expired: 'Expired' }, sale: 'Sold' },
+  personOpportunities: { title: 'Same person, other projects ({{count}})', noProject: 'No project' },
   leadBrief: {
     title: 'Why this customer now',
     journey: 'Customer journey',
@@ -2815,6 +2862,7 @@ export default {
     },
     same: { title: 'Same number', count: '{{count}} records with this number', more: 'and {{count}} more', open: 'Open', reason: { phone: 'Same phone', email: 'Same email', provider_lead_id: 'Same submission' } },
   },
+  mobileAd: { title: 'Lead source', campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad' },
   leadView: {
     edit: 'Edit',
     accept: 'Accept',
@@ -2954,6 +3002,7 @@ export default {
       blackout_day: 'Today is a blackout day',
       invalid_budget: 'Invalid budget',
       over_ceiling: 'Above the budget ceiling ({{ceiling}})',
+      no_lifetime_cap: 'The assistant never raises a budget on a campaign with no total spend limit',
       change_too_large: 'More than {{max_change_pct}}% — allowed {{min}} to {{max}}',
       must_start_paused: 'A new campaign starts paused',
       forbidden_words: 'Contains forbidden words',
@@ -3031,6 +3080,7 @@ export default {
       quality_drop: 'Quality dropped',
       spend_spike: 'Spend spike',
       over_ceiling: 'Over the budget ceiling',
+      budget_reached: 'Reached its budget limit',
       fatigue: 'Ad fatigue',
       weak_creative: 'Weak creative',
       winner_creative: 'Best creative',
@@ -3147,6 +3197,7 @@ export default {
   },
 
   journeySummary: { title: 'Where this customer stands', age: 'Age in days', sinceContact: 'Since last contact', out: 'Our messages', in: 'Their replies', noOwner: 'No owner yet.', rulesOnly: 'Numbers from the lead record, no AI model.' },
+  anomalyWhy: { title: 'Compared with the last {{days}} days of your own numbers, at the line set for your workspace' },
   briefings: {
     conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
     step: { attempted: 'Contact attempted', reached: 'Reached', cohort_qualified: 'Qualified', cohort_visit: 'Visit', cohort_won: 'Won' },
@@ -3164,6 +3215,7 @@ export default {
     scopeAll: 'All', scopeKind: { source: 'Source', campaign: 'Campaign', ad: 'Ad' }, sourceName: { snapchat: 'Snapchat', meta: 'Meta', tiktok: 'TikTok', google: 'Google', linkedin: 'LinkedIn' },
   },
   agentChat: {
+    face: { chat: 'Chat', threads: 'History', memory: 'Memory' },
     memory: 'Remembers about you', memoryHint: 'e.g. Keep figures short',
     title: 'Agents',
     aiOn: 'AI is on',
@@ -3203,6 +3255,10 @@ export default {
     col: { name: 'Name', platform: 'Platform', spend: 'Spend', leads: 'Leads', qualified: 'Qualified', cpql: 'Cost / qualified', roas: 'ROAS', ctr: 'CTR', fatigue: 'Fatigue', won: 'Won' },
   },
   creatives: {
+    reco: { low_quality: 'Weak quality', spend_without_qualified: 'Spend, none qualified', strong_quality: 'Strong quality', fatigue: 'Ad fatigue' },
+    recoEvidence: { leads: 'Leads', qualified: 'Qualified', rate: 'Rate', base: 'Your average', spend: 'Spend', fatigue: 'Fatigue', impressions: 'Impressions' },
+    recoConfidence: 'Confidence',
+    recoLevel: { low: 'Low', medium: 'Medium', high: 'High' },
     lostTop: 'Top loss reason: {{reason}} ({{count}})',
     lostUnspecified: 'No reason given',
     more: 'More',
@@ -3213,7 +3269,9 @@ export default {
     emptyTitle: 'No ads yet',
     emptyBody: 'Ads appear when an ad account syncs, or from leads that name their ad.',
     fatigue: 'Fatigue',
-    metric: { ctr: 'CTR', qualified: 'Qualified', won: 'Won', revenue: 'Revenue' },
+    metric: { ctr: 'CTR', qualified: 'Qualified', won: 'Won', revenue: 'Revenue', profit: 'Profit' },
+    unpriced: '{{count}} won without a recorded value, not in the revenue',
+    profitHint: 'Revenue minus this ad spend, before product costs',
     duplicate: 'Duplicate',
     replace: 'Replace',
     replaceWith: 'Replace it with',
@@ -3445,7 +3503,7 @@ export default {
     statusActive: 'Active', statusPaused: 'Paused', statusSoldOut: 'Sold out',
     emptyTitle: 'No projects yet', emptyBody: 'Add your first project so leads can be linked to it.',
   },
-  breakdown: { previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { owner: 'Owner', ad: 'Ad', preferred_channel: 'Contact method', platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature' } },
+  breakdown: { other: 'Other', previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { owner: 'Owner', ad: 'Ad', preferred_channel: 'Contact method', platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature', budget: 'Budget', purchase_purpose: 'Purpose', payment_method: 'Payment method', purchase_timeline: 'Purchase timeline', bedrooms: 'Bedrooms', attempt_result: 'Call result', attempt_channel: 'How we reached out' }, value: { attempt_result: { reached: 'Answered', no_answer: 'No answer', wrong_number: 'Wrong number', busy: 'Busy', callback: 'Wants a call back', declined: 'Declined', pending: 'Result not confirmed' }, attempt_channel: { call: 'Call', whatsapp: 'WhatsApp', email: 'Email', other: 'Other' } }, view: 'View', viewOne: 'One dimension', viewPanel: 'Full panel' },
   reports: {
     insights: {
       short: { leads_up: 'Lead arrivals', leads_down: 'Lead arrivals', leads_steady: 'Lead arrivals', leads_this_month: 'Leads this month', best_source: 'Best source', response_slow: 'Late replies', response_fast: 'Reply (min)', biggest_leak: 'Biggest leak' },
@@ -3773,6 +3831,7 @@ export default {
   },
 
   hub: {
+    answers: { compare: 'Forms compared', qualified: 'Qualified', won: 'Won', by: { platform: 'By platform', campaign: 'By campaign' }, title: 'What customers answered', unique: 'customers', repeats: 'repeat sign-ups', completeness: 'Completeness', free: 'Free text: counted, not listed', kinds: 'different answers', best: 'Best qualified' },
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
       test: {
@@ -3866,7 +3925,7 @@ export default {
       live: 'Live now', restore: 'Restore as draft', confirm: 'Confirm: replaces the current draft', restored: 'The draft is back at version {{n}}. Publish it to go live.', empty: 'Nothing published yet.', by: 'Published by {{name}}', leads: '{{n}} leads', draftLost: 'Replaces the current draft',
     },
     journey: {
-      period: 'Period', sessions: '{{n}} sessions', sample: 'Sessions behind this number', lowSample: 'Small sample: this moves a lot, do not lean on it alone.',
+      faceFunnel: 'Funnel', period: 'Period', sessions: '{{n}} sessions', sample: 'Sessions behind this number', lowSample: 'Small sample: this moves a lot, do not lean on it alone.',
       by: { label: 'Split by', campaign: 'Campaign', source: 'Source', device: 'Device', version: 'Version', page: 'Page', day: 'Day' },
       step: { eligible: 'Saw the page', started: 'Started', attempted: 'Pressed send', accepted: 'Accepted' },
       rate: { start_rate: 'Start', completion_rate: 'Completion', conversion_rate: 'Conversion' },
@@ -3923,6 +3982,7 @@ export default {
     },
     public: publicPageEn.public,
     wizard: {
+    checkLink: 'Test the link', check: { https: 'https', public_host: 'Public address', resolved: 'Resolves', reachable: 'Opens', utm: 'UTM on the link', ok: 'Opens fine', reason: { invalid: 'The address is not valid', https_only: 'https only', not_public: 'Not a public address, not opened', unresolved: 'The address cannot be found', unreachable: 'Did not open in time', redirects: 'Redirects to {{host}}', status: 'Answered with an error', utm_missing: 'UTM differs from what the address already says' } },
       title: 'New tracking link', madeTitle: 'Your link is ready', madeBody: 'Created and live. Use it anywhere.',
       done: 'Done', back: 'Back', next: 'Next', create: 'Create the link', copy: 'Copy the link', qr: 'QR code', preview: 'Preview the page', test: 'Try the link', analytics: 'Open analytics',
       testHint: 'The test button opens the real destination and is not counted as a click.',
@@ -4018,6 +4078,8 @@ export default {
     },
   },
   tracking: {
+    adUrl: { title: 'Ad link', copy: 'Copy the ad link', none: 'No documented macro', api: 'Set through the platform API', unconfirmed: 'Unconfirmed' },
+    deck: { funnel: 'Funnel', trends: 'Trend', ranked: 'Ranking' },
     title: 'Tracking', new: 'New link', edit: 'Link', copy: 'Copy', script: 'Copy script', copied: 'Copied.',
     live: 'Live', off: 'Off', status: 'Status', recent: 'Latest events', name: 'Link name', channel: 'Channel', project: 'Project', kind: 'Kind',
     destination: 'Destination',
@@ -4105,6 +4167,7 @@ export default {
   },
 
   qualify: {
+    rulesRead: { minutes: 'min', enough: '{{n}} of the optional ones are enough' },
     title: 'Qualification',
     yes: 'Qualified',
     no: 'Not qualified',
@@ -4338,9 +4401,16 @@ export default {
       read: 'The provider confirmed it was read', failed: 'It did not leave or came back, with a reason', unknown: 'Handed over and nothing came back: check it yourself, it is never resent automatically',
     },
   },
+  digests: {
+    project: 'Project', allProjects: 'All projects', kpis: 'Figures ({{n}})', chooseKpis: 'Choose', hideKpis: 'Hide', preview: 'Preview',
+    sent: 'Sent', failed: 'Failed', kinds: 'Summaries', hour: 'Hour', zone: 'Zone', zoneWorkspace: 'Workspace zone ({{zone}})', roles: 'For', everyone: 'Everyone who chose them',
+    detail: 'Detail', detailOf: { brief: 'Brief', full: 'Full' }, none: 'No summary has been sent yet.', log: 'Summary log', noReason: 'The provider gave no reason.', retried: 'Tried again.',
+    kind: { daily_sales: 'Daily sales', weekly_marketing: 'Weekly marketing', weekly_executive: 'Weekly executive', monthly_executive: 'Monthly executive', alerts_daily: 'Today\'s alerts', alerts_weekly: 'This week\'s alerts' },
+    status: { queued: 'Waiting', sending: 'Sending', sent: 'Sent', delivered: 'Delivered', bounced: 'Bounced', failed: 'Failed', logged: 'Logged only' },
+  },
   centre: {
-    title: 'Communications', studioTitle: 'Messages', fine: 'All good',
-    tab: { conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
+    title: 'Communications', studioTitle: 'Messages', fine: 'All good', deck: { state: 'Status' },
+    tab: { digests: 'Summaries', conversations: 'Conversations', approvals: 'Approvals', studio: 'Messages', campaigns: 'Campaigns', whatsapp: 'WhatsApp', delivery: 'Delivery', log: 'Log' },
     studio: { kind: 'Kind', templates: 'My templates', library: 'Ready-made', gallery: 'Gallery' },
     card: {
       waiting: 'Waiting on us', unassigned: 'No owner', approvals: 'Awaiting approval', placing: 'Replies to place', failed: 'Not delivered',
@@ -4366,6 +4436,7 @@ export default {
     approvals: { empty: 'Nothing waits for your approval', approve: 'Approve', ignore: 'Ignore', approved: 'Approved', ignored: 'Ignored' },
   },
   inbox: {
+    filters: 'Filters',
     needs: {
       title: 'Replies to place', tip: 'This person has opportunities in more than one project, and nothing in the message says which. Pick the right one.',
       placed: 'Placed', received: 'Received', open: 'Placing…',
@@ -4374,7 +4445,7 @@ export default {
     need: { reply: 'Reply now', reply_late: 'Late, reply now', wait_customer: 'Waiting on the customer', snoozed: 'Snoozed', closed: 'Closed' },
     context: 'Context', pick: 'Pick a conversation', priority: 'Priority',
     ctx: { phone: 'Phone', project: 'Project', source: 'Source', next: 'Next follow-up', owner: 'Owner' },
-    act: { reply: 'Reply', template: 'Saved message' },
+    act: { reply: 'Reply', template: 'Saved message', more: 'More' },
     sla: {
       left: '{{n}} {{unit}} left', late: '{{n}} {{unit}} late', unit_m: 'm', unit_h: 'h', unit_d: 'd',
       hint: 'Target: reply within {{n}} minutes', none: 'Nobody is waiting for a reply',
@@ -4436,6 +4507,7 @@ export default {
     view: { sources: 'Lead sources', ads: 'Ad accounts', sheets: 'Google Sheets', channels: 'WhatsApp, email and calls', api: 'API keys and MCP', webhooks: 'Webhooks and log' },
     hub: {
       nextSync: 'Next sync',
+      nothingYet: 'Nothing has arrived',
       notScheduled: 'Not scheduled',
       endpointCount: '{{n}} leads came through this link',
       channelsAdminOnly: 'Channel settings are for admins only.',
@@ -4607,6 +4679,11 @@ export default {
         widget: {holding:'Holding overview',journey:'Customer journey',board:'Today board',ops_pulse:'Operations pulse',operations_home:'Operations centre',insights:'Insights',recommendations:'Recommendations',manager:'Manager centre',today:'To do today'},
         kpi: {leads_today:'Leads today',qualified:'Qualified',overdue:'Overdue follow-ups',stalled:'Stalled',response:'Response time',appointment_rate:'Visit rate',conversion:'Close rate',period:'Leads in period',revenue:'Revenue'},
         chart: {funnel:'Sales funnel',velocity:'Velocity',campaign_quality:'Campaign quality',platforms:'Platforms',lead_quality:'Lead quality',response_time:'Response time',revenue_by_quality:'Revenue by quality'}},
+      creatives: {
+        field: {
+          revenue: 'Revenue',
+        },
+      },
       campaigns: {
         field: {
           budget: 'Budget',
@@ -4644,6 +4721,7 @@ export default {
       },
       report: {
         section: {
+          breakdown: 'Breakdown',
           kpi_volume: 'Volume figures',
           kpi_cost: 'Cost figures',
           kpi_revenue: 'Revenue figures',
@@ -4677,6 +4755,9 @@ export default {
           decision_metrics: 'Decision metrics',
           content: 'Ads',
           site: 'Site and links',
+          ads: 'Ads in detail',
+          forms: 'Forms',
+          ad_comparison: 'Ads against the previous period',
           sales_funnel: 'Sales funnel',
           real_estate: 'Real-estate sales',
         },
@@ -4777,6 +4858,15 @@ export default {
     sizes: { sticker: 'Sticker', flyer: 'Flyer', poster: 'Poster' },
     sizeHint: { sticker: 'A6 · on a door or a desk', flyer: 'A5 · at events', poster: 'A4 · on a wall' },
   },
+  sourceLevel: {
+    title: 'Sources',
+    open: 'Open the leads',
+    registrations: 'Registrations',
+    kind: { ad: 'Ad', form: 'Form', sheet: 'Sheet', webhook: 'Webhook', chat: 'Chat', import: 'Import', manual: 'Manual', other: 'Other', unknown: 'Unknown' },
+    step: { campaign: 'Campaign', ad_set: 'Ad set', ad: 'Ad', form: 'Form' },
+    avail: { yes: 'Provides it', partial: 'Sometimes', no: 'Never provides it', unknown: 'Unknown' },
+  },
+
   campaignOps: {
     tab: 'Operations', all: 'All', none: 'No campaigns match', anyStatus: 'Any status', status: 'Status',
     statusName: { active: 'Active', paused: 'Paused', ended: 'Ended' },
@@ -4809,13 +4899,13 @@ export default {
     title: 'Smart alert sensitivity', hint: 'For each alert: switch it on or off and set the line it fires at. The default is what ran before it could be set.',
     scope: 'Scope', workspace: 'The whole workspace', projectHint: 'What you change here is this project’s alone, and its numbers are judged by its own lines. A line you leave alone is inherited from the workspace.',
     on: 'On', off: 'Off', reset: 'Back to the default', currency: 'SAR', days: 'days',
-    kind: { lead_spike: 'Lead spike', lead_drop: 'Lead drop', cpl_spike: 'Cost per lead spike', qualified_rate_drop: 'Qualified-rate drop', no_response_spike: 'Leads with no contact', tracking_drop: 'Tracking gap', backlog_growth: 'Sales backlog', spend_no_qualified: 'Spend without qualified', manual_spend_counts: 'Entered spend counts', manual_spend_stale: 'Entered spend gone stale' },
-    line: { lead_spike: '', lead_drop: 'Lead drop', cpl_spike: 'Cost rise', qualified_rate_drop: 'Qualified drop', no_response_spike: 'No-contact share', tracking_drop: 'Events drop', backlog_growth: 'Backlog growth', spend_no_qualified: 'Spend line', manual_spend_counts: '', manual_spend_stale: 'Days without an entry' },
+    kind: { lead_spike: 'Lead spike', lead_drop: 'Lead drop', cpl_spike: 'Cost per lead spike', qualified_rate_drop: 'Qualified-rate drop', no_response_spike: 'Leads with no contact', tracking_drop: 'Tracking gap', backlog_growth: 'Sales backlog', spend_no_qualified: 'Spend without qualified', manual_spend_counts: 'Entered spend counts', manual_spend_stale: 'Entered spend gone stale', source_silent: 'Source went quiet', stalled_opportunities: 'Stalled opportunities', outcome_unlogged: 'Calls with no outcome', assignment_delay: 'Leads with no owner' },
+    line: { lead_spike: '', lead_drop: 'Lead drop', cpl_spike: 'Cost rise', qualified_rate_drop: 'Qualified drop', no_response_spike: 'No-contact share', tracking_drop: 'Events drop', backlog_growth: 'Backlog growth', spend_no_qualified: 'Spend line', manual_spend_counts: '', manual_spend_stale: 'Days without an entry', source_silent: 'Days with no leads', stalled_opportunities: 'Days untouched', outcome_unlogged: 'Share with no outcome', assignment_delay: 'Grace in days' },
     about: {
       lead_spike: 'Yesterday’s leads were far above the usual.', lead_drop: 'Yesterday’s leads fell by this much or more against the usual.', cpl_spike: 'Yesterday’s cost per lead rose by this much against the usual.',
       qualified_rate_drop: 'The share who qualified this week fell by this much against the weeks before.', no_response_spike: 'This share of the last 3 days’ leads has had no contact.',
       tracking_drop: 'Tracking events recorded yesterday fell by this much against the usual: a gap in what is being recorded. Each project is judged on the events recorded for it; an event with no project belongs to the workspace alone.', backlog_growth: 'The sales backlog grew by this much against the usual.', spend_no_qualified: 'This much was spent in 3 days on a campaign with no qualified lead.',
-      manual_spend_counts: 'Spend somebody typed in counts in the cost and spend alerts. Switch it off if the entered figures cannot be relied on.', manual_spend_stale: 'A campaign costed by hand keeps bringing leads but has had no spend entered for more than this many days: its cost per lead cannot be trusted.',
+      manual_spend_counts: 'Spend somebody typed in counts in the cost and spend alerts. Switch it off if the entered figures cannot be relied on.', manual_spend_stale: 'A campaign costed by hand keeps bringing leads but has had no spend entered for more than this many days: its cost per lead cannot be trusted.', source_silent: 'A source that brought leads every day and none for this many days.', stalled_opportunities: 'Qualified, appointment or negotiation leads with no contact for this many days.', outcome_unlogged: 'This share of contact attempts in the last 7 days has no recorded outcome.', assignment_delay: 'New leads still without an owner after this many days.',
     },
   },
   selfApproval: {
@@ -4891,6 +4981,7 @@ export default {
   },
   settings: {
     systemNameHint: "Leave empty to use the product's own name.",
+    secScore: 'Scoring', secSla: 'Reply times', secHours: 'Hours', secGuards: 'Guardrails', secWa: 'WhatsApp', secStages: 'Stages',
     workingHours: 'Working hours',
     workingHoursHint: 'The first-contact target only counts inside these hours. Leave empty to count around the clock.',
     workStarts: 'From',
@@ -4923,6 +5014,14 @@ export default {
     generalHint: 'Language, currency, timezone and how leads are assigned',
     scoringHint: 'What makes a lead hot, and how long before it counts as neglected',
     firstContactTarget: 'First-contact target (minutes)',
+    inboundSilence: {
+      title: 'WhatsApp and email going quiet',
+      whatsapp: 'WhatsApp',
+      email: 'Email',
+      auto: 'Automatic',
+      hours: '{{count}} h',
+      days: '{{count}} d',
+    },
     firstContactHint: 'After this a lead appears in “not contacted”',
 
     title: 'Settings', subtitle: 'Your branding and how your team works',
@@ -5103,7 +5202,7 @@ export default {
     windowCount: '{{count}} in {{days}} days',
     age: { s: '{{n}}s', m: '{{n}}m', h: '{{n}}h', d: '{{n}}d' },
   },
-  orgBoard: { details: 'Details',
+  orgBoard: { filter: 'Filter', details: 'Details',
     priority: 'Needs you most',
     reason: { lapsed: 'Period ended', past_due: 'Past due', over_limit: 'Over a limit', ending_soon: 'Ending soon', quiet: 'Quiet', sign_in: 'Platform sign-in lost', sync_failed: 'Lead pull failed', webhook_failed: 'Webhook failed', mail_failed: 'Mail failed', queue_failed: 'Failed jobs' },
     all: 'All',
@@ -5136,7 +5235,8 @@ export default {
   platformAdmin: {
     readOnly: 'Read only',
     activity: { label: 'Business', real_estate: 'Real estate (units, reservations)', general: 'General business' },
-    svc: { health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
+    alertsFace: 'Alerts', 
+    svc: { faceServices: 'Services', health: { title: 'Platform health', live: 'Live', sandbox: 'Sandbox', lastSync: 'Last sync', tokenExpiry: 'Token expiry', rejected: 'Rejected signatures, 7 days', sending: 'Platform sending', sendingState: { ok: 'Healthy', degraded: 'Struggling', failing: 'Mail sign-in failing' }, sentFailed: '{{sent}} / {{failed}}', class: { sign_in: 'Sign-in failing on {{count}} connections', rate: 'Rate limit on {{count}} connections', network: 'Network failures on {{count}} connections', other: 'Unclassified error on {{count}} connections' }, platform: { meta: 'Meta', tiktok: 'TikTok', snapchat: 'Snapchat', google_ads: 'Google', linkedin: 'LinkedIn', x: 'X' } }, 
       noCheck: 'Not checked yet',       ready: 'Ready', blocked: 'Blocked', degraded: 'Degraded', workspaces: 'Connected workspaces', lastFailure: 'Last failure', fix: 'Open and fix',
       adsWhat: '{{connected}} workspaces connected, {{trouble}} need attention', adsNeed: '{{missing}} awaiting keys, {{review}} awaiting provider approval', adsTrouble: '{{count}} workspaces must reconnect',
       aiWhat: '{{calls}} calls this month across {{workspaces}} workspaces', mailWhat: 'System notifications', missingKeys: '{{count}} keys missing',
@@ -5479,8 +5579,10 @@ export default {
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
   ifacts: {
+    silenceAuto: 'Auto', silenceAfter: 'Silent after',
+    inbound: { refused: 'Signature refused', stale: 'Stale timestamp', malformed: 'Unreadable', failed: 'Not processed', replay: 'Sent again', duplicate: 'Already ours' },
     received: 'Received', duplicates: 'Duplicates', rejected: 'Rejected', failed: 'Failed', dead: 'Stopped', lag: 'Last arrival', lastOk: 'Last success',
-    never: 'Never', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',
+    never: 'Never', lastError: 'Last error', ownerNeeds: 'The owner must enter', fields: 'Fields', expires: 'Link ends', backoff: 'Waiting until', platformCount: 'Platform count', awaiting: 'Needs platform keys',
     minutes: '{{n}}m', hours: '{{n}}h', days: '{{n}}d', coverageOf: 'Last {{n}} days',
   },
   icmd: {
@@ -5542,7 +5644,7 @@ export default {
     title: 'Channel centre',
     tone: { ok: 'Working', warn: 'Ready, waiting for first arrival', error: 'Needs attention', idle: 'Not connected', paused: 'Paused' },
     stat: { in: 'In', out: 'Out', failed: 'Failed', last: 'Last sync', next: 'Next' },
-    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause', test: 'Test' },
+    action: { connect: 'Connect', reconnect: 'Reconnect', retry: 'Retry now', resume: 'Resume', pause: 'Pause', test: 'Test', review: 'See why' },
     status: {
       awaiting_credentials: 'Awaiting platform keys', idle: 'Not connected', connected: 'Connected', expiring: 'Ending soon',
       backing_off: 'Backing off', failing: 'Failing', reconnect: 'Needs approval again', paused: 'Paused',
@@ -5588,6 +5690,8 @@ export default {
     outcome: 'How did it go?',
     sla: { ok: 'First contact: {{time}} left', late: 'First contact late by {{time}}', min: '{{n}}m', hour: '{{n}}h' },
     stage: { title: 'Move stage', lostReason: 'Lost reason', apply: 'Confirm', moved: 'Moved to', open: 'Change stage' },
+    whyChips: { qualified_0: 'Budget fits', qualified_1: 'Likes the project', appointment_0: 'Asked to visit', appointment_1: 'Agreed a time', negotiation_0: 'Negotiating price', negotiation_1: 'Comparing offers', won_0: 'Signed the contract', won_1: 'Paid the deposit' },
+    why: 'Reason', whyHint: 'Short reason (optional)',
   },
 
   decision: {
@@ -5615,5 +5719,8 @@ export default {
     minSample: 'Under {{count}} leads: shown, never ranked', fairHint: 'Same cohort and same definitions for everyone',
     cohortHint: 'Cohort: leads accepted in the period. Timezone {{tz}}. Model {{model}}',
   },
-
+  proposalWhy: {
+    reason: 'Why', evidence: 'Evidence', confidence: 'Confidence', leads: '{{count}} leads', qualified: '{{count}} qualified', days: 'Last {{count}} days',
+    level: { high: 'High', medium: 'Medium', low: 'Low' }, open: 'Open the list',
+  },
 }

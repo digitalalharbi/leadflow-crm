@@ -36,3 +36,10 @@ Built, `IMPLEMENTED_NOT_VERIFIED` (not seen on production): one source per platf
 ## Impact per source, campaign and ad (measured by the server)
 
 Each advice row carries `scope` (`source`: platform family, `campaign`: the campaign's external id, `ad`: the ad's external id) and the proposal posts it as `scope_kind`/`scope_ref` to `/recommended-actions`. The baseline at approval and the count at measuring are the server's own `LeadCounters` count over that scope's leads (a source counts every spelling of its family, snap and snapchat together). The earlier per-campaign before/since calculation in `CampaignAdvice` was removed. An item with no external id has no scope and cannot be proposed. Proof: `CampaignAdviceTest` (another workspace's leads on the same campaign reference are not counted) and `test_a_source_action_counts_every_spelling_of_the_source_and_nothing_of_another_workspace`. Status: IMPLEMENTED_NOT_VERIFIED.
+
+## M4 hierarchy batch (#874, #877 and this one), `IMPLEMENTED_NOT_VERIFIED`
+
+- `AdHierarchy` (`GET /ad-hierarchy`, `GET /leads/{uuid}/ad-chain`): account, campaign, ad set, ad, content, form, registration by the platform's own ids; an absent step is `unavailable`, `needs_connection` or `missing`, never zero. Each row's number is the length of `/leads?hier[...]`.
+- `AdKpis` and the `ad_*` entries of `KpiRegistry` (`GET /ad-kpis`): a dash with a reason where there is no figure, no mixed currency, reach and frequency `not_provided` and never summed across platforms.
+- `AdDiscovery` (`GET /ad-discovery`): unqualified sources against the workspace's own rate (from 10 leads), content shared by several ads read together with its fatigue, and attributed / direct / unknown kept apart (`/leads?origin[]=`).
+- Not done: a screen for any of this (backend and API only), video figures (no columns stored), budget and schedule figures, per-content saturation by frequency (not stored), account and content names without a connected ad account.

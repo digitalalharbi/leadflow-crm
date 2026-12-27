@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Analytics\SourceAttribution;
+use App\Domain\Campaigns\AdBreakdownReader;
 use App\Domain\Campaigns\AdPlatform;
 use App\Domain\Campaigns\AdPlatformRegistry;
+use App\Domain\Campaigns\AdRecommendations;
 use App\Domain\Campaigns\CampaignAdvice;
 use App\Domain\Campaigns\CampaignMetrics;
 use App\Domain\Campaigns\CampaignOperations;
@@ -20,6 +23,7 @@ use App\Domain\Conversions\ConversionHealth;
 use App\Http\Controllers\Controller;
 use App\Models\ActionProposal;
 use App\Models\AdAccount;
+use App\Models\AdBreakdownSnapshot;
 use App\Models\AdConnection;
 use App\Models\Campaign;
 use App\Models\Lead;
@@ -27,6 +31,7 @@ use App\Models\Project;
 use App\Models\TenantSetting;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,7 +54,13 @@ class CampaignController extends Controller
         $sources = SourceAttribution::between($request->user(), $from, $to)['rows'];
         $ads = app(CreativePerformance::class)->rows(max(1, (int) $from->diffInDays($to) + 1));
 
-        return ApiResponse::success(['advice' => (new CampaignAdvice)->for($rows, $sources, $ads, ['from' => $from->toDateString(), 'to' => $to->toDateString()])]);
+        $window = ['from' => $from->toDateString(), 'to' => $to->toDateString()];
+
+        return ApiResponse::success([
+            'advice' => (new CampaignAdvice)->for($rows, $sources, $ads, $window),
+            // Per ad: the reason, the evidence and the confidence. Advice only; nothing is changed.
+            'ad_recommendations' => (new AdRecommendations)->for($ads, $window, ! in_array('spend', Permissions::hiddenData($request->user()), true)),
+        ]);
     }
 
     public function index(Request $request)
@@ -158,6 +169,19 @@ class CampaignController extends Controller
         $this->authorize('export', Lead::class);
 
         return ApiResponse::success(app(CampaignOperations::class)->trackingHealth(Campaign::query()->where('uuid', $uuid)->firstOrFail()));
+    }
+
+    /** Where and how one campaign delivered: country, placement, device or video, as the platform reported it. */
+    public function breakdowns(Request $request, string $uuid)
+    {
+        $this->authorize('export', Lead::class);
+
+        $dimension = (string) $request->input('dimension', 'geo');
+        abort_unless(in_array($dimension, AdBreakdownSnapshot::DIMENSIONS, true), 422, 'Unknown breakdown.');
+
+        [$from, $to] = $this->window($request);
+
+        return ApiResponse::success(app(AdBreakdownReader::class)->forCampaign(Campaign::query()->where('uuid', $uuid)->firstOrFail(), $dimension, $from, $to));
     }
 
     /** From the money spent to the money earned: funnel, table, heatmap, trend, mix, comparison, rankings. */
@@ -343,7 +367,7 @@ class CampaignController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function window(Request $request): array
     {
-        $to = $request->filled('date_to') ? CarbonImmutable::parse($request->input('date_to')) : CarbonImmutable::today();
+        $to = $request->filled('date_to') ? CarbonImmutable::parse($request->input('date_to')) : WorkspaceDay::today();
         $days = min(max((int) $request->input('days', 30), 1), 365);
         $from = $request->filled('date_from') ? CarbonImmutable::parse($request->input('date_from')) : $to->subDays($days - 1);
 

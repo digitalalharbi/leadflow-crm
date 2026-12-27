@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\Role;
 use App\Models\ConversionExport;
 use App\Models\Integration;
 use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use App\Models\Project;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -297,6 +299,61 @@ class DataQualityTest extends TestCase
         $this->assertContains('تيك توك', array_column($checks['sync_failures']['breakdown'], 'label'));
         $this->assertGreaterThanOrEqual(2, $checks['sync_failures']['total']);
         $this->assertArrayHasKey('event_lag', $checks);
+    }
+
+    /** The home number, the sync board and the integrations screen count the same sources, and a stranger's never join them. */
+    public function test_failing_and_silent_counts_equal_the_sync_boards_own_lists(): void
+    {
+        $other = $this->provisionTenant('Another Sync Tenant');
+        $this->asTenant($other['tenant'], function () {
+            Integration::create(['provider' => 'tiktok', 'name' => 'Theirs', 'is_active' => true, 'status' => Integration::ERROR, 'consecutive_failures' => 4, 'last_error' => 'HTTP 500', 'last_synced_at' => now()->subHour()]);
+            Integration::create(['provider' => 'meta', 'name' => 'Theirs late', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subDays(3), 'credentials' => ['access_token' => 'x']]);
+        });
+        $this->asTenant($this->t['tenant'], function () {
+            Integration::create(['provider' => 'tiktok', 'name' => 'Mine failing', 'is_active' => true, 'status' => Integration::ERROR, 'consecutive_failures' => 2, 'last_error' => 'HTTP 500', 'last_synced_at' => now()->subHour()]);
+            Integration::create(['provider' => 'meta', 'name' => 'Mine late', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subDays(2), 'credentials' => ['access_token' => 'x']]);
+        });
+
+        $checks = $this->checks();
+        $board = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/sync-health')->assertOk()->json('data.sources'));
+
+        $this->assertSame($board->filter(fn ($s) => SyncHealthBoard::isFailing($s))->count(), $checks['sync_failures']['count']);
+        $this->assertSame($board->filter(fn ($s) => SyncHealthBoard::isSilent($s))->count(), $checks['event_lag']['count']);
+        $this->assertSame(1, $checks['sync_failures']['count']);
+        $this->assertSame(1, $checks['event_lag']['count']);
+        $this->assertSame($board->count(), $checks['sync_failures']['total']);
+
+        // The integrations cards agree: the same two sources are the two that are not fine.
+        $cards = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'));
+        $this->assertSame('error', $cards->firstWhere('key', 'tiktok')['tone']);
+        $this->assertSame('error', $cards->firstWhere('key', 'meta')['tone']);
+        $this->assertNotContains('Theirs', array_column($checks['sync_failures']['breakdown'], 'label'));
+    }
+
+    /** Two forms quiet for the same three days: the one that normally gets a lead an hour is silent, the one that gets one a week is not. */
+    public function test_silence_follows_each_sources_own_arrival_rate_and_never_another_workspaces(): void
+    {
+        $this->asTenant($this->t['tenant'], function () {
+            Integration::create(['provider' => 'google_ads', 'name' => 'Busy form', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            $lead = Lead::create(['full_name' => 'x', 'phone_normalized' => '+966551234567']);
+            // 120 arrivals over the window, the last three days ago: a gap of 6h, threshold 30h.
+            foreach (range(0, 119) as $i) {
+                LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'google_ads', 'platform' => 'google_ads', 'was_duplicate' => false, 'received_at' => now()->subDays(3)->subHours($i * 6)]);
+            }
+            Integration::create(['provider' => 'generic_webhook', 'name' => 'Slow hook', 'is_active' => true, 'status' => Integration::CONNECTED]);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'generic_webhook', 'platform' => 'webhook', 'was_duplicate' => false, 'received_at' => now()->subDays(3)]);
+        });
+
+        $other = $this->provisionTenant('Silence Stranger');
+        $this->asTenant($other['tenant'], function () {
+            Integration::create(['provider' => 'google_ads', 'name' => 'Theirs', 'is_active' => true, 'status' => Integration::CONNECTED]);
+        });
+
+        $sources = collect($this->actingAs($this->t['admin'])->getJson('/api/v1/integrations/sync-health')->assertOk()->json('data.sources'));
+
+        $this->assertSame('silent', $sources->firstWhere('name', 'Busy form')['delivery']['status']);
+        $this->assertSame('ok', $sources->firstWhere('name', 'Slow hook')['delivery']['status']);
+        $this->assertNull($sources->firstWhere('name', 'Theirs'));
     }
 
     public function test_another_workspaces_failing_source_is_not_this_workspaces(): void

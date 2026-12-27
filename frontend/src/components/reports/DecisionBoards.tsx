@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { useKpis } from '@/features/kpis'
 import { ErrorState, Skeleton } from '@/components/ui'
 import { KpiCard } from '@/components/visual'
-import { FunnelBoard, Hint, OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
+import { ChangePill, FunnelBoard, Hint, OptionChips, RankedRingBoard, type RankedRow } from '@/components/boards'
+import { pctChange } from '@/components/boards/boardMath'
 import { platformColor } from '@/components/charts'
 import { formatMoneyCompact, formatNumber } from '@/lib/format'
 import {
@@ -72,12 +73,13 @@ export function DecisionKpis({ data, series, currency, keys }: { data: DecisionC
         const f = data.metrics[key]
         const parts = PARTS[key]
         const spark = parts && series && series.length > 1 ? series.map((d) => (d[parts[1]] > 0 ? Math.round((d[parts[0]] / d[parts[1]]) * 100) : 0)) : undefined
+        const was = data.previous === undefined ? undefined : data.previous?.metrics[key]
         const hint = f?.value === null && f.reason ? t(`decision.reason.${f.reason}`) : `${f?.numerator ?? 0} / ${f?.denominator ?? 0}`
 
         return (
           <KpiCard key={key} testId={`decision-${key}`} valueTestId={`decision-${key}-value`} label={t(`decision.metric.${key}`)} icon={ICON[key]}
             tone={COSTS.includes(key) || key === 'roas' ? 'good' : 'neutral'} spark={spark}
-            value={<span className="inline-flex items-center gap-1" dir="ltr">{figureText(key, f, fmt)}<Hint text={`${t(`decision.def.${key}`)} — ${hint}`} /></span>} />
+            value={<span className="inline-flex items-center gap-1" dir="ltr">{figureText(key, f, fmt)}{data.previous !== undefined && <ChangePill invert={COSTS.includes(key)} change={pctChange(f?.value ?? null, was?.value ?? null)} />}<Hint text={`${t(`decision.def.${key}`)} — ${hint}`} /></span>} />
         )
       })}
     </div>

@@ -115,6 +115,9 @@ export function JourneyTimeline({ leadId, version }: { leadId: string; version?:
   )
 }
 
+/** The stages where a manager asks why: the opportunity, the appointment and the sale. */
+const DECISION_STAGES = new Set(['qualified', 'appointment', 'negotiation', 'won'])
+
 function Entry({ entry }: { entry: JourneyEntry }) {
   const { t } = useTranslation()
   const { icon: Icon, color } = KIND[entry.kind]
@@ -159,6 +162,16 @@ function Entry({ entry }: { entry: JourneyEntry }) {
           <span className="ms-auto text-[0.875rem] tabular-nums text-[var(--color-ink-subtle)]">{formatTime(entry.at)}</span>
         </div>
         {entry.type === 'updated' && <ChangeChips changes={entry.meta?.changes as Record<string, { from: string | null; to: string | null }> | undefined} />}
+        {entry.type === 'status_changed' && to && DECISION_STAGES.has(to) && (
+          <p className="t-caption truncate" title={(entry.meta?.decision_reason as string | null | undefined) ?? undefined} data-testid="journey-decision-reason">
+            {t('leadJourney.reason')}: {(entry.meta?.decision_reason as string | null | undefined) || '—'}
+          </p>
+        )}
+        {['appointment_created', 'visit_updated', 'reservation_created', 'reservation_updated'].includes(entry.type) && entry.meta?.decision_reason ? (
+          <p className="t-caption truncate" title={entry.meta.decision_reason as string} data-testid="journey-decision-reason">
+            {t('leadJourney.reason')}: {entry.meta.decision_reason as string}
+          </p>
+        ) : null}
         {entry.detail && entry.type !== 'status_changed' && entry.type !== 'score_changed' && <p className="t-caption line-clamp-2">{entry.detail}</p>}
       </div>
     </li>

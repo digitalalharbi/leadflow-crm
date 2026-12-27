@@ -37,6 +37,7 @@ final class KpiRegistry
         'wrong_fit' => ['غير مناسب', 'مفتوح ومعلَّم غير مناسب'],
         'attention' => ['يحتاج انتباهًا', 'عملاء صفوف مركز القيادة، كل عميل مرة واحدة'],
         'attention_all' => ['يحتاج انتباهًا (الكل)', 'كما سبق مع عملاء بلا مسؤول لمن يرى الجميع'],
+        'team_waiting' => ['ينتظر الفريق', 'غير مغلق وتصنيفه أولوية أو حار أو مؤهل'],
         'reply_waiting' => ['ردّ ينتظرنا', 'العميل كتب أخيرًا ولم يُجَب'],
         'due_later_today' => ['متابعة لاحقًا اليوم', 'موعد متابعته بين الآن ونهاية اليوم'],
         'hot_unassigned' => ['ساخن بلا مسؤول', 'ساخن ولا مالك له'],
@@ -49,6 +50,7 @@ final class KpiRegistry
         'unreachable' => ['تعذّر الوصول', 'مرّ كل تسلسل التواصل ولم يجب أحد'],
         'ready' => ['جاهز للإجراء', 'جاهز لزيارة أو حجز'],
         'message_failed' => ['فشلت رسائلهم', 'مفتوح وفشلت له رسالة خلال آخر ٧ أيام'],
+        'interest_late' => ['تجاوز مهلة الرد', 'مهتم ولم يجبه أحد خلال مهلة مستواه'],
     ];
 
     /** contact-coverage rules, opened with `contact=` */
@@ -74,7 +76,49 @@ final class KpiRegistry
         'won_revenue' => ['إيراد المكسوب', 'مجموع قيمة صفقات العملاء المكسوبين', 'won'],
     ];
 
-    /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string}> */
+    /**
+     * Ad figures (kind `ad`): numbers over the platform's snapshots and our leads by campaign, ad set and ad, computed by
+     * `AdKpis`. They open the campaigns screen, not a lead list, so the "count equals its list" test does not apply to
+     * them; `AdKpisTest` pins their own rules (a dash with a reason, never zero; no mixed currency; no summed reach).
+     */
+    private const ADS = [
+        'spend' => ['الإنفاق', 'إنفاق المنصة في الفترة كما قرأناه'],
+        'impressions' => ['الظهور', 'مرات ظهور الإعلان كما أبلغت المنصة'],
+        'clicks' => ['النقرات', 'النقرات كما أبلغت المنصة'],
+        'ctr' => ['نسبة النقر', 'النقرات ÷ الظهور'],
+        'cpc' => ['تكلفة النقرة', 'الإنفاق ÷ النقرات'],
+        'cpm' => ['تكلفة الألف ظهور', 'الإنفاق ÷ الظهور × ١٠٠٠'],
+        'platform_leads' => ['عملاء بحسب المنصة', 'ما تدّعيه المنصة، منفصل عما وصلنا'],
+        'leads' => ['عملاء وصلونا', 'عملاء مهتم المنسوبون للحملة أو المجموعة أو الإعلان'],
+        'qualified' => ['مؤهلون منسوبون', 'من وصلنا ممن بلغ التأهيل'],
+        'cpl' => ['تكلفة العميل', 'الإنفاق ÷ العملاء الذين وصلونا'],
+        'cost_per_qualified' => ['تكلفة المؤهل', 'الإنفاق ÷ المؤهلين المنسوبين'],
+        'reach' => ['الوصول', 'غير متاح من المنصة؛ لا يُجمع عبر المنصات'],
+        'frequency' => ['التكرار', 'غير متاح من المنصة؛ لا يُحسب بمتوسط عبر المنصات'],
+    ];
+
+    /**
+     * Whether a figure may be offered on a link a client opens: a plain count of leads by what became of them, with no person, no
+     * money and no detail of how the team works. Every figure is listed here on purpose, true or false; `KpiRegistryTest` fails for one
+     * that is not, so a new figure is decided before it can reach a shared report. The link builder reads this from the server.
+     *
+     * @var array<string,bool>
+     */
+    public const EXTERNAL_SAFE = [
+        'new_today' => true, 'qualified' => true, 'interested' => true, 'hot' => true, 'replied' => true, 'ready' => true, 'not_qualified' => true,
+        'attempted' => true, 'reached' => true,
+        'contacted' => true, 'visit' => true, 'reservation' => true, 'won' => true,
+        'needs_human' => false, 'no_reply' => false, 'high_value' => false, 'stalled' => false, 'awaiting_contact' => false, 'uncontacted' => false,
+        'overdue' => false, 'needs_follow_up' => false, 'priority' => false, 'unassigned' => false, 'wrong_fit' => false, 'attention' => false,
+        'attention_all' => false, 'reply_waiting' => false, 'due_later_today' => false, 'hot_unassigned' => false, 'no_reply_48h' => false,
+        'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false, 'interest_late' => false, 'team_waiting' => false,
+        'unattempted' => false, 'attempted_in_target' => false, 'won_revenue' => false,
+        // Ad figures: what was shown and what it brought are plain counts; anything that is a price or a spend is money.
+        'ad_impressions' => true, 'ad_clicks' => true, 'ad_ctr' => true, 'ad_reach' => true, 'ad_frequency' => true, 'ad_platform_leads' => true, 'ad_leads' => true, 'ad_qualified' => true,
+        'ad_spend' => false, 'ad_cpc' => false, 'ad_cpm' => false, 'ad_cpl' => false, 'ad_cost_per_qualified' => false,
+    ];
+
+    /** @return list<array{key:string,kind:string,label:string,formula:string,source:string,href:string,external_safe:?bool}> */
     public static function all(): array
     {
         $out = [];
@@ -96,14 +140,22 @@ final class KpiRegistry
             $out[] = ['key' => $key, 'kind' => 'money', 'label' => $label, 'formula' => $formula, 'source' => 'LeadFunnel::wonRevenue', 'href' => "/leads?funnel={$step}"];
         }
 
-        return $out;
+        foreach (self::ADS as $key => [$label, $formula]) {
+            $out[] = ['key' => 'ad_'.$key, 'kind' => 'ad', 'label' => $label, 'formula' => $formula, 'source' => "AdKpis::{$key}", 'href' => '/campaigns'];
+        }
+
+        return array_map(fn (array $k) => $k + ['external_safe' => self::EXTERNAL_SAFE[$k['key']] ?? null], $out);
     }
 
-    /** One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report). */
-    public static function find(string $key): ?array
+    /**
+     * One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report).
+     * `$kind` says which figure is meant when two share a key: «qualified» is both a list of people qualified now (`lead`)
+     * and a funnel step that counts everyone who reached it (`step`); a funnel step must never borrow the list of the other.
+     */
+    public static function find(string $key, ?string $kind = null): ?array
     {
         foreach (self::all() as $k) {
-            if ($k['key'] === $key) {
+            if ($k['key'] === $key && ($kind === null || $k['kind'] === $kind)) {
                 return $k;
             }
         }
@@ -121,12 +173,17 @@ final class KpiRegistry
     {
         $kpis = self::all();
         $keys = array_column(array_filter($kpis, fn ($k) => $k['kind'] === 'lead'), 'key');
+        $keys = array_values($keys);
         $counts = LeadCounters::tally(Lead::query()->visibleTo($user), $keys, LeadCounters::timezoneFor($user), LeadCounters::targetFor($user), (int) $user->id);
         $stages = LeadFunnel::stages();
 
         return array_map(function (array $k) use ($counts, $stages, $user) {
             if ($k['kind'] === 'lead') {
                 return $k + ['count' => $counts[$k['key']]];
+            }
+            // An ad figure has no lead list; its numbers are per campaign, ad set and ad (AdKpis).
+            if ($k['kind'] === 'ad') {
+                return $k + ['count' => null];
             }
             $q = Lead::query()->visibleTo($user)->reorder();
             $k['key'] === 'contacted'

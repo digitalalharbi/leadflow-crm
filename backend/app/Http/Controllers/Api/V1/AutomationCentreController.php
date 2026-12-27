@@ -252,7 +252,7 @@ class AutomationCentreController extends Controller
         $pack = app(AutomationPack::class)->activate($project, $request->validate([
             'service' => ['sometimes', 'nullable', 'string', 'max:160'],
             'language' => ['sometimes', 'nullable', Rule::in(['ar', 'en'])],
-        ]));
+        ]), $request->user());
         $this->audit->log('project.automation_activated', $request->user(), null, ['project' => $project->name]);
 
         return ApiResponse::success(['pack' => $pack]);

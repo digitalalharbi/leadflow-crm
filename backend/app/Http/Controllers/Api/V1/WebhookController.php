@@ -11,6 +11,7 @@ use App\Services\Leads\LeadIngestionService;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -62,6 +63,21 @@ class WebhookController extends Controller
             return ApiResponse::error('Invalid endpoint or secret.', null, 401);
         }
 
+        // Optional signature (X-Mohtam-Timestamp + X-Mohtam-Signature): absent = the shared secret alone, as before;
+        // present and wrong, expired or with no key issued = refused.
+        $signed = $endpoint->signatureHolds($request->header('X-Mohtam-Timestamp'), $request->header('X-Mohtam-Signature'), $request->getContent());
+
+        if ($signed === false) {
+            $this->log($endpoint, 'rejected', 401, $request, null, 'Invalid signature');
+
+            return ApiResponse::error('Invalid endpoint or secret.', null, 401);
+        }
+
+        // The same signed delivery sent again inside its window is answered, not ingested again.
+        if ($signed === true && ! Cache::add('whsig:'.$endpoint->id.':'.hash('sha256', (string) $request->header('X-Mohtam-Signature').'|'.$request->header('X-Mohtam-Timestamp')), 1, WebhookEndpoint::SIGNATURE_WINDOW * 2)) {
+            return ApiResponse::success(['outcome' => 'replay_ignored'], 'Already received.');
+        }
+
         $tenant = $this->context->withoutScope(fn () => $endpoint->tenant()->first());
 
         if (! $tenant || ! $tenant->is_active) {
@@ -74,6 +90,12 @@ class WebhookController extends Controller
         $providerKey = $integration?->provider?->value ?? IntegrationProvider::GenericWebhook->value;
 
         $payload = $request->except(['secret']);
+
+        // A sender's own idempotency key becomes the lead's source id, so a retry is the same registration, never a second one.
+        $idempotency = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotency !== '' && blank($payload['provider_lead_id'] ?? null)) {
+            $payload['provider_lead_id'] = 'idem:'.mb_substr($idempotency, 0, 120);
+        }
 
         try {
             $provider = $this->providers->get($providerKey);

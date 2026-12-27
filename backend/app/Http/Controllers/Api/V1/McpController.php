@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Access\Permissions;
 use App\Domain\Actions\ActionGateway;
 use App\Domain\Automation\ActionLog;
 use App\Domain\Mcp\AppAccess;
@@ -9,6 +10,8 @@ use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Enums\LeadStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnforcePermissions;
+use App\Http\Middleware\HideRestrictedFields;
 use App\Models\ActionProposal;
 use App\Models\ApiKey;
 use App\Models\AutomationActionLog;
@@ -155,8 +158,8 @@ class McpController extends Controller
         }
 
         $data = match ($name) {
-            'list_leads' => $this->listLeads($arguments),
-            'get_lead' => $this->getLead($arguments),
+            'list_leads' => $this->listLeads($arguments, $key),
+            'get_lead' => $this->getLead($arguments, $key),
             'count_leads_by_status' => $this->countByStatus(),
             'list_projects' => Project::query()->orderBy('name')->limit(100)->get()
                 ->map(fn (Project $p) => ['id' => $p->uuid, 'name' => $p->name])->all(),
@@ -177,7 +180,7 @@ class McpController extends Controller
         return $this->result($id, ['content' => [['type' => 'text', 'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]]]);
     }
 
-    private function listLeads(array $arguments): array
+    private function listLeads(array $arguments, ApiKey $key): array
     {
         $query = Lead::query()->with(['project:id,uuid,name', 'assignee:id,uuid,name'])->orderByDesc('id');
 
@@ -187,10 +190,10 @@ class McpController extends Controller
 
         $limit = max(1, min((int) ($arguments['limit'] ?? 20), 50));
 
-        return $query->limit($limit)->get()->map(fn (Lead $lead) => $this->leads->lead($lead))->all();
+        return $query->limit($limit)->get()->map(fn (Lead $lead) => $this->withinIssuersRole($this->leads->lead($lead), $key))->all();
     }
 
-    private function getLead(array $arguments): ?array
+    private function getLead(array $arguments, ApiKey $key): ?array
     {
         $uuid = $arguments['id'] ?? null;
 
@@ -200,7 +203,45 @@ class McpController extends Controller
 
         $lead = Lead::query()->with(['project:id,uuid,name', 'assignee:id,uuid,name'])->where('uuid', $uuid)->first();
 
-        return $lead ? $this->leads->lead($lead) : null;
+        return $lead ? $this->withinIssuersRole($this->leads->lead($lead), $key) : null;
+    }
+
+    /**
+     * What the person who issued the key may see, not what the key's scope alone would give: without `contacts.view` no
+     * phone number or email address leaves, at any depth and in any text. An issuer who is gone gets none either.
+     *
+     * @param  array<string,mixed>  $row
+     * @return array<string,mixed>
+     */
+    private function withinIssuersRole(array $row, ApiKey $key): array
+    {
+        $user = $this->issuer($key);
+
+        if ($user !== null && Permissions::has($user, 'contacts.view')) {
+            return $row;
+        }
+
+        $strip = function ($value) use (&$strip) {
+            if (is_string($value)) {
+                return HideRestrictedFields::redact($value);
+            }
+
+            if (! is_array($value)) {
+                return $value;
+            }
+
+            $out = [];
+            foreach ($value as $k => $v) {
+                if (is_string($k) && in_array($k, HideRestrictedFields::contactKeys(), true)) {
+                    continue;
+                }
+                $out[$k] = $strip($v);
+            }
+
+            return $out;
+        };
+
+        return $strip($row);
     }
 
     private function countByStatus(): array
@@ -287,7 +328,7 @@ class McpController extends Controller
             ? MessageTemplate::query()->where('uuid', $arguments['template_id'])->where('channel', $channel)->active()->first()
             : null;
 
-        if (! $user || ! $lead || ! $template || ! $user->can('update', $lead)) {
+        if (! $user || ! $lead || ! $template || ! $user->can('update', $lead) || ! $this->personMay($user, 'POST', "leads/{$lead->uuid}/messages")) {
             return null;
         }
 
@@ -313,7 +354,7 @@ class McpController extends Controller
 
         if (! $user || ! $campaign || $reason === '' || ! in_array($action, ['pause', 'resume', 'update_budget'], true)
             || ($action === 'update_budget' && (! is_int($budget) || $budget < 1))
-            || ! $user->can('export', Lead::class)) {
+            || ! $user->can('export', Lead::class) || ! $this->personMay($user, 'POST', 'action-proposals')) {
             return null;
         }
 
@@ -323,6 +364,18 @@ class McpController extends Controller
         ], $user, 'assistant');
 
         return ['waiting_for_approval' => $proposal->status === ActionProposal::PENDING, 'status' => $proposal->status, 'id' => $proposal->uuid];
+    }
+
+    /**
+     * The permission table's answer for the person behind the key, to the very request that person would make on screen
+     * to do the same thing: a proposal is never a way around a role the person does not have.
+     */
+    private function personMay(User $user, string $method, string $path): bool
+    {
+        $request = Request::create('/api/v1/'.$path, $method);
+        $request->setUserResolver(static fn () => $user);
+
+        return ! app(EnforcePermissions::class)->refuses($request);
     }
 
     private function issuer(ApiKey $key): ?User

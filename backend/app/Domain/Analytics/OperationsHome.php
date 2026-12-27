@@ -15,6 +15,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\Partner;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -32,12 +33,15 @@ class OperationsHome
     public function for(User $user): array
     {
         $team = $user->seesAllLeads() && ! $user->isExternal();
-        $to = CarbonImmutable::today()->endOfDay();
+        $to = WorkspaceDay::today()->endOfDay();
         $from = $to->subDays(29)->startOfDay();
 
+        // Tracking health is read once and shared: campaign quality and the tracking lights are the same 7-day picture.
+        $health = $team && (Permissions::has($user, 'campaigns.view') || Permissions::has($user, 'tracking.view')) ? app(TrackingHealth::class)->build(7) : null;
+
         return [
-            'campaign_health' => $team && Permissions::has($user, 'campaigns.view') ? $this->campaignHealth($user, $from, $to) : null,
-            'tracking_health' => $team && Permissions::has($user, 'tracking.view') ? $this->trackingHealth() : null,
+            'campaign_health' => $team && Permissions::has($user, 'campaigns.view') ? $this->campaignHealth($user, $from, $to, $health) : null,
+            'tracking_health' => $team && Permissions::has($user, 'tracking.view') ? $this->trackingHealth($health) : null,
             'automation_health' => $team && Permissions::has($user, 'automation.view') ? $this->automationHealth($from) : null,
             'sales_ranking' => $team && Permissions::has($user, 'analytics.view') ? $this->salesRanking($from, $to) : null,
             'revenue_trend' => Permissions::has($user, 'revenue.view') ? $this->revenueTrend($user, $from, $to) : null,
@@ -46,11 +50,11 @@ class OperationsHome
     }
 
     /** @return array{classes:array<string,int>,worst:list<array<string,mixed>>} */
-    private function campaignHealth(User $user, CarbonImmutable $from, CarbonImmutable $to): array
+    private function campaignHealth(User $user, CarbonImmutable $from, CarbonImmutable $to, ?array $health = null): array
     {
         $metrics = new CampaignMetrics($user, $from, $to);
         $rows = $metrics->rows();
-        $scored = CampaignQuality::attach($rows, $metrics->totals($rows), $from, $to);
+        $scored = CampaignQuality::attach($rows, $metrics->totals($rows), $from, $to, $health);
         $ranked = collect($scored)->filter(fn (array $r) => $r['quality']['score'] !== null);
 
         return [
@@ -65,9 +69,9 @@ class OperationsHome
     }
 
     /** @return array{platforms:list<array<string,mixed>>,counts:array<string,int>} */
-    private function trackingHealth(): array
+    private function trackingHealth(?array $health = null): array
     {
-        $platforms = collect(app(TrackingHealth::class)->build(7)['platforms'])->filter(fn ($p) => $p['connected'] || $p['events'] > 0);
+        $platforms = collect(($health ?? app(TrackingHealth::class)->build(7))['platforms'])->filter(fn ($p) => $p['connected'] || $p['events'] > 0);
 
         return [
             'platforms' => $platforms->map(fn ($p) => ['platform' => $p['platform'], 'status' => $p['status'], 'connected' => $p['connected'], 'success_rate' => $p['success_rate']])->values()->all(),

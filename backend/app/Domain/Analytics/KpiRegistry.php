@@ -146,11 +146,15 @@ final class KpiRegistry
         return array_map(fn (array $k) => $k + ['external_safe' => self::EXTERNAL_SAFE[$k['key']] ?? null], $out);
     }
 
-    /** One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report). */
-    public static function find(string $key): ?array
+    /**
+     * One figure's words and list by its key, for a payload that cannot call the protected endpoint (a shared report).
+     * `$kind` says which figure is meant when two share a key: «qualified» is both a list of people qualified now (`lead`)
+     * and a funnel step that counts everyone who reached it (`step`); a funnel step must never borrow the list of the other.
+     */
+    public static function find(string $key, ?string $kind = null): ?array
     {
         foreach (self::all() as $k) {
-            if ($k['key'] === $key) {
+            if ($k['key'] === $key && ($kind === null || $k['kind'] === $kind)) {
                 return $k;
             }
         }

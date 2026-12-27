@@ -15,6 +15,7 @@ use App\Models\Lead;
 use App\Models\LeadMessage;
 use App\Models\Partner;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -32,7 +33,7 @@ class OperationsHome
     public function for(User $user): array
     {
         $team = $user->seesAllLeads() && ! $user->isExternal();
-        $to = CarbonImmutable::today()->endOfDay();
+        $to = WorkspaceDay::today()->endOfDay();
         $from = $to->subDays(29)->startOfDay();
 
         // Tracking health is read once and shared: campaign quality and the tracking lights are the same 7-day picture.

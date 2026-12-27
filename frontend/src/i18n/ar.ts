@@ -984,7 +984,7 @@ export default {
       empty: 'لا إجراءات في هذا العرض',
       emptyHint: 'كل ما تفعله الأتمتة يظهر هنا لحظة حدوثه.',
     },
-    channel: { whatsapp: 'واتساب', email: 'البريد', call: 'اتصال', team: 'الفريق' },
+    channel: { whatsapp: 'واتساب', email: 'البريد', call: 'اتصال', team: 'الفريق', response: 'السرعة' },
     routines: { system: 'روتين النظام', agent: 'روتين الوكلاء', notRun: 'لم يعمل هنا بعد' },
     routine: {
       new_lead_watch: 'مراقبة العملاء الجدد',

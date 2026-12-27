@@ -3105,6 +3105,7 @@ export default {
     },
     same: { title: 'نفس الرقم', count: '{{count}} سجل بنفس الرقم', more: 'وغيرها {{count}}', open: 'افتح', reason: { phone: 'نفس الجوال', email: 'نفس البريد', provider_lead_id: 'نفس الطلب' } },
   },
+  leadAds: { title: 'الإعلان', level: { campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان' }, lost: 'خسرناهم', lastCall: 'آخر اتصال', reason: { unspecified: 'بلا سبب' }, outcome: { no_answer: 'ما ردّ', call_later: 'اتصل لاحقًا', interested: 'مهتم', not_interested: 'غير مهتم' } },
   mobileAd: { title: 'مصدر العميل', campaign: 'الحملة', ad_set: 'المجموعة', ad: 'الإعلان' },
   leadView: {
     edit: 'تعديل',

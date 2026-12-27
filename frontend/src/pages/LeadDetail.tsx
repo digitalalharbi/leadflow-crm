@@ -1,3 +1,4 @@
+import { LeadAdCard } from '@/components/lead/LeadAdCard'
 import { geoLine } from '@/lib/geoLine'
 import { JourneySummary } from '@/components/lead/JourneySummary'
 import { useEffect, useRef, useState } from 'react'
@@ -732,6 +733,7 @@ export function LeadDetailPage() {
         <div className="space-y-4">
           <AssignmentWhy activities={data.activities} owner={lead.assignee?.name} />
           <InterestCard lead={lead} />
+          <LeadAdCard leadId={lead.id} createdAt={lead.created_at} />
           <PersonOpportunities leadId={lead.id} />
           <PersonReservations leadId={lead.id} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}

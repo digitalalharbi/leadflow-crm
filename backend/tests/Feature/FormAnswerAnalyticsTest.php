@@ -114,4 +114,72 @@ class FormAnswerAnalyticsTest extends TestCase
 
         $this->actingAs($this->rival['admin'])->getJson("/api/v1/tracking/forms/{$this->formId}/answers")->assertNotFound();
     }
+
+    private function budgetLead(string $n, ?string $amount): void
+    {
+        $this->asTenant($this->t['tenant'], function () use ($n, $amount) {
+            $form = LandingForm::where('uuid', $this->formId)->first();
+            $lead = Lead::create(['full_name' => "عميل {$n}", 'phone' => '+9665514'.str_pad($n, 5, '0', STR_PAD_LEFT), 'phone_normalized' => '+9665514'.str_pad($n, 5, '0', STR_PAD_LEFT), 'status' => 'new']);
+            $lead->forceFill(['landing_form_id' => $form->id, 'qualified_at' => (int) $n % 2 === 0 ? now() : null])->save();
+            $budget = CustomField::firstOrCreate(['key' => 'budget'], ['label' => 'الميزانية', 'type' => 'number']);
+
+            if ($amount !== null) {
+                CustomFieldValue::create(['custom_field_id' => $budget->id, 'lead_id' => $lead->id, 'value' => $amount]);
+            }
+        });
+    }
+
+    public function test_every_answer_number_opens_a_list_of_its_own_length(): void
+    {
+        foreach ([['1', 'الباقة الذهبية'], ['2', 'الباقه الذهبيه'], ['3', 'الباقة الفضية'], ['4', null]] as [$n, $p]) {
+            $this->lead($n, $p, false, false);
+        }
+
+        $data = $this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/forms/{$this->formId}/answers")->assertOk()->json('data');
+        $package = collect($data['fields'])->firstWhere('key', 'package');
+
+        foreach ($package['answers'] as $group) {
+            $list = $this->actingAs($this->t['admin'])->getJson('/api/v1/leads?'.http_build_query(['answer_form' => $this->formId, 'answer_field' => 'package', 'answer' => $group['ref'], 'date_from' => $data['range']['from'], 'date_to' => $data['range']['to']]))->assertOk();
+            $this->assertSame($group['n'], (int) $list->json('meta.total'), $group['answer']);
+        }
+    }
+
+    public function test_a_number_question_reads_in_bands_and_each_band_opens_its_people(): void
+    {
+        foreach (range(1, 8) as $i) {
+            $this->budgetLead((string) $i, (string) ($i * 100000));
+        }
+
+        $this->budgetLead('9', null);
+        $data = $this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/forms/{$this->formId}/answers")->assertOk()->json('data');
+        $budget = collect($data['fields'])->firstWhere('key', 'budget');
+
+        $this->assertSame(8, $budget['answered']);
+        $this->assertSame(1, $budget['blank']);
+        $this->assertSame(8, array_sum(array_column($budget['bands'], 'n')));
+
+        foreach ($budget['bands'] as $band) {
+            $list = $this->actingAs($this->t['admin'])->getJson('/api/v1/leads?'.http_build_query(['answer_form' => $this->formId, 'answer_field' => 'budget', 'answer' => $band['ref'], 'date_from' => $data['range']['from'], 'date_to' => $data['range']['to']]))->assertOk();
+            $this->assertSame($band['n'], (int) $list->json('meta.total'), $band['ref']);
+        }
+    }
+
+    public function test_few_numbers_make_no_bands(): void
+    {
+        $this->budgetLead('1', '100');
+        $this->budgetLead('2', '200');
+
+        $budget = collect($this->actingAs($this->t['admin'])->getJson("/api/v1/tracking/forms/{$this->formId}/answers")->json('data.fields'))->firstWhere('key', 'budget');
+
+        $this->assertSame([], $budget['bands']);
+    }
+
+    public function test_another_workspace_opens_no_list_of_it(): void
+    {
+        $this->lead('1', 'الباقة الذهبية', true, true);
+        $ref = FormAnswerAnalytics::fold('الباقة الذهبية');
+
+        $this->assertSame(1, (int) $this->actingAs($this->t['admin'])->getJson('/api/v1/leads?'.http_build_query(['answer_form' => $this->formId, 'answer_field' => 'package', 'answer' => $ref]))->json('meta.total'));
+        $this->assertSame(0, (int) $this->actingAs($this->rival['admin'])->getJson('/api/v1/leads?'.http_build_query(['answer_form' => $this->formId, 'answer_field' => 'package', 'answer' => $ref]))->assertOk()->json('meta.total'));
+    }
 }

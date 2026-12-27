@@ -91,13 +91,22 @@ class WorkQueueController extends Controller
 
         $top = $ranked->first();
 
+        // «بقي N في قائمتك»: the named rule `queue`, so the number is the length of /leads?view=queue.
+        // The ranked window below is at most 50 and drops scheduled-later leads, so its size is not that number.
+        $remaining = (int) LeadCounters::tally(
+            Lead::query()->visibleTo($request->user()),
+            ['queue'],
+            LeadCounters::timezoneFor($request->user()),
+            LeadCounters::targetFor($request->user()),
+        )['queue'];
+
         if (! $top) {
             // An empty queue is a result, not an error. A rep who has caught up
             // should be told so, not shown a spinner or a blank list.
             return ApiResponse::success([
                 'lead' => null,
                 'action' => null,
-                'remaining' => 0,
+                'remaining' => $remaining,
             ]);
         }
 
@@ -109,7 +118,7 @@ class WorkQueueController extends Controller
             'handoff' => $top['lead']->automation_state === Lead::AUTOMATION_HANDED_OFF
                 ? app(HandoffBrief::class)->for($top['lead']->loadMissing('project:id,name'), $top['action'])
                 : null,
-            'remaining' => $ranked->count(),
+            'remaining' => $remaining,
             /*
              * The few behind this one, and the last few things that happened to
              * this one. Both are on the screen beside the card, so both come
@@ -252,23 +261,17 @@ class WorkQueueController extends Controller
          */
         $row = (object) LeadCounters::tally(
             Lead::query()->visibleTo($user),
-            ['open', 'uncontacted', 'awaiting_contact', 'overdue', 'hot'],
+            ['open', 'uncontacted', 'awaiting_contact', 'overdue', 'hot', 'automated'],
             LeadCounters::timezoneFor($user),
             LeadCounters::targetFor($user),
         );
-
-        // What the journey is handling on its own — the work nobody had to do.
-        $automated = Lead::query()
-            ->visibleTo($request->user())
-            ->where('automation_state', Lead::AUTOMATION_NURTURING)
-            ->count();
 
         // The base of the "reached" ring: open leads that arrived live. `uncontacted` already leaves imported history out,
         // so reached = open_live - uncontacted; against `open` the ring would count every imported lead as reached.
         $openLive = Lead::query()->visibleTo($user)->whereRaw(PipelineOverview::openSql().' and '.LeadCounters::liveSql())->count();
 
         return ApiResponse::success([
-            'automated' => $automated,
+            'automated' => $row->automated,
             'open' => $row->open,
             'open_live' => $openLive,
             'uncontacted' => $row->uncontacted,

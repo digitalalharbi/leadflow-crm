@@ -3,6 +3,16 @@ import { apiGet, apiPatch, apiPost, apiPut } from '@/lib/api'
 
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'executing' | 'executed' | 'failed' | 'blocked'
 
+export interface ProposalOutcomeData {
+  state: 'waiting' | 'measured'
+  window_days: number
+  before: { leads: number; qualified: number }
+  after: { leads: number; qualified: number } | null
+  leads_change: number | null
+  qualified_change: number | null
+  links: { before_leads: string | null; before_qualified: string | null; after_leads: string | null; after_qualified: string | null }
+}
+
 export interface ProposalWhyData {
   reason: string
   evidence: { action: string; leads: number; qualified: number }
@@ -21,7 +31,10 @@ export interface Proposal {
   payload: Record<string, unknown>
   reason: string
   why?: ProposalWhyData
+  outcome?: ProposalOutcomeData | null
   expected_impact: string | null
+  /** What approving would change, worked out by the server from the workspace's own rows. */
+  effect?: { kind: string; spends: boolean; customers_tied: number; from: number | null; to: number | null; change_pct: number | null; status_from: string | null; status_to: string | null }
   proposed_by: 'agent' | 'user'
   agent: string | null
   proposer: string | null

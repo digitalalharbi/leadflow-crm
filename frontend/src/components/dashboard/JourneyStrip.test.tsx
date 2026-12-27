@@ -8,6 +8,7 @@ import { JourneyStrip } from './JourneyStrip'
 vi.mock('@/lib/api', () => ({
   apiGet: vi.fn().mockResolvedValue({
     days: 30,
+    from: '2026-11-20',
     steps: ['arrived', 'automated', 'reached', 'followed', 'waiting', 'closed'].map((key, index) => ({ key, count: 10 - index })),
   }),
 }))
@@ -23,7 +24,9 @@ describe('the journey strip', () => {
     await waitFor(() => expect(screen.getByTestId('journey-automated')).toBeInTheDocument())
     expect(container.querySelector('a[href="/automation"]')).toBeNull()
     // Every other step still opens its screen.
-    expect(container.querySelector('a[href="/leads"]')).not.toBeNull()
+    // The two window steps open the list from the same first day the server counted from.
+    expect(container.querySelector('a[href="/leads?arrived_from=2026-11-20"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/leads?reached_from=2026-11-20"]')).not.toBeNull()
     expect(container.querySelector('a[href="/leads?view=team_waiting"]')).not.toBeNull()
   })
 

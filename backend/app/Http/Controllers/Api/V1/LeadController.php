@@ -351,6 +351,14 @@ class LeadController extends Controller
         ]);
     }
 
+    public function sales(Request $request, string $uuid)
+    {
+        $lead = $this->findLead($uuid);
+        $this->authorize('view', $lead);
+
+        return ApiResponse::success(['sales' => app(DuplicateFinder::class)->salesOf($lead, $request->user())->values()]);
+    }
+
     /** Everything that has happened to this lead, as one list. */
     public function journey(Request $request, string $uuid)
     {

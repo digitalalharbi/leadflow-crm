@@ -7,6 +7,7 @@ use App\Models\LandingForm;
 use App\Models\LandingFormVersion;
 use App\Models\Lead;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,6 +28,75 @@ class FormAnswerAnalytics
 
     /** A group smaller than this shows no rate and no average in `quality`: five people are a handful, not a measure (and one is identifiable). */
     public const MIN_GROUP = 5;
+
+    /**
+     * The people behind one answer, by the very cohort and folding the count uses: this form's unique leads of the period, the
+     * answers of one field that fold to `$answer`, or (for a number) the ones inside a band `lo..hi`. A number and the list it opens
+     * cannot differ. A field or form of another workspace matches nothing (the tenant scope on every model here).
+     *
+     * @return list<int>
+     */
+    public static function leadIds(LandingForm $form, string $fieldKey, string $answer, ?string $from, ?string $to): array
+    {
+        $field = CustomField::query()->where('is_active', true)->where('key', $fieldKey)->first();
+
+        if ($field === null) {
+            return [];
+        }
+
+        $ids = Lead::query()->where('landing_form_id', $form->id)->whereNull('merged_into_id')
+            ->when($from, fn ($q) => $q->whereDate('leads.created_at', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('leads.created_at', '<=', $to))->pluck('leads.id');
+        $rows = $ids->isEmpty() ? collect() : DB::table('custom_field_values')->whereIn('lead_id', $ids)->where('custom_field_id', $field->id)
+            ->whereNotNull('value')->where('value', '!=', '')->get(['lead_id', 'value']);
+
+        if ($field->type === 'number' && preg_match('/^(-?\d+(?:\.\d+)?)\.\.(-?\d+(?:\.\d+)?)$/', $answer, $m) === 1) {
+            return $rows->filter(fn ($r) => is_numeric($r->value) && (float) $r->value >= (float) $m[1] && (float) $r->value <= (float) $m[2])->pluck('lead_id')->map(fn ($v) => (int) $v)->values()->all();
+        }
+
+        return $rows->filter(fn ($r) => self::fold((string) $r->value) === $answer)->pluck('lead_id')->map(fn ($v) => (int) $v)->values()->all();
+    }
+
+    /**
+     * A number question (a budget, a count of rooms) read in up to four bands of the same size of people, each with its range, so
+     * "who can pay what" is a reading and not a column of different numbers. Nothing is invented: the edges are the answers' own.
+     *
+     * @param  Collection<int,object>  $rows
+     * @return list<array<string,mixed>>
+     */
+    private function bands($rows, $outcome): array
+    {
+        $vals = $rows->filter(fn ($r) => is_numeric($r->value))->map(fn ($r) => ['v' => (float) $r->value, 'lead' => $r->lead_id])->sortBy('v')->values();
+
+        if ($vals->count() < 4) {
+            return [];
+        }
+
+        $edges = collect([0, 0.25, 0.5, 0.75, 1])->map(fn ($q) => $vals[(int) floor($q * ($vals->count() - 1))]['v'])->unique()->values();
+
+        if ($edges->count() < 2) {
+            return [];
+        }
+
+        $fmt = fn (float $v) => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+        $bands = [];
+
+        for ($i = 0; $i < $edges->count() - 1; $i++) {
+            $lo = $edges[$i];
+            $hi = $edges[$i + 1];
+            $last = $i === $edges->count() - 2;
+            $in = $vals->filter(fn ($x) => $x['v'] >= $lo && ($last ? $x['v'] <= $hi : $x['v'] < $hi));
+            // The list is asked with an inclusive range, so a shared edge belongs to the band that ends there only when it is the last.
+            $upper = $last ? $hi : (float) ($vals->filter(fn ($x) => $x['v'] < $hi)->max('v') ?? $lo);
+            $n = $in->count();
+            $q = $in->filter(fn ($x) => $outcome[$x['lead']]?->qualified_at ?? null)->count();
+            $w = $in->filter(fn ($x) => $outcome[$x['lead']]?->won_at ?? null)->count();
+            $bands[] = ['ref' => $fmt($lo).'..'.$fmt($upper), 'from' => $lo, 'to' => $upper, 'n' => $n, 'qualified' => $q, 'won' => $w,
+                'qualified_rate' => $n > 0 ? round($q / $n * 100, 1) : null, 'won_rate' => $n > 0 ? round($w / $n * 100, 1) : null];
+        }
+
+        return $bands;
+    }
 
     /**
      * One form's answers, kept apart by the version the customer saw: a question that was reworded, added or removed in a later version is
@@ -165,6 +235,7 @@ class FormAnswerAnalytics
             foreach (array_slice($groups, 0, self::MAX_CHOICES, true) as $g) {
                 arsort($g['originals']);
                 $shaped[] = [
+                    'ref' => self::fold((string) array_key_first($g['originals'])),
                     'answer' => (string) array_key_first($g['originals']),
                     'originals' => array_map(fn ($text, $n) => ['text' => (string) $text, 'n' => $n], array_keys($g['originals']), array_values($g['originals'])),
                     'n' => $g['n'],
@@ -195,6 +266,8 @@ class FormAnswerAnalytics
             'distinct' => count($groups),
             'free_text' => $free,
             'answers' => $shaped,
+            // A number question: its bands, each with the range its list is asked by. Empty for every other kind.
+            'bands' => $field->type === 'number' ? $this->bands($rows, $outcome) : [],
             'best' => $judged->count() > 1 ? $judged->sortBy([['qualified_rate', 'desc'], ['won_rate', 'desc']])->first()['answer'] ?? null : null,
         ];
     }

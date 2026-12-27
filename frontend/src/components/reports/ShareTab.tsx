@@ -7,7 +7,7 @@ import {
   createShare, deleteLayout, deleteShare, duplicateLayout, exportShare, fetchDraft, fetchLayouts, fetchShareAnalytics, fetchSharePreview, fetchShares, MONEY_SECTIONS, saveLayout, REPORT_TEMPLATES, regenerateShare, renameLayout, revokeShare, shareAction, updateShare,
   type LayoutItem, type ReportComponent, type ShareInput, type ReportLayoutTemplate, type ReportPreset, type ReportPresetKey, type ReportSection, type ReportShare, type ReportTemplate, type SectionVisibility, type ShareStatus,
 } from '@/features/reportShares'
-import { createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
+import { approveScheduleRecipients, createSchedule, deleteSchedule, fetchSchedules, updateSchedule, type ScheduleFrequency } from '@/features/reportSchedules'
 import { AreaTrend } from '@/components/visual'
 import { OptionChips } from '@/components/boards/FilterChips'
 import { emailReport } from '@/features/emailDeliveries'
@@ -274,10 +274,7 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   const [from, setFrom] = useState(share?.filters?.from ?? '')
   const [to, setTo] = useState(share?.filters?.to ?? '')
   const [platforms, setPlatforms] = useState<string[]>(share?.filters?.platforms ?? [])
-  const [dimension, setDimension] = useState(share?.filters?.dimension ?? 'platform')
-  const breakdownOn = layout.some((row) => row.key === 'breakdown' && row.on)
-  // A person or an ad is named only on the workspace's own screen; a link a client opens carries counts alone.
-  const dimensions = useBreakdown('platform', {}).data?.dimensions.filter((d) => d.kind === 'column' || d.kind === 'field')
+  const [dimension, setDimension] = useState(share?.filters?.dimension ?? '')
   const [password, setPassword] = useState('')
   const [removePassword, setRemovePassword] = useState(false)
   const [expires, setExpires] = useState(share?.expires_at?.slice(0, 10) ?? '')
@@ -315,6 +312,9 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
   })
   const change = (key: ReportSection, patch: Partial<LayoutItem>) => setLayout((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)))
 
+  const breakdownOn = layout.some((row) => row.key === 'breakdown' && row.on)
+  const dimensions = useBreakdown('platform', {}, breakdownOn).data?.dimensions ?? []
+
   const payload = () => ({
         name,
         ...(!share && preset ? { preset } : {}),
@@ -326,8 +326,8 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
         default_view: defaultView,
         allow_download: allowDownload,
         days: Number(days) || 30,
-        filters: (days === 'custom' && from && to) || platforms.length || (breakdownOn && dimension !== 'platform')
-          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}), ...(breakdownOn && dimension !== 'platform' ? { dimension } : {}) }
+        filters: (days === 'custom' && from && to) || platforms.length || (breakdownOn && dimension)
+          ? { ...(days === 'custom' && from && to ? { from, to } : {}), ...(platforms.length ? { platforms } : {}), ...(breakdownOn && dimension ? { dimension } : {}) }
           : null,
         expires_at: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
         partner_id: template === 'partner' ? partnerId || null : null,
@@ -569,6 +569,12 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
           </div>
         )}
 
+        {breakdownOn && dimensions.length > 0 && (
+          <div data-testid="share-dimension">
+            <OptionChips label={t('share.dimension')} testId="share-dimension-chips" value={dimension || 'platform'} onChange={setDimension}
+              options={dimensions.map((d) => ({ key: d.key, label: d.label ?? t(`breakdown.dimension.${d.key}`) }))} />
+          </div>
+        )}
         <fieldset className="space-y-2" data-testid="share-platforms">
           <legend className="t-small font-medium">{t('share.platforms')}</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -581,11 +587,6 @@ function ShareBuilder({ open, share, templates, presets, unavailable, components
           </div>
           <Hint text={t('share.platformsHint')} />
         </fieldset>
-
-        {breakdownOn && (dimensions?.length ?? 0) > 1 && (
-          <OptionChips label={t('share.breakdownBy')} testId="share-breakdown-dimension" value={dimension} onChange={setDimension}
-            options={dimensions!.map((d) => ({ key: d.key, label: d.label ?? t(`breakdown.dimension.${d.key}`) }))} />
-        )}
 
         <div className="space-y-1">
           <Input
@@ -752,6 +753,11 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
     onSuccess: done,
     onError: (caught) => toast(translateError(caught), 'error'),
   })
+  const approve = useMutation({
+    mutationFn: ({ id, recipients }: { id: string; recipients: string[] }) => approveScheduleRecipients(id, recipients),
+    onSuccess: () => { toast(t('schedule.approved'), 'success'); done() },
+    onError: (e) => toast(translateError(e), 'error'),
+  })
   const remove = useMutation({
     mutationFn: (id: string) => deleteSchedule(id),
     onSuccess: () => { toast(t('schedule.deleted'), 'success'); done() },
@@ -776,6 +782,13 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
                 <span className="t-small min-w-0 flex-1">
                   <strong>{t(`schedule.frequency.${s.frequency}`)}</strong> · {when(s)}
                   <span className="t-caption block">{t('schedule.to', { count: s.recipients.length })}{s.next_run_at ? ` · ${t('schedule.next', { when: formatLastSeen(s.next_run_at, i18n.language) })}` : ''}{s.attach ? ` · ${s.attach === 'xlsx' ? 'Excel' : 'CSV'}` : ''}{s.last_status === 'stopped' ? ` · ${t('schedule.stopped')}` : ''}</span>
+                  {(s.pending ?? []).length > 0 && (
+                    <span className="mt-1 flex flex-wrap items-center gap-1" data-testid={`schedule-pending-${s.id}`}>
+                      <span className="t-caption">{t('schedule.pending', { count: s.pending.length })}</span>
+                      {s.pending.map((address) => <span key={address} dir="ltr" className="rounded-full bg-[var(--status-warn-bg)] px-2 py-0.5 text-[0.75rem] font-medium text-[var(--status-warn-ink)]">{address}</span>)}
+                      <Button size="sm" variant="secondary" loading={approve.isPending} data-testid={`schedule-approve-${s.id}`} onClick={() => approve.mutate({ id: s.id, recipients: s.pending })}>{t('schedule.approve')}</Button>
+                    </span>
+                  )}
                 </span>
                 <label className="flex cursor-pointer items-center gap-1.5 text-[0.875rem]">
                   <input type="checkbox" role="switch" checked={s.enabled} data-testid={`schedule-enabled-${s.id}`} onChange={(e) => toggle.mutate({ id: s.id, enabled: e.target.checked })} className="size-4 accent-[var(--brand)]" />
@@ -792,7 +805,7 @@ function ScheduleDialog({ share, onClose, onChanged }: { share: ReportShare | nu
             {(['daily', 'weekly', 'monthly'] as const).map((f) => <option key={f} value={f}>{t(`schedule.frequency.${f}`)}</option>)}
           </ChoiceSelect>
           {frequency === 'weekly' && (
-            <ChoiceSelect label={t('schedule.onWeekday')} value={weekday} data-testid="schedule-weekday" onChange={(e) => setWeekday(e.target.value)}>
+            <ChoiceSelect inline label={t('schedule.onWeekday')} value={weekday} data-testid="schedule-weekday" onChange={(e) => setWeekday(e.target.value)}>
               {WEEKDAYS.map((d) => <option key={d} value={d}>{t(`schedule.weekday.${d}`)}</option>)}
             </ChoiceSelect>
           )}

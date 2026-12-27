@@ -12,6 +12,26 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-27 (next autopilot run) — why `develop` `8a1c6621` is red: two PHPUnit failures
+
+The #1156 run (docs only, so the code is `develop`'s) finished the Backend job in about 22 minutes with 5010 passed,
+2 failed, 1 skipped (job 161238798153). Not a flake by reading: both are tables that were not updated for new work.
+- `KpiRegistryTest`: the `ad_contacted` figure has no entry in `KpiRegistry::EXTERNAL_SAFE`.
+- `SensitiveRoutesRoleMatrixTest`: `POST report-schedules/{uuid}/approve` is not written into the role matrix.
+Both are external-sharing / authorisation decisions, so the autopilot changed no code. Next (interactive session):
+decide the two entries, merge into `develop`, then release.
+
+## 2026-12-27 17:15 UTC — autopilot: queue empty; `develop` (`8a1c6621`) is not releasable yet
+
+`main` is still `90e698b3`, not deployed (Deploy production run 52012977348 failed). #1137 merged into `develop`
+(12:42 UTC). On `develop` `8a1c6621` (#1155), CI run 52123093521: Frontend and all six Playwright shards passed; the
+Backend job was cancelled at its 30-minute limit (it took 16 minutes on `main` `90e698b3`), so a hang or a slowdown in
+the PHPUnit suite is possible and not yet diagnosed. No PR is open into `develop` or `main`. `/` and `/api/health` 200
+at 17:00 UTC. Next (interactive session): rerun or diagnose the Backend job, then release `develop`; the autopilot
+queue does not include that release. Owner only, unchanged: `MAIL_PASSWORD`, `mohtam:demo-access` on the VPS, plan
+prices, the Google sign-in invitation, the old demo workspace decision, the off-server backup destination.
+The owner's interactive session disables `mohtam-autopilot`.
+
 ## 2026-12-27 — `main` = `90e698b3` (#1003) is NOT deployed: End-to-end failed
 
 CI run 52012977344: Backend, Frontend and shards 1-4, 6 passed; shard 5/6 failed on `safari.spec.ts:80` on both mobile

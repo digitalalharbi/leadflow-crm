@@ -75,6 +75,11 @@ class IncomingLead
         public readonly ?int $formVersionId = null,
         /** The product the customer asked about, exactly as the form or the source named it; null when nobody said. */
         public readonly ?string $productId = null,
+        /** The country (a code or a name) and region the source or the customer gave; the phone's prefix is only a fallback (LeadCountry). */
+        public readonly ?string $country = null,
+        public readonly ?string $region = null,
+        /** Who said it: stated_form | stated_source | stated_customer. */
+        public readonly string $geoSource = 'stated_source',
     ) {}
 
     /**
@@ -87,7 +92,7 @@ class IncomingLead
     /** The same lead with a platform form's mapping applied: what it already knows stands, unless the map names that answer. */
     public function withMapping(?int $projectId, array $fields, array $custom): self
     {
-        $names = ['full_name' => 'fullName', 'first_name' => 'firstName', 'last_name' => 'lastName', 'phone' => 'phone', 'email' => 'email', 'city' => 'city', 'product_id' => 'productId', 'budget_min' => 'budgetMin', 'budget_max' => 'budgetMax',
+        $names = ['full_name' => 'fullName', 'first_name' => 'firstName', 'last_name' => 'lastName', 'phone' => 'phone', 'email' => 'email', 'city' => 'city', 'product_id' => 'productId', 'country' => 'country', 'region' => 'region', 'budget_min' => 'budgetMin', 'budget_max' => 'budgetMax',
             'purchase_purpose' => 'purchasePurpose', 'payment_method' => 'paymentMethod', 'preferred_property_type' => 'preferredPropertyType', 'preferred_location' => 'preferredLocation', 'purchase_timeline' => 'purchaseTimeline'];
         $vars = get_object_vars($this);
         $vars['projectId'] = $projectId;
@@ -176,6 +181,9 @@ class IncomingLead
             browser: Arr::get($data, 'browser'),
             rawPayload: $raw ?: $data,
             customLabels: Arr::get($data, 'custom_labels', []),
+            country: Arr::get($data, 'country'),
+            region: Arr::get($data, 'region'),
+            geoSource: (string) (Arr::get($data, 'geo_source') ?: 'stated_source'),
         );
     }
 

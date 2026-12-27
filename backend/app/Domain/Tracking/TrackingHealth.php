@@ -48,9 +48,24 @@ class TrackingHealth
 
     public function __construct(private AdPlatformRegistry $registry, private ConversionHealth $conversions) {}
 
+    /** What one build read more than once (links, the live-link UTM share, the paid origin picture): read once per build, never across builds. @var array<string,mixed> */
+    private array $once = [];
+
+    /** @return array<string,mixed> */
+    private function origins(Carbon $since): array
+    {
+        return $this->once('origins:'.$since->toDateString(), fn () => (new LeadOrigins)->build($since, now()));
+    }
+
+    private function once(string $key, callable $read): mixed
+    {
+        return array_key_exists($key, $this->once) ? $this->once[$key] : $this->once[$key] = $read();
+    }
+
     /** @return array<string,mixed> */
     public function build(int $days = 7): array
     {
+        $this->once = [];
         $since = now()->subDays($days - 1)->startOfDay();
         $conversion = collect($this->conversions->summary())->keyBy('platform');
 
@@ -162,7 +177,7 @@ class TrackingHealth
     /** What the tracking links reported, by the platform each link belongs to. @return array<string,array{events:int,last:?string}> */
     private function tracked(Carbon $since): array
     {
-        $links = TrackingLink::withTrashed()->pluck('channel', 'id');
+        $links = $this->once('links', fn () => TrackingLink::withTrashed()->pluck('channel', 'id'));
         $out = [];
 
         TrackingEvent::query()->where('occurred_at', '>=', $since)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))
@@ -214,7 +229,7 @@ class TrackingHealth
     {
         $out = [];
 
-        foreach ((new LeadOrigins)->build($since, now())['platforms'] as $row) {
+        foreach ($this->origins($since)['platforms'] as $row) {
             $p = $this->platformOf($row['platform']);
             if ($p === null) {
                 continue;
@@ -307,8 +322,8 @@ class TrackingHealth
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;
             });
 
-        $links = TrackingLink::withTrashed()->pluck('channel', 'id');
-        TrackingEvent::query()->where('occurred_at', '>=', $from)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))->selectRaw('tracking_link_id, '.WorkspaceDay::sqlDay('occurred_at').' as d, count(*) as n')->groupBy('tracking_link_id', 'd')->get()
+        $links = $this->once('links', fn () => TrackingLink::withTrashed()->pluck('channel', 'id'));
+        TrackingEvent::query()->where('occurred_at', '>=', $from)->whereNotNull('tracking_link_id')->when(app(ProjectContext::class)->ids() !== null, fn ($q) => $q->whereIn('project_id', app(ProjectContext::class)->ids() ?: [-1]))->selectRaw('tracking_link_id, date(occurred_at) as d, count(*) as n')->groupBy('tracking_link_id', 'd')->get()
             ->each(function ($r) use (&$counts, $links) {
                 $p = self::CHANNEL_PLATFORM[$links[$r->tracking_link_id] ?? ''] ?? null;
                 $p && $counts[$p][$r->d] = ($counts[$p][$r->d] ?? 0) + (int) $r->n;
@@ -388,11 +403,16 @@ class TrackingHealth
     /** Paid leads with nothing about their campaign, as a share of the paid leads — organic and untraceable ones are not in it. */
     private function unattributedOverall(Carbon $since): ?float
     {
-        return (new LeadOrigins)->build($since, now())['paid']['percent'];
+        return $this->origins($since)['paid']['percent'];
     }
 
     /** Share of live links that carry no UTM at all. */
     private function linksWithoutUtm(): ?float
+    {
+        return $this->once('utm', fn () => $this->readLinksWithoutUtm());
+    }
+
+    private function readLinksWithoutUtm(): ?float
     {
         $live = TrackingLink::query()->where('is_active', true)->selectRaw("count(*) as n, count(*) filter (where coalesce(utm_source,'') = '' and coalesce(utm_campaign,'') = '' and coalesce(utm_medium,'') = '') as u")->first();
 

@@ -13,7 +13,7 @@ use App\Models\LeadFormMapping;
 class LeadFormMappings
 {
     /** Where an answer can go. Anything else is `custom:<key>`, the same place a form's unmapped answers go. */
-    public const TARGETS = ['full_name', 'first_name', 'last_name', 'phone', 'email', 'city', 'product_id', 'budget_min', 'budget_max', 'purchase_purpose', 'payment_method', 'preferred_property_type', 'preferred_location', 'purchase_timeline'];
+    public const TARGETS = ['full_name', 'first_name', 'last_name', 'phone', 'email', 'city', 'product_id', 'country', 'region', 'budget_min', 'budget_max', 'purchase_purpose', 'payment_method', 'preferred_property_type', 'preferred_location', 'purchase_timeline'];
 
     public function apply(IncomingLead $incoming): IncomingLead
     {

@@ -1,3 +1,4 @@
+import { geoLine } from '@/lib/geoLine'
 import { JourneySummary } from '@/components/lead/JourneySummary'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -751,6 +752,7 @@ export function LeadDetailPage() {
             <Row label={t('leads.email')} value={lead.email} ltr />
             <Row label={t('leads.city')} value={lead.city} />
             <Row label={t('leads.product')} value={lead.product_id} />
+            <Row label={t('leads.geo.label')} value={geoLine(lead, t)} />
           </DetailCard>
 
           {lead.status === 'lost' && lead.lost_reason && (

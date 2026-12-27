@@ -24,7 +24,7 @@ describe('the journey strip', () => {
     expect(container.querySelector('a[href="/automation"]')).toBeNull()
     // Every other step still opens its screen.
     expect(container.querySelector('a[href="/leads"]')).not.toBeNull()
-    expect(container.querySelector('a[href="/work"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/leads?view=team_waiting"]')).not.toBeNull()
   })
 
   it('links the automation step for somebody who holds automation.view', async () => {

@@ -44,15 +44,15 @@
     @endforeach
 
     @if(!empty($rollup))
-        <h2 style="margin:18px 0 6px;font-size:15px;">تنبيهات اخترت أن تصلك هنا</h2>
+        <h2 style="margin:18px 0 6px;font-size:15px;">{{ ($locale ?? 'ar') === 'en' ? 'Alerts you chose to get here' : 'تنبيهات اخترت أن تصلك هنا' }}</h2>
         <ul style="margin:0;padding:0 18px 0 0;font-size:14px;line-height:1.9;">
             @foreach($rollup as $item)<li><strong>{{ $item['title'] }}</strong> — {{ $item['body'] }}</li>@endforeach
         </ul>
     @endif
 
-    <p style="margin:20px 0 0;"><a href="{{ $link }}" style="display:inline-block;background:#1D5E52;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:700;">افتح مهتم</a></p>
+    <p style="margin:20px 0 0;"><a href="{{ $link }}" style="display:inline-block;background:#1D5E52;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:700;">{{ ($locale ?? 'ar') === 'en' ? 'Open Mohtam' : 'افتح مهتم' }}</a></p>
 @endsection
 
 @section('footer')
-    تصلك هذه الرسالة لأنك اشتركت في الملخصات. يمكنك تغيير ذلك من «الملف الشخصي ← التنبيهات».
+    {{ ($locale ?? 'ar') === 'en' ? 'You get this because you subscribed to summaries. Change it under Profile > Alerts.' : 'تصلك هذه الرسالة لأنك اشتركت في الملخصات. يمكنك تغيير ذلك من «الملف الشخصي ← التنبيهات».' }}
 @endsection

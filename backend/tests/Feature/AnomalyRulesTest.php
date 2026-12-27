@@ -144,7 +144,8 @@ class AnomalyRulesTest extends TestCase
         foreach (range(1, 4) as $i) {
             $this->lead($t, ['created' => now()->subDays(3)]);
         }
-        $this->lead($t, ['created' => now()->subHours(2)]);
+        // Inside the grace is "created today" (the detector counts whole days): two hours ago is yesterday just after midnight.
+        $this->lead($t, ['created' => now()]);
         $imported = $this->lead($t, ['created' => now()->subDays(3)]);
         DB::table('leads')->where('id', $imported->id)->update(['history_imported_at' => now()]);
         $this->lead($t, ['created' => now()->subDays(3), 'assigned_to' => $t['admin']->id]);

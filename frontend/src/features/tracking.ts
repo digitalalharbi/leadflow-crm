@@ -422,9 +422,21 @@ export interface LinkPreviewCheck {
 export const previewTestLink = (url: string, params: Record<string, string>) => apiPost<{ check: LinkPreviewCheck }>('/tracking/links/preview-test', { url, params })
 export interface EntryLevelsData {
   total: number
-  levels: { key: 'qr' | 'link' | 'form' | 'platform' | 'marked' | 'direct' | 'unknown'; leads: number; share: number | null }[]
+  levels: { key: 'qr' | 'link' | 'form' | 'platform' | 'marked' | 'direct' | 'unknown'; href?: string; leads: number; share: number | null }[]
   click_ids: { platform: string; click_id: string; leads: number; with_id: number; rate: number | null }[]
   pages?: { id: string | null; name: string | null; leads: number; utm_rate: number | null; click_id_rate: number | null }[]
   utm: { leads: number; complete: number; rate: number | null }
 }
 export const fetchEntryLevels = (days: number) => apiGet<EntryLevelsData>('/tracking/entry', { days })
+
+/* ------------------------------------------------------------------ what to add to an ad's link so its campaign, ad set and ad reach the customer */
+export interface AdMacroPlatform {
+  platform: string
+  kind: 'query' | 'api'
+  params: string | null
+  ad_url: string | null
+  fields: Record<string, { param: string; macro: string }>
+  /** Fields the platform's documentation does not confirm: left out, never guessed. */
+  unconfirmed: string[]
+}
+export const fetchAdMacros = (uuid: string) => apiGet<{ url: string; platforms: AdMacroPlatform[] }>(`/tracking/links/${uuid}/macros`)

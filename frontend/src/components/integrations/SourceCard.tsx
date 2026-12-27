@@ -55,6 +55,8 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
   const { t, i18n } = useTranslation()
   const integration = card.integration
   const fix = fixFor(card, health)
+  // Linked, but nothing has arrived or been read: that is not shown as working.
+  const unproven = card.status === 'connected' && card.evidence === 'none'
   const nextSync = health?.next_sync_at && !health.needs_reconnect
     ? new Intl.DateTimeFormat(i18n.language.startsWith('ar') ? 'ar-SA-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(health.next_sync_at))
     : null
@@ -83,15 +85,15 @@ export function SourceCard({ card, health, actions }: { card: IntegrationCard; h
                 {t(`platforms.${card.provider}`, { defaultValue: card.provider === 'generic_webhook' ? 'Webhook' : card.provider })}
               </h3>
               <p className="t-caption" data-testid={`card-state-${card.provider}`}>
-                {health?.state ? t(`integrationState.${health.state}`) : t(STATUS_LABEL[card.status])}
+                {health?.state ? t(`integrationState.${health.state}`) : unproven ? t('integrations.hub.nothingYet') : t(STATUS_LABEL[card.status])}
               </p>
             </div>
           </div>
           <span
             className={cn(
               'mt-1 size-2 shrink-0 rounded-full',
-              fix ? 'bg-[var(--color-danger)]' : card.status === 'connected' ? 'bg-[var(--color-success)]'
-                : card.status === 'configuration_required' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-border-strong)]',
+              fix ? 'bg-[var(--color-danger)]' : card.status === 'connected' && !unproven ? 'bg-[var(--color-success)]'
+                : card.status === 'configuration_required' || unproven ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-border-strong)]',
             )}
             aria-hidden
           />

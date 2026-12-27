@@ -167,6 +167,8 @@ class WorkloadBalancer
             ->where('tenant_id', $tenant->id)
             ->whereIn('assigned_to', $userIds)
             ->whereNotIn('status', $closed)
+            // Imported history is not work in hand: a rep who inherited an old archive is not busier for it.
+            ->whereNull('history_imported_at')
             ->selectRaw("assigned_to, sum(case when is_priority or temperature = 'hot' then {$urgent} else 1 end) as aggregate")
             ->groupBy('assigned_to')
             ->pluck('aggregate', 'assigned_to')

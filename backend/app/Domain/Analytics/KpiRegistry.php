@@ -44,12 +44,18 @@ final class KpiRegistry
         'no_reply_48h' => ['بلا رد ٤٨ ساعة', 'كتبنا ولم يرد ومضى يومان'],
         'due_today' => ['متابعة اليوم', 'موعد متابعته حتى نهاية اليوم'],
         'mine_today' => ['لي اليوم', 'متابعتي اليوم أو ينتظر تواصلي'],
+        'queue' => ['قائمة العمل', 'مفتوح وليس تحت المتابعة الآلية إلا إن صار حاراً أو أولوية أو مؤهلاً'],
+        'automated' => ['تحت المتابعة الآلية', 'يتولاه المسار الآلي ولا يحتاج شخصاً الآن'],
         'not_qualified' => ['غير مؤهل', 'مفتوح وقيل عنه غير مؤهل بسبب'],
         'needs_review' => ['يحتاج مراجعة', 'القواعد لم تحسم تأهيله'],
         'unassessed' => ['لم يُقيَّم', 'مفتوح ولم يُحكم عليه بعد'],
         'unreachable' => ['تعذّر الوصول', 'مرّ كل تسلسل التواصل ولم يجب أحد'],
         'ready' => ['جاهز للإجراء', 'جاهز لزيارة أو حجز'],
+        'rep_called' => ['اتصلنا به', 'سجلنا له اتصالًا مرة أو أكثر، ويُعدّ مرة واحدة'],
+        'rep_whatsapped' => ['راسلناه واتساب', 'أرسلنا له واتساب مرة أو أكثر، ويُعدّ مرة واحدة'],
+        'rep_no_action' => ['بلا تواصل', 'لا اتصال ولا واتساب مسجّل'],
         'message_failed' => ['فشلت رسائلهم', 'مفتوح وفشلت له رسالة خلال آخر ٧ أيام'],
+        'interest_late' => ['تجاوز مهلة الرد', 'مهتم ولم يجبه أحد خلال مهلة مستواه'],
     ];
 
     /** contact-coverage rules, opened with `contact=` */
@@ -89,11 +95,23 @@ final class KpiRegistry
         'cpm' => ['تكلفة الألف ظهور', 'الإنفاق ÷ الظهور × ١٠٠٠'],
         'platform_leads' => ['عملاء بحسب المنصة', 'ما تدّعيه المنصة، منفصل عما وصلنا'],
         'leads' => ['عملاء وصلونا', 'عملاء مهتم المنسوبون للحملة أو المجموعة أو الإعلان'],
+        'contacted' => ['وصلنا إليهم', 'من وصلنا ممن جرى التواصل معه أو ردّ أو تقدّم في المسار'],
         'qualified' => ['مؤهلون منسوبون', 'من وصلنا ممن بلغ التأهيل'],
+        'opportunities' => ['فرص', 'من وصلنا ممن بلغ التأهيل وما زال غير خاسر'],
+        'visits' => ['زيارات', 'من وصلنا ممن زار فعلًا أو ما بعده'],
+        'reservations' => ['حجوزات', 'من وصلنا ممن له حجز قائم أو ما بعده'],
+        'won' => ['مبيعات', 'من وصلنا ممن حالته مكسوب'],
+        'lost' => ['خاسرون', 'من وصلنا ممن حالته «خاسر» وسببه مسجّل'],
+        'not_reached' => ['تعذّر الوصول', 'من حاول موظف الوصول إليه ولم يُرد بعد'],
+        'qualified_rate' => ['نسبة التأهيل', 'المؤهلون ÷ العملاء الذين وصلونا من الإعلان نفسه'],
         'cpl' => ['تكلفة العميل', 'الإنفاق ÷ العملاء الذين وصلونا'],
         'cost_per_qualified' => ['تكلفة المؤهل', 'الإنفاق ÷ المؤهلين المنسوبين'],
+        'cost_per_opportunity' => ['تكلفة الفرصة', 'الإنفاق ÷ الفرص المنسوبة'],
+        'cost_per_won' => ['تكلفة البيع', 'الإنفاق ÷ المبيعات المنسوبة'],
         'reach' => ['الوصول', 'غير متاح من المنصة؛ لا يُجمع عبر المنصات'],
         'frequency' => ['التكرار', 'غير متاح من المنصة؛ لا يُحسب بمتوسط عبر المنصات'],
+        'video_views' => ['مشاهدات الفيديو', 'بتعريف كل منصة؛ لا تُقارن عبر المنصات'],
+        'video_completion' => ['إكمال الفيديو', 'نسبة من أكمل المشاهدة بحسب المنصة'],
     ];
 
     /**
@@ -110,8 +128,9 @@ final class KpiRegistry
         'needs_human' => false, 'no_reply' => false, 'high_value' => false, 'stalled' => false, 'awaiting_contact' => false, 'uncontacted' => false,
         'overdue' => false, 'needs_follow_up' => false, 'priority' => false, 'unassigned' => false, 'wrong_fit' => false, 'attention' => false,
         'attention_all' => false, 'reply_waiting' => false, 'due_later_today' => false, 'hot_unassigned' => false, 'no_reply_48h' => false,
-        'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false,
+        'due_today' => false, 'mine_today' => false, 'needs_review' => false, 'unassessed' => false, 'unreachable' => false, 'message_failed' => false, 'interest_late' => false, 'team_waiting' => false,
         'unattempted' => false, 'attempted_in_target' => false, 'won_revenue' => false,
+        'rep_called' => false, 'rep_whatsapped' => false, 'rep_no_action' => false,
         // Ad figures: what was shown and what it brought are plain counts; anything that is a price or a spend is money.
         'ad_impressions' => true, 'ad_clicks' => true, 'ad_ctr' => true, 'ad_reach' => true, 'ad_frequency' => true, 'ad_platform_leads' => true, 'ad_leads' => true, 'ad_qualified' => true,
         'ad_spend' => false, 'ad_cpc' => false, 'ad_cpm' => false, 'ad_cpl' => false, 'ad_cost_per_qualified' => false,

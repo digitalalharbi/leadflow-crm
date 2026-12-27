@@ -73,16 +73,26 @@ class IncomingLead
         public readonly array $customLabels = [],
         /** The frozen version of our own form the customer saw (landing_form_versions.id); null for any other source. */
         public readonly ?int $formVersionId = null,
+        /** The product the customer asked about, exactly as the form or the source named it; null when nobody said. */
+        public readonly ?string $productId = null,
+        /** The country (a code or a name) and region the source or the customer gave; the phone's prefix is only a fallback (LeadCountry). */
+        public readonly ?string $country = null,
+        public readonly ?string $region = null,
+        /** Who said it: stated_form | stated_source | stated_customer. */
+        public readonly string $geoSource = 'stated_source',
     ) {}
 
     /**
      * Build from an already-mapped associative array (webhook + CSV + sheets all
      * run their field mapping first, then land here).
      */
+    /** Version of the stored raw record's shape (`leads.payload_schema`); raise it only when that shape changes. */
+    public const PAYLOAD_SCHEMA = 1;
+
     /** The same lead with a platform form's mapping applied: what it already knows stands, unless the map names that answer. */
     public function withMapping(?int $projectId, array $fields, array $custom): self
     {
-        $names = ['full_name' => 'fullName', 'first_name' => 'firstName', 'last_name' => 'lastName', 'phone' => 'phone', 'email' => 'email', 'city' => 'city', 'budget_min' => 'budgetMin', 'budget_max' => 'budgetMax',
+        $names = ['full_name' => 'fullName', 'first_name' => 'firstName', 'last_name' => 'lastName', 'phone' => 'phone', 'email' => 'email', 'city' => 'city', 'product_id' => 'productId', 'country' => 'country', 'region' => 'region', 'budget_min' => 'budgetMin', 'budget_max' => 'budgetMax',
             'purchase_purpose' => 'purchasePurpose', 'payment_method' => 'paymentMethod', 'preferred_property_type' => 'preferredPropertyType', 'preferred_location' => 'preferredLocation', 'purchase_timeline' => 'purchaseTimeline'];
         $vars = get_object_vars($this);
         $vars['projectId'] = $projectId;
@@ -127,6 +137,7 @@ class IncomingLead
             phone: Arr::get($data, 'phone'),
             email: Arr::get($data, 'email'),
             city: Arr::get($data, 'city'),
+            productId: filled($p = Arr::get($data, 'product_id')) && is_scalar($p) ? mb_substr(trim((string) $p), 0, 120) : null,
             platform: Arr::get($data, 'platform') ?: $provider->defaultPlatform()->value,
             source: Arr::get($data, 'source'),
             campaignName: Arr::get($data, 'campaign_name'),
@@ -170,6 +181,9 @@ class IncomingLead
             browser: Arr::get($data, 'browser'),
             rawPayload: $raw ?: $data,
             customLabels: Arr::get($data, 'custom_labels', []),
+            country: Arr::get($data, 'country'),
+            region: Arr::get($data, 'region'),
+            geoSource: (string) (Arr::get($data, 'geo_source') ?: 'stated_source'),
         );
     }
 

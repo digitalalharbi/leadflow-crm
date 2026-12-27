@@ -40,7 +40,7 @@ const OWNER_OF: Record<string, string> = {
 }
 
 /** The analysis panels a phone shows one at a time; the lead-flow chart stays drawn on every screen. */
-const DECK = ['funnel', 'sources', 'flow', 'team'] as const
+const DECK = ['funnel', 'response', 'sources', 'flow', 'team'] as const
 
 const IN_TILES: AttentionKey[] = ['hot', 'overdue_follow_ups', 'sla_breached']
 
@@ -140,13 +140,13 @@ export function HomeBoard({ data, campaigns, days, scoped = false, listQuery = '
             {/* Phone: what waits for a decision first, then ONE analysis panel the chips switch (funnel, sources), then the lead-flow chart;
                 desktop: every panel side by side, in the order they always had. */}
             <OptionChips label={t('home.analysis.title')} testId="analysis-deck" value={deck} onChange={(k) => setDeck(k as typeof deck)}
-              options={DECK.filter((key) => key !== 'team' || hasPeople).map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
+              options={DECK.filter((key) => (key !== 'team' || hasPeople) && (key !== 'response' || responds)).map((key) => ({ key, label: t(`home.analysis.${key}`) }))} className="order-2 lg:hidden" />
             <Panel className={cn(deckOn('funnel'), responds ? 'lg:col-span-7' : 'lg:col-span-12')} title={t('dashboard.funnelTitle')} bareOnPhone testId="funnel-card" gate="dashboard.chart.funnel">
               {data.summary.total_leads === 0
                 ? <p className="py-6 text-center text-[var(--color-ink-muted)]">—</p>
                 : <DashboardFunnel funnel={data.funnel} byPlatform={data.charts.by_platform} spend={spend} />}
             </Panel>
-            {responds && <Panel className={cn(deckOn('funnel'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
+            {responds && <Panel className={cn(deckOn('response'), 'lg:col-span-5')} title={t('dashboard.responseTitle')} hint={t('dashboard.responseHint')} testId="response-card" gate="dashboard.chart.response_time">
               <ResponseGauge data={data} sla={managerFigures?.sla ?? null} listQuery={listQuery} />
             </Panel>}
             <Panel className="order-1 lg:order-none lg:col-span-7" title={t('commandCenter.recommended')} testId="work-queue" to="/work" toLabel={t('dashboard.openQueue')}>
@@ -444,6 +444,9 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
   const user = useAuth((s) => s.user)
   const { t, i18n } = useTranslation()
 
+  // On a phone the first two waiting items show and the rest are one press away: six cards are not six screens.
+  const [allWaiting, setAllWaiting] = useState(false)
+
   if (loading || !command) return <Skeleton className="h-40" />
 
   const waiting: Array<{ key: string; label: string; count: number; to: string; icon: LucideIcon; critical: boolean; testId: string; impact?: AttentionRow['impact'] }> = command.attention
@@ -473,8 +476,8 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
     <div className="space-y-3">
       {waiting.length > 0 && (
         <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3" data-testid="attention-list">
-          {waiting.map(({ key, label, count, to, critical, testId, impact }) => (
-            <li key={key} className="min-w-0">
+          {waiting.map(({ key, label, count, to, critical, testId, impact }, index) => (
+            <li key={key} className={cn('min-w-0', !allWaiting && index >= 2 && 'max-sm:hidden')}>
               <DecisionCard
                 testId={testId}
                 title={label}
@@ -491,6 +494,9 @@ export function WorkQueue({ command, loading, ops, isManager }: { command?: Comm
             </li>
           ))}
         </ul>
+      )}
+      {waiting.length > 2 && !allWaiting && (
+        <button type="button" className="pressable self-start rounded-full bg-[var(--color-chrome-fill)] px-3 py-1.5 text-[0.875rem] font-medium sm:hidden" onClick={() => setAllWaiting(true)} data-testid="attention-more">{t('boards.more', { count: waiting.length - 2 })}</button>
       )}
 
       {command.recommended.length === 0 ? (

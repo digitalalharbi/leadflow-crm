@@ -38,7 +38,8 @@ class FormSchema
 
     /** Lead columns a field may fill: the core ones, then what qualification asks. */
     public const LEAD_TARGETS = [
-        'full_name', 'phone', 'email', 'city',
+        'full_name', 'phone', 'email', 'city', 'country', 'region',
+        'product_id',
         'budget_min', 'budget_max', 'purchase_purpose', 'payment_method', 'preferred_property_type', 'preferred_location', 'purchase_timeline',
         'transaction_type', 'preferred_district', 'bedrooms', 'area_sqm', 'nationality', 'preferred_channel', 'reservation_intent',
     ];

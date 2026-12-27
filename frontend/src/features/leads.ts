@@ -34,6 +34,12 @@ export interface LeadFilters {
   /** A named list; the server defines each once (LeadCounters): needs_human, hot, awaiting_contact, overdue, uncontacted and the rest. */
   view?: string
   campaign_name?: string
+  /** Stalled leads (LeadCounters 'stalled'), the list behind the pipeline's stalled numbers. */
+  stalled?: boolean
+  /** Qualification status keys, the list behind a qualification number. */
+  qualification_status?: string[]
+  /** Lost-reason keys, the list behind a win/loss row. */
+  lost_reason?: string[]
   /** The leads one tracking link claimed first (its public id), the list behind a link's number. */
   tracking_link?: string[]
   /** The list behind a source's number: leads with a registration from this channel, new (received) or returning (duplicates), in the last N days. */
@@ -435,6 +441,12 @@ export interface PersonReservation { id: string; status: string; expires_at: str
 
 export function fetchLeadReservations(leadId: string) {
   return apiGet<PersonReservation[]>('/reservations', { lead_id: leadId, per_page: 100 })
+}
+
+export interface PersonSale { id: string; project: string | null; amount: number | null; won_at: string | null; owner: string | null }
+
+export function fetchPersonSales(leadId: string) {
+  return apiGet<{ sales: PersonSale[] }>(`/leads/${leadId}/sales`).then((d) => d.sales)
 }
 
 export function mergeLead(leadId: string, duplicateId: string) {

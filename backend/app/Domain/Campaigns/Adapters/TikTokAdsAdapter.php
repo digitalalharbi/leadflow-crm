@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns\Adapters;
 
 use App\Domain\Campaigns\AdPlatform;
+use App\Domain\Campaigns\Contracts\AdBreakdownSource;
 use App\Models\AdAccount;
 use App\Models\AdConnection;
 use Carbon\CarbonInterface;
@@ -18,7 +19,7 @@ use RuntimeException;
  * (0 is success), so every call is checked on that, not on the status line.
  * Money is in the account's major units. Hierarchy: campaign → ad group → ad.
  */
-class TikTokAdsAdapter extends AbstractAdAdapter
+class TikTokAdsAdapter extends AbstractAdAdapter implements AdBreakdownSource
 {
     private const BASE = 'https://business-api.tiktok.com/open_api/v1.3';
 
@@ -152,6 +153,79 @@ class TikTokAdsAdapter extends AbstractAdAdapter
                 'currency' => $account->currency,
             ];
         }, $rows), fn ($r) => $r['campaign_external_id'] !== '' && $r['date'] !== ''));
+    }
+
+    public function breakdownDimensions(): array
+    {
+        return ['geo', 'placement', 'device', 'video'];
+    }
+
+    /** One AUDIENCE report per dimension (country, placement, device platform) and one BASIC report for video. */
+    public function breakdowns(AdConnection $connection, AdAccount $account, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $out = [];
+        $metrics = ['spend', 'impressions', 'clicks', 'conversion'];
+
+        foreach (['geo' => 'country_code', 'placement' => 'placement', 'device' => 'platform'] as $dimension => $key) {
+            $rows = $this->list($connection, '/report/integrated/get/', [
+                'advertiser_id' => $account->external_id,
+                'report_type' => 'AUDIENCE',
+                'data_level' => 'AUCTION_CAMPAIGN',
+                'dimensions' => json_encode(['campaign_id', $key, 'stat_time_day']),
+                'metrics' => json_encode($metrics),
+                'start_date' => $from->toDateString(),
+                'end_date' => $to->toDateString(),
+            ]);
+
+            foreach ($rows as $r) {
+                $d = $r['dimensions'] ?? [];
+                $m = $r['metrics'] ?? [];
+
+                if (($d['campaign_id'] ?? '') === '' || ($d[$key] ?? '') === '') {
+                    continue;
+                }
+
+                $out[] = [
+                    'dimension' => $dimension, 'value' => (string) $d[$key], 'campaign_external_id' => (string) $d['campaign_id'],
+                    'date' => substr((string) ($d['stat_time_day'] ?? ''), 0, 10),
+                    'spend_minor' => isset($m['spend']) ? (int) round(((float) $m['spend']) * 100) : null,
+                    'impressions' => isset($m['impressions']) ? (int) $m['impressions'] : null,
+                    'clicks' => isset($m['clicks']) ? (int) $m['clicks'] : null,
+                    'leads' => isset($m['conversion']) ? (int) $m['conversion'] : null,
+                    'video_views' => null, 'video_completed' => null, 'currency' => $account->currency,
+                ];
+            }
+        }
+
+        $rows = $this->list($connection, '/report/integrated/get/', [
+            'advertiser_id' => $account->external_id,
+            'report_type' => 'BASIC',
+            'data_level' => 'AUCTION_CAMPAIGN',
+            'dimensions' => json_encode(['campaign_id', 'stat_time_day']),
+            'metrics' => json_encode(['video_play_actions', 'video_views_p100']),
+            'start_date' => $from->toDateString(),
+            'end_date' => $to->toDateString(),
+        ]);
+
+        foreach ($rows as $r) {
+            $d = $r['dimensions'] ?? [];
+            $m = $r['metrics'] ?? [];
+
+            if (($d['campaign_id'] ?? '') === '' || (! isset($m['video_play_actions']) && ! isset($m['video_views_p100']))) {
+                continue;
+            }
+
+            $out[] = [
+                'dimension' => 'video', 'value' => 'all', 'campaign_external_id' => (string) $d['campaign_id'],
+                'date' => substr((string) ($d['stat_time_day'] ?? ''), 0, 10),
+                'spend_minor' => null, 'impressions' => null, 'clicks' => null, 'leads' => null,
+                'video_views' => isset($m['video_play_actions']) ? (int) $m['video_play_actions'] : null,
+                'video_completed' => isset($m['video_views_p100']) ? (int) $m['video_views_p100'] : null,
+                'currency' => $account->currency,
+            ];
+        }
+
+        return $out;
     }
 
     public function leadForms(AdConnection $connection, AdAccount $account): ?array

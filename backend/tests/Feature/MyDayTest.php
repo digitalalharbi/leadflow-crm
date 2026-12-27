@@ -81,6 +81,18 @@ class MyDayTest extends TestCase
         return $soon->lt($end) ? $soon : now()->addSeconds((int) (now()->diffInSeconds($end) / 2));
     }
 
+    /**
+     * A moment that is already past and still today in the workspace's day. Three hours ago, except in the first three hours
+     * of the day (Riyadh midnight is 21:00 UTC), where three hours ago is yesterday: then half of what has passed of the day.
+     */
+    private function earlierToday(): Carbon
+    {
+        $start = now()->setTimezone(LeadCounters::timezoneFor($this->t['admin']))->startOfDay();
+        $ago = now()->subHours(3);
+
+        return $ago->gt($start) ? $ago : now()->subSeconds((int) (max(2, $start->diffInSeconds(now())) / 2));
+    }
+
     private function day(): array
     {
         return $this->actingAs($this->t['admin'])->getJson('/api/v1/my-day')->assertOk()->json('data');
@@ -158,11 +170,11 @@ class MyDayTest extends TestCase
 
     public function test_due_later_today_never_shares_a_lead_with_overdue_while_due_today_still_includes_it(): void
     {
-        $past = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->subHours(3)]);
+        $past = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => $this->earlierToday()]);
         $later = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => $this->laterToday()]);
         $tomorrow = $this->lead(['status' => 'contacted', 'first_contact_at' => now()->subDays(2), 'next_follow_up_at' => now()->addDay()]);
 
-        $ids = fn (string $rule) => $this->asTenant($this->t['tenant'], fn () => LeadCounters::apply(Lead::query(), $rule)->pluck('uuid')->all());
+        $ids = fn (string $rule) => $this->asTenant($this->t['tenant'], fn () => LeadCounters::apply(Lead::query(), $rule, LeadCounters::timezoneFor($this->t['admin']))->pluck('uuid')->all());
 
         $this->assertSame([$past->uuid], $ids('overdue'));
         $this->assertSame([$later->uuid], $ids('due_later_today'), 'only what is still ahead today');

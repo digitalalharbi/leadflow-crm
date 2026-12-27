@@ -6,6 +6,7 @@ import { ActionPill } from './ActionPill'
 import { CompactList, CompactRow, ErrorState, MetricPill, SkeletonCards } from '@/components/ui'
 import { StateRibbon } from '@/components/status'
 import { useState } from 'react'
+import { OptionChips } from '@/components/boards/FilterChips'
 import { apiGet } from '@/lib/api'
 import { fetchReadiness, type InfraItem, type ReadinessItem } from '@/features/readiness'
 import { appState, serviceState } from '@/components/platform/PlatformApps'
@@ -62,6 +63,7 @@ export function ServiceCentre() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [filter, setFilter] = useState<ConnState | ''>('')
+  const [face, setFace] = useState<'services' | 'health'>('services')
 
   const apps = useQuery({ queryKey: ['platform-oauth-apps'], queryFn: () => apiGet<{ providers: ProviderApp[]; services: PlatformService[] }>('/super-admin/oauth-apps') })
   const readiness = useQuery({ queryKey: ['platform-readiness'], queryFn: () => fetchReadiness(true) })
@@ -117,6 +119,7 @@ export function ServiceCentre() {
   ].toSorted((a, b) => CONN_SEVERITY[a.state] - CONN_SEVERITY[b.state])
 
   const shown = list.filter((s) => !filter || s.state === filter)
+  const hasHealth = Boolean(health.data)
 
   return (
     <div className="space-y-3" data-testid="service-centre">
@@ -124,6 +127,18 @@ export function ServiceCentre() {
         <ActionPill label={t('platformAdmin.svc.lastFailure')} value={lastError ? `${lastError.workspace}` : null} tone={lastError ? 'bad' : 'neutral'} testId="svc-last-failure" onPress={() => navigate('/platform/apps')} />
       </div>
 
+      {hasHealth ? (
+        <OptionChips
+          className="sm:hidden"
+          label={t('platformAdmin.svc.faceServices')}
+          testId="svc-face"
+          value={face}
+          onChange={(v) => setFace(v as 'services' | 'health')}
+          options={[{ key: 'services', label: t('platformAdmin.svc.faceServices') }, { key: 'health', label: t('platformAdmin.svc.health.title') }]}
+        />
+      ) : null}
+
+      <div className={cn('space-y-3', hasHealth && face !== 'services' && 'max-sm:hidden')} data-testid="svc-services-part">
       <StateRibbon states={list.map((s) => s.state)} value={filter} onChange={setFilter} testId="service-ribbon" />
 
       <CompactList testId="service-grid">
@@ -146,9 +161,10 @@ export function ServiceCentre() {
           />
         ))}
       </CompactList>
+      </div>
 
       {health.data && (
-        <section className="space-y-2" data-testid="service-health">
+        <section className={cn('space-y-2', face !== 'health' && 'max-sm:hidden')} data-testid="service-health">
           <h3 className="label-caps">{t('platformAdmin.svc.health.title')}</h3>
           <div className="flex min-w-0 flex-wrap gap-2" data-testid="health-signals">
             <MetricPill label={t('platformAdmin.svc.health.rejected')} value={health.data!.signatures?.rejected_7d ?? null} tone={(health.data!.signatures?.rejected_7d ?? 0) > 0 ? 'warn' : 'neutral'} testId="health-rejected" />

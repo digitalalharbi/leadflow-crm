@@ -258,7 +258,7 @@ export function WorkPage() {
         actions={<LastUpdated at={summary.dataUpdatedAt || undefined} />}
         subtitle={
           data && data.remaining > 0
-            ? t('work.remaining', { count: data.remaining })
+            ? <Link to="/leads?view=queue" className="hover:underline" data-testid="work-remaining">{t('work.remaining', { count: data.remaining })}</Link>
             : t('work.subtitle')
         }
       />
@@ -600,7 +600,7 @@ function WorkPulse({ summary }: { summary: WorkSummary }) {
   ]
 
   if ((summary.automated ?? 0) > 0) {
-    tiles.push({ key: 'automated', label: t('work.pulse.automated'), value: summary.automated ?? 0, icon: Bot })
+    tiles.push({ key: 'automated', label: t('work.pulse.automated'), value: summary.automated ?? 0, icon: Bot, to: '/leads?view=automated' })
   }
 
   return (

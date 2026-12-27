@@ -121,7 +121,7 @@ final class LeadCounters
         'needs_human', 'no_reply', 'high_value', 'new_today', 'qualified', 'stalled', 'interested',
         'hot', 'awaiting_contact', 'uncontacted', 'overdue', 'needs_follow_up', 'priority', 'unassigned',
         'replied', 'wrong_fit', 'attention', 'attention_all', 'open', 'reply_waiting', 'due_later_today',
-        'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today', 'team_waiting',
+        'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today', 'team_waiting', 'automated', 'queue',
         'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready',
         'attribution_eligible', 'attribution_evidenced', 'attribution_unattributed',
         'attempted', 'unattempted', 'reached', 'attempted_in_target', 'cohort_qualified', 'cohort_visit', 'cohort_won',
@@ -208,6 +208,11 @@ final class LeadCounters
             'interest_late' => self::interestLateSql($open, $now),
             'priority' => "({$open} and leads.is_priority)",
             'unassigned' => "({$open} and leads.assigned_to is null)",
+            // What the journey is nurturing on its own: the work nobody had to do.
+            'automated' => "(leads.automation_state = '".Lead::AUTOMATION_NURTURING."')",
+            // The rep's queue before ranking: open, and not left to the journey unless it turned hot, priority or qualified.
+            // The Work screen's «بقي N» is this rule's count, so the number opens a list of the same length.
+            'queue' => "({$open} and (leads.automation_state is null or leads.automation_state != '".Lead::AUTOMATION_NURTURING."' or leads.is_priority or leads.temperature = 'hot' or leads.qualification_status = 'qualified'))",
             'replied' => "({$open} and leads.first_response_at is not null)",
             'wrong_fit' => "({$open} and leads.wrong_fit)",
             'reply_waiting' => "({$open} and leads.last_customer_message_at is not null and (leads.last_contact_at is null or leads.last_contact_at < leads.last_customer_message_at))",

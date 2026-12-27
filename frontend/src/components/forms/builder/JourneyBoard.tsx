@@ -20,6 +20,7 @@ export function JourneyBoard({ formId, project, groups: kinds }: { formId?: stri
   const { t, i18n } = useTranslation()
   const [days, setDays] = useState(30)
   const [by, setBy] = useState<JourneyBy>(kinds[0])
+  const [face, setFace] = useState<'funnel' | 'groups' | 'fields'>('funnel')
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['landing-journey', formId ?? 'all', project ?? '', days, by],
     queryFn: () => (formId ? fetchFormJourney(formId, days, by) : fetchAllJourney(days, by, project)),
@@ -37,9 +38,18 @@ export function JourneyBoard({ formId, project, groups: kinds }: { formId?: stri
       {isError && <ErrorState onRetry={() => void refetch()} />}
       {data && (
         <>
-          <Funnel counts={data.totals} n={n} />
-          <Groups data={data} n={n} />
-          {data.fields.length > 0 && <Fields fields={data.fields} n={n} />}
+          {/* On a phone the funnel, the groups and the fields are one panel switched by chips. */}
+          <OptionChips
+            label={t('hub.journey.by.label')}
+            testId="journey-face"
+            className="sm:hidden"
+            value={face}
+            onChange={(k) => setFace(k as 'funnel' | 'groups' | 'fields')}
+            options={[{ key: 'funnel', label: t('hub.journey.faceFunnel') }, { key: 'groups', label: t(`hub.journey.by.${by}`) }, ...(data.fields.length > 0 ? [{ key: 'fields', label: t('hub.journey.fields') }] : [])]}
+          />
+          <div className={face !== 'funnel' ? 'max-sm:hidden' : undefined}><Funnel counts={data.totals} n={n} /></div>
+          <div className={face !== 'groups' ? 'max-sm:hidden' : undefined}><Groups data={data} n={n} /></div>
+          {data.fields.length > 0 && <div className={face !== 'fields' ? 'max-sm:hidden' : undefined}><Fields fields={data.fields} n={n} /></div>}
         </>
       )}
     </section>

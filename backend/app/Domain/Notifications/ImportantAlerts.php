@@ -317,8 +317,12 @@ class ImportantAlerts
             return;
         }
 
+        // The link opens that rule's own history (the failed steps are in it), not the whole automation screen.
+        $ruleUuid = $ruleId ? AutomationRule::query()->whereKey($ruleId)->value('uuid') : null;
+
         self::send(self::managers(), new ImportantNotification(
-            'automation_failed', 'فشل في الأتمتة', trim(($ruleName ? "القاعدة «{$ruleName}»: " : '').($why ?? 'لم يُنفَّذ إجراء.')), null, '/automation', 'warning',
+            'automation_failed', 'فشل في الأتمتة', trim(($ruleName ? "القاعدة «{$ruleName}»: " : '').($why ?? 'لم يُنفَّذ إجراء.')), null,
+            $ruleUuid ? '/automation?tab=history&rule='.$ruleUuid : '/automation', 'warning',
         ));
     }
 

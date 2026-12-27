@@ -20,6 +20,14 @@ class HistoryImportController extends Controller
 {
     public function __construct(private readonly HistoryImportLedger $ledger, private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
+    /** Whether this person may use the history import here: an admin of a workspace the platform owner named. Nothing else on the screen depends on more. */
+    public function status(Request $request)
+    {
+        $tenant = $this->context->get();
+
+        return ApiResponse::success(['enabled' => $tenant !== null && $request->user()->isAdmin() && $this->ledger->allowed($tenant)]);
+    }
+
     public function dryRun(Request $request, string $uuid)
     {
         $import = $this->import($request, $uuid);

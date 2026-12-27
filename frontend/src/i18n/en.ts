@@ -5634,6 +5634,11 @@ export default {
     title: 'Stopped rows', retry: 'Try again', confirm: 'Confirm', cancel: 'Cancel', retryAll: 'Try all again ({{n}})', tries: '{{n}} tries',
     done: '{{ok}} of {{n}} taken in', still: 'Still stopped', notFound: 'Not found',
   },
+  historyImport: {
+    mode: 'History import', date: 'Enquiry date', preview: 'Preview', approve: 'Approve and file', rollback: 'Roll back', confirmRollback: 'Confirm rollback', needDate: 'Map the phone column and the date column',
+    rows: 'Rows', valid: 'Valid', refused: 'Refused', customers: 'Unique customers', known: 'Already known', repeats: 'Repeat registrations', rolledBack: 'Rolled back {{n}}',
+    reason: { no_valid_phone: 'Invalid phone', no_date: 'No date', bad_date: 'Invalid date' }, started: 'Filing started',
+  },
   ifacts: {
     silenceAuto: 'Auto', silenceAfter: 'Silent after',
     inbound: { refused: 'Signature refused', stale: 'Stale timestamp', malformed: 'Unreadable', failed: 'Not processed', replay: 'Sent again', duplicate: 'Already ours' },

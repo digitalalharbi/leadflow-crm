@@ -6040,6 +6040,11 @@ export default {
     title: 'صفوف متوقفة', retry: 'أعد المحاولة', confirm: 'أكّد', cancel: 'إلغاء', retryAll: 'أعد محاولة الكل ({{n}})', tries: '{{n}} محاولات',
     done: 'انسحب {{ok}} من {{n}}', still: 'ما زال متوقف', notFound: 'ما لقيناه',
   },
+  historyImport: {
+    mode: 'استيراد تاريخي', date: 'تاريخ الاستفسار', preview: 'عاين', approve: 'اعتمد وسجّل', rollback: 'تراجع', confirmRollback: 'أكّد التراجع', needDate: 'اختر عمود الجوال وعمود التاريخ',
+    rows: 'الصفوف', valid: 'الصالح', refused: 'المرفوض', customers: 'عملاء فريدون', known: 'موجودون', repeats: 'تسجيلات مكررة', rolledBack: 'تراجع عن {{n}}',
+    reason: { no_valid_phone: 'جوال غير صالح', no_date: 'بلا تاريخ', bad_date: 'تاريخ غير صالح' }, started: 'بدأ التسجيل',
+  },
   ifacts: {
     silenceAuto: 'تلقائي', silenceAfter: 'يوقف بعد',
     inbound: { refused: 'توقيع مرفوض', stale: 'توقيت قديم', malformed: 'ما انقرأ', failed: 'ما عالجناه', replay: 'أُعيد إرساله', duplicate: 'موجود عندنا' },

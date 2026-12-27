@@ -92,10 +92,40 @@ class DuplicateFinder
             return collect();
         }
 
-        return Lead::query()->where('contact_id', $lead->contact_id)->where('id', '!=', $lead->id)
-            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer))
+        return $this->relatedQuery($lead, $viewer)
             ->with('project:id,uuid,name')->orderByDesc('id')->limit(20)->get()
             ->map(fn (Lead $o) => ['id' => $o->uuid, 'project' => $o->project?->name, 'project_id' => $o->project?->uuid, 'status' => $o->status?->value, 'created_at' => $o->created_at?->toIso8601String()]);
+    }
+
+    /**
+     * The sales of one person: every won opportunity they have, this lead included, with what it closed for, when and who closed
+     * it. Only the ones the viewer may open, so a rep sees their own customers' sales and nobody else's.
+     *
+     * @return Collection<int,array<string,mixed>>
+     */
+    public function salesOf(Lead $lead, ?User $viewer = null): Collection
+    {
+        return Lead::query()
+            ->where(fn ($q) => $q->where('id', $lead->id)->when($lead->contact_id !== null, fn ($w) => $w->orWhere('contact_id', $lead->contact_id)))
+            ->where('status', 'won')
+            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer))
+            ->with(['project:id,uuid,name', 'assignee:id,uuid,name'])->orderByDesc('won_at')->orderByDesc('id')->limit(20)->get()
+            ->map(fn (Lead $o) => [
+                'id' => $o->uuid, 'project' => $o->project?->name, 'amount' => $o->deal_value_minor === null ? null : $o->deal_value_minor / 100,
+                'won_at' => $o->won_at?->toIso8601String(), 'owner' => $o->assignee?->name,
+            ]);
+    }
+
+    /** How many opportunities the viewer may open for this person: the number the card states, whatever the list shows. */
+    public function relatedTotal(Lead $lead, ?User $viewer = null): int
+    {
+        return $lead->contact_id === null ? 0 : $this->relatedQuery($lead, $viewer)->count();
+    }
+
+    private function relatedQuery(Lead $lead, ?User $viewer)
+    {
+        return Lead::query()->where('contact_id', $lead->contact_id)->where('id', '!=', $lead->id)
+            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer));
     }
 
     /** The last nine digits: what is left of a Saudi mobile once the country code and trunk zero are gone. */

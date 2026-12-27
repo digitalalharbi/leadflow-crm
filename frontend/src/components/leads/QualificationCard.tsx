@@ -13,6 +13,7 @@ import {
 } from '@/components/ui'
 import { RingProgress } from '@/components/visual'
 import { QualifyChips } from '@/components/leads/QualifyChips'
+import { QualificationRulesRead } from '@/components/leads/QualificationRulesRead'
 import { OptionChips } from '@/components/boards/FilterChips'
 import type { QualificationGaps } from '@/features/leads'
 import type { Lead, QualificationInput } from '@/types/api'
@@ -151,6 +152,8 @@ export function QualificationCard({ lead, gaps }: { lead: Lead; gaps?: Qualifica
               </ul>
             )}
           </div>
+
+          <QualificationRulesRead projectId={lead.project?.id} />
 
           {known.length === 0 ? (
             <div className="py-2">

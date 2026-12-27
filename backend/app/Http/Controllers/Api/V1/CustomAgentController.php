@@ -13,6 +13,7 @@ use App\Models\CustomAgentRun;
 use App\Models\Lead;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 
 /** The agents a workspace wrote: made, changed, paused, run by hand, and what each one did. Administrators write; readers read. */
@@ -24,7 +25,7 @@ class CustomAgentController extends Controller
     {
         $this->authorize('viewAny', CustomAgent::class);
 
-        $today = CustomAgentRun::query()->where('outcome', '!=', 'skipped')->where('created_at', '>=', now()->startOfDay())
+        $today = CustomAgentRun::query()->where('outcome', '!=', 'skipped')->where('created_at', '>=', WorkspaceDay::start())
             ->selectRaw('custom_agent_id, count(*) as n')->groupBy('custom_agent_id')->pluck('n', 'custom_agent_id');
 
         return ApiResponse::success([

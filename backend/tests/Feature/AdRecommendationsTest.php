@@ -155,4 +155,19 @@ class AdRecommendationsTest extends TestCase
         $this->assertSame('low', $row['confidence']);
         $this->assertSame([], $r->for([['fatigue' => null, 'spend' => null] + $ad]), 'an ad nobody measured is not bad');
     }
+
+    public function test_the_leads_in_the_evidence_equal_the_list_the_advice_opens(): void
+    {
+        $t = $this->provisionTenant('Reco List');
+        $this->ad($t, 'good', 12, 0);
+        $bad = $this->ad($t, 'bad', 1, 14);
+        $this->ad($t, 'other', 0, 3);
+
+        $row = collect($this->advice($t))->firstWhere('ad.id', $bad->uuid);
+        $evidence = collect($row['evidence'])->pluck('value', 'key');
+
+        $list = $this->actingAs($t['admin'])->getJson('/api/v1'.$row['href'])->assertOk();
+        $this->assertSame((int) $evidence['leads'], $list->json('meta.total'), 'the number is the list it opens');
+        $this->assertSame(15, $list->json('meta.total'));
+    }
 }

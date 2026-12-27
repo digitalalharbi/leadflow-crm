@@ -188,6 +188,7 @@ class InterestedQueueTest extends TestCase
 
         $kinds = fn ($user) => DB::table('notifications')->where('notifiable_id', $user->id)->get()->map(fn ($n) => json_decode($n->data, true)['kind'] ?? null)->all();
         $this->assertEqualsCanonicalizing(['interest_sla_due_soon', 'interest_sla_breached'], $kinds($rep));
-        $this->assertSame(['interest_sla_escalated'], $kinds($this->t['admin']));
+        // The manager hears the one escalation, then one count of everyone past their deadline (managers only, never the rep).
+        $this->assertEqualsCanonicalizing(['interest_sla_escalated', 'reply_overdue_backlog'], $kinds($this->t['admin']));
     }
 }

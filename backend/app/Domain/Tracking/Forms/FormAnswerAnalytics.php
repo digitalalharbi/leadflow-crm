@@ -42,7 +42,7 @@ class FormAnswerAnalytics
 
         foreach ($fields as $field) {
             $rows = $values->get($field->id, collect());
-            $out[] = $this->field($field, $rows, $outcome, $unique);
+            $out[] = $this->field($field, $rows, $outcome, $unique, ['form' => $form->uuid, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
         }
 
         $answered = collect($out)->pluck('answered_rate')->filter(fn ($v) => $v !== null);
@@ -96,7 +96,8 @@ class FormAnswerAnalytics
     }
 
     /** @return array<string,mixed> */
-    private function field(CustomField $field, $rows, $outcome, int $unique): array
+    /** @param array{form:string,from:string,to:string} $scope */
+    private function field(CustomField $field, $rows, $outcome, int $unique, array $scope = []): array
     {
         $groups = [];
 
@@ -128,6 +129,11 @@ class FormAnswerAnalytics
                     'qualified' => $g['qualified'], 'won' => $g['won'],
                     'qualified_rate' => round($g['qualified'] / $g['n'] * 100, 1),
                     'won_rate' => round($g['won'] / $g['n'] * 100, 1),
+                    // The list this number opens (`/leads?landing_form&cfx[key][]`): the same form, window and unmerged leads, and every spelling
+                    // folded into this answer, matched exactly on the trimmed lower-cased value, for every field type.
+                    'href' => $scope !== []
+                        ? '/leads?'.http_build_query(['landing_form' => $scope['form'], 'date_from' => $scope['from'], 'date_to' => $scope['to'], 'cfx' => [$field->key => array_keys($g['originals'])]])
+                        : null,
                 ];
             }
         }

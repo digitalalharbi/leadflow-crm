@@ -836,16 +836,21 @@ class LeadController extends Controller
         $filename = 'leads-'.now()->format('Y-m-d-His').'.csv';
 
         $hidden = Permissions::hiddenData($request->user());
+        $fields = LeadExportColumns::fieldsFor($request->user());
 
-        return response()->streamDownload(function () use ($query, $hidden) {
+        if ($fields !== []) {
+            $query->with('customFieldValues');
+        }
+
+        return response()->streamDownload(function () use ($query, $hidden, $fields) {
             $out = fopen('php://output', 'w');
             $csv = CsvWriter::open($out);
 
-            $csv->writeRow(LeadExportColumns::headings());
+            $csv->writeRow(LeadExportColumns::headings($fields));
 
-            $query->chunk(500, function ($leads) use ($csv, $hidden) {
+            $query->chunk(500, function ($leads) use ($csv, $hidden, $fields) {
                 foreach ($leads as $lead) {
-                    $csv->writeRow(LeadExportColumns::row($lead, $hidden));
+                    $csv->writeRow(LeadExportColumns::row($lead, $hidden, $fields));
                 }
             });
 

@@ -111,6 +111,9 @@ export function LeadsPage() {
       view: searchParams.get('view') ?? undefined,
       rule_match: /^[0-9a-f-]{36}$/i.test(searchParams.get('rule_match') ?? '') ? (searchParams.get('rule_match') as string) : undefined,
       unassigned: searchParams.get('unassigned') === 'true' || undefined,
+      // The list behind a form-aftercare number: the form, and the step and state it counted.
+      landing_form: searchParams.get('landing_form') ?? undefined,
+      aftercare: searchParams.get('aftercare') ?? undefined,
       // The list behind a tracking number: the link (or channel, or "no link") and the funnel step it counted.
       tracking_link: multi('tracking_link'),
       source_channel: searchParams.get('source_channel') ?? undefined,
@@ -181,6 +184,7 @@ export function LeadsPage() {
     Boolean(filters.data_issue) ||
     Boolean(filters.view) ||
     Boolean(filters.rule_match) ||
+    Boolean(filters.landing_form || filters.aftercare) ||
     Boolean(filters.unassigned) ||
     Boolean(filters.tracking_link?.length) ||
     Boolean(filters.source_channel) ||

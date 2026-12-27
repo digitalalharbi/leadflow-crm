@@ -91,6 +91,7 @@ class DataExportController extends Controller
     {
         $export = DataExport::where('uuid', $uuid)->where('user_id', $request->user()->id)->firstOrFail();
         abort_unless($export->isDownloadable(), 410, 'This export is no longer available.');
+        $this->audit->log('data.export_link_issued', $request->user(), $export, ['export' => ['kind' => $export->kind, 'format' => $export->format]]);
 
         return ApiResponse::success([
             'url' => URL::temporarySignedRoute('files.export', now()->addMinutes(5), ['export' => $export->uuid, 'tenant' => $export->tenant_id]),

@@ -216,6 +216,7 @@ class SettingsController extends Controller
             'label' => $data['label'],
             'sort_order' => (int) LostReason::max('sort_order') + 1,
         ]);
+        $this->audit->log('lost_reason.created', $request->user(), $reason, ['after' => ['label' => $reason->label]]);
 
         return ApiResponse::created(['lost_reason' => ['id' => $reason->uuid, 'label' => $reason->label, 'is_active' => true]]);
     }
@@ -226,10 +227,12 @@ class SettingsController extends Controller
 
         $reason = LostReason::where('uuid', $uuid)->firstOrFail();
 
+        $before = ['label' => $reason->label, 'is_active' => (bool) $reason->is_active];
         $reason->update($request->validate([
             'label' => ['sometimes', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
         ]));
+        $this->audit->log('lost_reason.updated', $request->user(), $reason, ['before' => $before, 'after' => ['label' => $reason->label, 'is_active' => (bool) $reason->is_active]]);
 
         return ApiResponse::success(['lost_reason' => ['id' => $reason->uuid, 'label' => $reason->label, 'is_active' => $reason->is_active]]);
     }
@@ -249,6 +252,7 @@ class SettingsController extends Controller
         ]);
 
         $field = CustomField::create($data + ['sort_order' => (int) CustomField::max('sort_order') + 1]);
+        $this->audit->log('custom_field.created', $request->user(), $field, ['after' => ['key' => $field->key, 'label' => $field->label, 'type' => $field->type, 'is_required' => (bool) $field->is_required]]);
 
         return ApiResponse::created(['custom_field' => ['id' => $field->uuid] + $data]);
     }
@@ -259,12 +263,14 @@ class SettingsController extends Controller
 
         $field = CustomField::where('uuid', $uuid)->firstOrFail();
 
+        $before = ['label' => $field->label, 'is_required' => (bool) $field->is_required, 'is_active' => (bool) $field->is_active];
         $field->update($request->validate([
             'label' => ['sometimes', 'string', 'max:120'],
             'options' => ['nullable', 'array'],
             'is_required' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ]));
+        $this->audit->log('custom_field.updated', $request->user(), $field, ['before' => $before, 'after' => ['label' => $field->label, 'is_required' => (bool) $field->is_required, 'is_active' => (bool) $field->is_active]]);
 
         return ApiResponse::success(['custom_field' => ['id' => $field->uuid, 'label' => $field->label, 'is_active' => $field->is_active]]);
     }

@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn'
 import { formatCurrency, formatLastSeen, formatNumber } from '@/lib/format'
 import { Button, Card, CompactList, CompactRow, DetailSheet, EmptyState, ErrorState, Input, SkeletonCards } from '@/components/ui'
 import type { Tone } from '@/components/visual/tones'
-import { FilterChips } from '@/components/boards/FilterChips'
+import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
 import type { TenantSummary } from '@/types/api'
 
 export type OrgHealth = 'healthy' | 'quiet' | 'attention' | 'suspended'
@@ -86,6 +86,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
   const dropParam = (key: string) => { const next = new URLSearchParams(params); next.delete(key); setParams(next, { replace: true }); setPages(1) }
   const [pages, setPages] = useState(1)
   const [sort, setSort] = useState<'name' | 'priority'>('name')
+  const [face, setFace] = useState<'health' | 'plan' | 'reason' | 'renewal'>('health')
   const [reason, setReason] = useState(params.get('reason') ?? '')
   const debounced = useDebounced(search)
 
@@ -147,7 +148,17 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
           </span>
         </div>
 
+        <OptionChips
+          label={t('orgBoard.filter')}
+          testId="org-filter-face"
+          className="sm:hidden"
+          value={face}
+          onChange={(k) => setFace(k as 'health' | 'plan' | 'reason' | 'renewal')}
+          options={[{ key: 'health', label: t('orgBoard.health') }, { key: 'plan', label: t('orgBoard.plan') }, { key: 'reason', label: t('orgBoard.priority') }, { key: 'renewal', label: t('orgBoard.renewal') }]}
+        />
+
         <FilterChips
+          className={face !== 'health' ? 'max-sm:hidden' : undefined}
           label={t('orgBoard.health')}
           testId="org-health"
           allLabel={`${t('orgBoard.all')} ${data ? formatNumber(sum(data.counts.health), lang) : '—'}`}
@@ -161,7 +172,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         />
 
         {/* Plans side by side: price and seats on hover, the number of companies on each. */}
-        <div role="group" aria-label={t('orgBoard.plan')} data-testid="org-plans" className="flex min-w-0 flex-wrap items-center gap-1">
+        <div role="group" aria-label={t('orgBoard.plan')} data-testid="org-plans" className={cn('flex min-w-0 flex-wrap items-center gap-1', face !== 'plan' && 'max-sm:hidden')}>
           <span className="t-caption me-1 shrink-0">{t('orgBoard.plan')}</span>
           {(data?.plans ?? []).filter((p) => p.is_active || (data?.counts.plans[p.key] ?? 0) > 0).map((p) => {
             const on = plan === p.key
@@ -191,6 +202,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         </div>
 
         <FilterChips
+          className={face !== 'reason' ? 'max-sm:hidden' : undefined}
           label={t('orgBoard.priority')}
           testId="org-reason"
           allLabel={t('orgBoard.all')}
@@ -204,6 +216,7 @@ export function OrganizationsBoard({ onOpen }: { onOpen: (tenant: TenantSummary)
         />
 
         <FilterChips
+          className={face !== 'renewal' ? 'max-sm:hidden' : undefined}
           label={t('orgBoard.renewal')}
           testId="org-renewal"
           allLabel={t('orgBoard.all')}
@@ -293,6 +306,39 @@ function OrgCardView({ card, onOpen }: { card: OrgCard; onOpen: (tenant: TenantS
   const subtitle = [card.slug, card.plan.name ?? card.plan.key, `${r.kind === 'trial' ? `${t('orgBoard.trial')} · ` : ''}${renewalLabel}`].join(' · ')
   const reasons = card.reasons ?? []
 
+  const retryNode = (pre: string, cls?: string) => (
+    <span className={cn('flex items-center gap-1', cls)}>
+      {(card.failed_jobs ?? 0) > 0 && (retryAsk ? (
+        <>
+          <Button size="sm" variant="danger" loading={retryJobs.isPending} icon={<Check className="size-4" />} onClick={() => retryJobs.mutate()} data-testid={`${pre}org-retry-confirm-${card.slug}`}>
+            {t('orgBoard.retryFailedConfirm', { count: Math.min(card.failed_jobs ?? 0, 50) })}
+          </Button>
+          <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setRetryAsk(false)} />
+        </>
+      ) : (
+        <Button size="sm" variant="secondary" aria-label={t('orgBoard.retryFailed')} title={`${t('orgBoard.retryFailed')} · ${card.failed_jobs}`} icon={<RotateCcw className="size-4" />} onClick={() => setRetryAsk(true)} data-testid={`${pre}org-retry-${card.slug}`}>
+          <span className="max-sm:hidden">{card.failed_jobs}</span>
+        </Button>
+      ))}
+    </span>
+  )
+  const suspendNode = (pre: string, cls?: string) => (
+    <span className={cn('flex items-center gap-1', cls)}>
+      {confirming ? (
+        <>
+          <Button size="sm" variant="danger" loading={toggle.isPending} icon={<Check className="size-4" />} onClick={() => toggle.mutate(false)} data-testid={`${pre}org-suspend-confirm-${card.slug}`}>
+            {t('orgBoard.confirmSuspend')}
+          </Button>
+          <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setConfirming(false)} />
+        </>
+      ) : card.is_active ? (
+        <Button size="sm" variant="ghost" aria-label={t('orgBoard.suspend')} title={t('orgBoard.suspendTip')} icon={<Pause className="size-4" />} onClick={() => setConfirming(true)} data-testid={`${pre}org-suspend-${card.slug}`} />
+      ) : (
+        <Button size="sm" variant="secondary" aria-label={t('orgBoard.resume')} title={t('orgBoard.resumeTip')} loading={toggle.isPending} icon={<Play className="size-4" />} onClick={() => toggle.mutate(true)} data-testid={`${pre}org-resume-${card.slug}`} />
+      )}
+    </span>
+  )
+  const hasFailed = (card.failed_jobs ?? 0) > 0
   const actions = (
     <span className="flex items-center gap-1">
       {reasons.length > 0 && (
@@ -302,30 +348,8 @@ function OrgCardView({ card, onOpen }: { card: OrgCard; onOpen: (tenant: TenantS
           ))}
         </span>
       )}
-      {(card.failed_jobs ?? 0) > 0 && (retryAsk ? (
-        <>
-          <Button size="sm" variant="danger" loading={retryJobs.isPending} icon={<Check className="size-4" />} onClick={() => retryJobs.mutate()} data-testid={`org-retry-confirm-${card.slug}`}>
-            {t('orgBoard.retryFailedConfirm', { count: Math.min(card.failed_jobs ?? 0, 50) })}
-          </Button>
-          <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setRetryAsk(false)} />
-        </>
-      ) : (
-        <Button size="sm" variant="secondary" aria-label={t('orgBoard.retryFailed')} title={`${t('orgBoard.retryFailed')} · ${card.failed_jobs}`} icon={<RotateCcw className="size-4" />} onClick={() => setRetryAsk(true)} data-testid={`org-retry-${card.slug}`}>
-          <span className="max-sm:hidden">{card.failed_jobs}</span>
-        </Button>
-      ))}
-      {confirming ? (
-        <>
-          <Button size="sm" variant="danger" loading={toggle.isPending} icon={<Check className="size-4" />} onClick={() => toggle.mutate(false)} data-testid={`org-suspend-confirm-${card.slug}`}>
-            {t('orgBoard.confirmSuspend')}
-          </Button>
-          <Button size="sm" variant="ghost" aria-label={t('common.cancel')} icon={<X className="size-4" />} onClick={() => setConfirming(false)} />
-        </>
-      ) : card.is_active ? (
-        <Button size="sm" variant="ghost" aria-label={t('orgBoard.suspend')} title={t('orgBoard.suspendTip')} icon={<Pause className="size-4" />} onClick={() => setConfirming(true)} data-testid={`org-suspend-${card.slug}`} />
-      ) : (
-        <Button size="sm" variant="secondary" aria-label={t('orgBoard.resume')} title={t('orgBoard.resumeTip')} loading={toggle.isPending} icon={<Play className="size-4" />} onClick={() => toggle.mutate(true)} data-testid={`org-resume-${card.slug}`} />
-      )}
+      {retryNode('')}
+      {suspendNode('', hasFailed ? 'max-sm:hidden' : undefined)}
       <Button size="sm" variant="ghost" aria-label={t('orgBoard.details')} icon={<Info className="size-4" />} onClick={() => setMore(true)} data-testid={`org-more-${card.slug}`} />
     </span>
   )
@@ -345,6 +369,9 @@ function OrgCardView({ card, onOpen }: { card: OrgCard; onOpen: (tenant: TenantS
       />
       <DetailSheet open={more} onClose={() => setMore(false)} title={card.name} subtitle={subtitle} testId={`org-detail-${card.slug}`}>
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 sm:hidden" data-testid={`org-sheet-actions-${card.slug}`}>
+            {hasFailed ? suspendNode('sheet-') : retryNode('sheet-')}
+          </div>
           {reasons.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {reasons.map((reason) => <span key={reason} className="rounded-full bg-[var(--color-warning-soft,var(--color-chrome-fill))] px-2 py-0.5 text-[0.8125rem] font-semibold text-[var(--color-warning)]">{t(`orgBoard.reason.${reason}`)}</span>)}

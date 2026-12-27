@@ -28,6 +28,26 @@ class AuditLogger
         ]);
     }
 
+    /** A person's address as the trail may keep it: enough to tell which one, not enough to write to them (a***@example.com). */
+    public static function maskEmail(?string $email): ?string
+    {
+        if ($email === null || ! str_contains($email, '@')) {
+            return null;
+        }
+
+        [$name, $domain] = explode('@', $email, 2);
+
+        return mb_substr($name, 0, 1).'***@'.$domain;
+    }
+
+    /** An address without what can carry a secret: no credentials, no query, no fragment (https://host/path). */
+    public static function safeUrl(?string $url): ?string
+    {
+        $parts = $url ? parse_url($url) : false;
+
+        return $parts && isset($parts['host']) ? ($parts['scheme'] ?? 'https').'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '').($parts['path'] ?? '') : null;
+    }
+
     /** Secrets must never land in the audit trail. */
     /**
      * A row in one company's own trail written by something outside it — the platform, a support session — so the

@@ -389,7 +389,7 @@ function DueTasks() {
       <ul className="divide-y divide-[var(--color-line)]">
         {rows.map((task) => (
           <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="due-task">
-            <div className="min-w-0">
+            <div className="min-w-0 max-w-full flex-1 basis-40">
               <p className="truncate font-medium" title={task.title}>{task.lead ? <Link to={`/leads/${task.lead.id}`} className="block truncate hover:underline">{task.title}</Link> : task.title}</p>
               <p className="t-caption">{[task.lead?.name, task.due_at ? formatDateTime(task.due_at, i18n.language) : null].filter(Boolean).join(' · ')}</p>
             </div>

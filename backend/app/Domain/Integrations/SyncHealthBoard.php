@@ -89,6 +89,8 @@ class SyncHealthBoard
                 'checkpoint_at' => $latest?->window_from?->toIso8601String(),
                 'connection' => $this->connection($integration, $pull, $configured),
                 'delivery' => $this->delivery($integration, $pull, $now, $latest, $lastAt ? CarbonImmutable::parse($lastAt) : null, $arrivalsHere),
+                // How long this pushed source may stay quiet, and whether that is the owner's own number (null: measured or the type's default).
+                'silence' => $pull ? null : ['hours' => SilenceThreshold::hours($integration->provider, (array) $integration->config, $arrivalsHere), 'owner' => SilenceThreshold::ownerHours((array) $integration->config)],
                 'signature_rejections' => ['count' => (int) ($integration->config['rejected_signatures']['count'] ?? 0), 'last_at' => $integration->config['rejected_signatures']['last_at'] ?? null],
                 'last_event_at' => $lastAt ? CarbonImmutable::parse($lastAt)->toIso8601String() : null,
                 'next_run_at' => $next?->toIso8601String(),

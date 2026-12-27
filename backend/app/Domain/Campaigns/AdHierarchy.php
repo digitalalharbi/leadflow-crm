@@ -45,7 +45,8 @@ final class AdHierarchy
             'campaign' => "nullif(coalesce(nullif(leads.campaign_id, ''), ".$own('campaigns', 'campaign_ref_id').'), \'\')',
             'ad_set' => "nullif(coalesce(nullif(leads.adset_id, ''), ".$own('ad_sets', 'ad_set_ref_id').'), \'\')',
             'ad' => "nullif(coalesce(nullif(leads.ad_id, ''), ".$own('ads', 'ad_ref_id').'), \'\')',
-            'content' => '(select creatives.external_id from ads join creatives on creatives.id = ads.creative_id and creatives.tenant_id = leads.tenant_id where ads.id = leads.ad_ref_id and ads.tenant_id = leads.tenant_id)',
+            // The creative of the ad when the registry knows it, else the asset id the lead's own payload named.
+            'content' => "nullif(coalesce((select creatives.external_id from ads join creatives on creatives.id = ads.creative_id and creatives.tenant_id = leads.tenant_id where ads.id = leads.ad_ref_id and ads.tenant_id = leads.tenant_id), nullif(leads.asset_external_id, '')), '')",
             'form' => "nullif(coalesce(nullif(leads.form_id, ''), (select landing_forms.uuid::text from landing_forms where landing_forms.id = leads.landing_form_id and landing_forms.tenant_id = leads.tenant_id)), '')",
         };
     }
@@ -149,7 +150,7 @@ final class AdHierarchy
             'campaign' => [$blank($lead->campaign_id) ?? $lead->campaignRef?->external_id, $blank($lead->campaign_name) ?? $lead->campaignRef?->name],
             'ad_set' => [$blank($lead->adset_id) ?? $lead->adSetRef?->external_id, $blank($lead->adset_name) ?? $lead->adSetRef?->name],
             'ad' => [$blank($lead->ad_id) ?? $lead->adRef?->external_id, $blank($lead->ad_name) ?? $lead->adRef?->name],
-            'content' => [$lead->adRef?->creative?->external_id, $lead->adRef?->creative?->name],
+            'content' => [$lead->adRef?->creative?->external_id ?? $lead->asset_external_id, $lead->adRef?->creative?->name],
             'form' => [$blank($lead->form_id) ?? $lead->landingForm?->uuid, $blank($lead->form_name) ?? $lead->landingForm?->name],
         ];
 

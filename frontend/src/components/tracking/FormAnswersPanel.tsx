@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { CompactList, CompactRow, Skeleton } from '@/components/ui'
 import { fetchFormAnswers, type FormAnswerField } from '@/features/hub'
 import { formatNumber } from '@/lib/format'
@@ -45,7 +46,7 @@ export function FormAnswersPanel({ formId, days = 30 }: { formId: string; days?:
                     <li key={g.ref} title={g.originals.map((o) => `${o.text} ×${o.n}`).join(' · ')}>
                       <Link to={list(f.key, g.ref)} data-testid={`answer-open-${f.key}-${g.ref}`} className="flex items-center justify-between gap-2 text-sm">
                         <span className="min-w-0 flex-1 truncate font-semibold">{g.answer}{f.best === g.answer && <span className="ms-1 text-[var(--color-success)]" aria-label={t('hub.answers.best')}>★</span>}</span>
-                        <span className="shrink-0 tabular-nums" dir="ltr">{n(g.n)} · {pct(g.qualified_rate)} · {pct(g.won_rate)}</span>
+                        <span className="shrink-0 tabular-nums" dir="ltr">{n(g.n)} · {g.quality ? (g.quality.avg_score === null ? '—' : n(g.quality.avg_score)) : '—'} · {pct(g.quality ? g.quality.qualified_rate : g.qualified_rate)} · {pct(g.quality ? g.quality.won_rate : g.won_rate)}</span>
                       </Link>
                     </li>
                   ))}

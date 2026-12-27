@@ -302,6 +302,7 @@ class LandingSubmission
             'utm_content' => $link->utm_content ?? ($utm['utm_content'] ?? null),
             'project_id' => $link->project_id ?? $version->form->project_id,
             'form_name' => $def['name'],
+            'geo_source' => 'stated_form',
             'form_id' => $version->form->uuid,
             'form_version_id' => $version->id,
             'provider_lead_id' => $in['submission_id'],

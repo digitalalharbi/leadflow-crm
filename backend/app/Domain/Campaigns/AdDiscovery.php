@@ -10,9 +10,9 @@ use App\Models\Ad;
 use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use App\Support\WorkspaceDay;
 
 /**
  * What the ad data says to look at, computed on the server so a screen, a digest and an alert read one answer:

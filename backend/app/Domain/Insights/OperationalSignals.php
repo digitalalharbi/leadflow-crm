@@ -9,8 +9,8 @@ use App\Models\ClientRule;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\TenantSetting;
-use Carbon\CarbonImmutable;
 use App\Support\WorkspaceDay;
+use Carbon\CarbonImmutable;
 
 /**
  * The operational signals alerts are made of, in one place. M6 (notifications) calls {@see self::detect()} and decides

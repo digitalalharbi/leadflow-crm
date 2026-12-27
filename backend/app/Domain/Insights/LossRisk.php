@@ -6,8 +6,8 @@ use App\Domain\Leads\LeadCounters;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use App\Support\WorkspaceDay;
+use Carbon\CarbonImmutable;
 
 /**
  * "Who is about to be lost", from facts the workspace already holds: a first reply that is late, a customer who wrote

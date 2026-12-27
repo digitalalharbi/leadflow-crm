@@ -2,6 +2,7 @@
 
 namespace App\Domain\Analytics;
 
+use App\Domain\Leads\LeadCounters;
 use App\Models\CustomField;
 use App\Models\Lead;
 use App\Models\User;
@@ -63,7 +64,7 @@ final class LeadBreakdown
         $fields = CustomField::query()->where('is_active', true)->whereNotIn('type', self::CHOICE_TYPES_EXCLUDED)->orderBy('sort_order')->get(['key', 'label']);
 
         return array_merge(
-            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget']),
+            array_map(fn (string $c) => ['key' => $c, 'label' => null, 'kind' => 'column'], [...array_keys(self::COLUMNS), 'budget', 'rep_action']),
             $fields->map(fn (CustomField $f) => ['key' => 'cf:'.$f->key, 'label' => $f->label, 'kind' => 'field'])->all(),
         );
     }
@@ -85,6 +86,10 @@ final class LeadBreakdown
     public function cut($query, string $dimension, ?array $carry): ?array
     {
         $query = (clone $query)->reorder();
+
+        if ($dimension === 'rep_action') {
+            return $this->repAction($query, $carry);
+        }
 
         if ($dimension === 'budget') {
             $band = self::budgetBandSql();
@@ -122,6 +127,35 @@ final class LeadBreakdown
                     'count' => (int) $r->n,
                     'share' => $total > 0 ? round($r->n / $total * 100, 1) : null,
                     'href' => $value === null || $carry === null ? null : '/leads?'.http_build_query([$param => $value] + $carry, '', '&', PHP_QUERY_RFC3986),
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    /**
+     * What the team did on each lead, read from the activity log. A lead counts once per action type, so the rows may overlap and
+     * `total` is the number of leads, not the sum of rows. Each row opens `/leads?view=<rule>`, the same rule that counted it.
+     *
+     * @param  Builder<Lead>  $query
+     * @param  array<string,mixed>|null  $carry
+     */
+    private function repAction($query, ?array $carry): array
+    {
+        $views = ['called' => 'rep_called', 'whatsapp_sent' => 'rep_whatsapped', 'none' => 'rep_no_action'];
+        $sql = LeadCounters::sql('UTC');
+        $total = (clone $query)->toBase()->count();
+
+        return [
+            'dimension' => 'rep_action',
+            'total' => $total,
+            'rows' => collect($views)->map(function (string $rule, string $value) use ($query, $sql, $total, $carry) {
+                $n = (clone $query)->toBase()->whereRaw($sql[$rule])->count();
+
+                return [
+                    'value' => $value,
+                    'count' => $n,
+                    'share' => $total > 0 ? round($n / $total * 100, 1) : null,
+                    'href' => $carry === null ? null : '/leads?'.http_build_query(['view' => $rule] + $carry, '', '&', PHP_QUERY_RFC3986),
                 ];
             })->values()->all(),
         ];

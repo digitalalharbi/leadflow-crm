@@ -20,6 +20,7 @@ class LeadViews
         'hot', 'awaiting_contact', 'overdue', 'needs_follow_up', 'priority', 'unassigned', 'replied', 'uncontacted', 'wrong_fit', 'attention', 'attention_all', 'reply_waiting', 'due_later_today',
         'hot_unassigned', 'no_reply_48h', 'due_today', 'mine_today',
         'not_qualified', 'needs_review', 'unassessed', 'unreachable', 'ready', 'message_failed',
+        'rep_called', 'rep_whatsapped', 'rep_no_action',
     ];
 
     /**

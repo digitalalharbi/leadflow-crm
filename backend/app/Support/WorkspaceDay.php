@@ -22,6 +22,18 @@ class WorkspaceDay
         return now()->setTimezone(self::zone())->endOfDay()->utc();
     }
 
+    /** The first instant of a calendar day (Y-m-d) in the workspace's zone, as UTC: what "from that day" compares stored times with. */
+    public static function startOf(string $date): Carbon
+    {
+        return Carbon::parse($date, self::zone())->startOfDay()->utc();
+    }
+
+    /** The last instant of a calendar day (Y-m-d) in the workspace's zone, as UTC. */
+    public static function endOf(string $date): Carbon
+    {
+        return Carbon::parse($date, self::zone())->endOfDay()->utc();
+    }
+
     public static function zone(): string
     {
         return (string) (app(TenantContext::class)->get()?->settings?->timezone ?: 'UTC');

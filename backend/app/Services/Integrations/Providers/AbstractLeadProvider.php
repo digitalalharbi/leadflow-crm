@@ -115,6 +115,12 @@ abstract class AbstractLeadProvider implements LeadProviderInterface
         return false;
     }
 
+    /** Provider-wide by default; a provider with an opt-in overrides it. */
+    public function pullsLeadsFor(Integration $integration): bool
+    {
+        return $this->pullsLeads();
+    }
+
     /**
      * Apply the tenant's field mapping, then the provider's own aliases.
      * Mapping is stored as { "incoming_key": "canonical_key" }.

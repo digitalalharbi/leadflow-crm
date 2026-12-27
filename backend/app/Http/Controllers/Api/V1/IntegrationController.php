@@ -206,7 +206,7 @@ class IntegrationController extends Controller
                 // Whether this source is polled or calls us. The screen needs
                 // it to decide between offering a webhook URL and offering a
                 // "sync now" button; they are not the same integration at all.
-                'pulls_leads' => $driver->pullsLeads(),
+                'pulls_leads' => $instance ? $driver->pullsLeadsFor($instance) : $driver->pullsLeads(),
                 'status' => $this->resolveStatus($instance, $driver),
                 // Proof, apart from the link: has anything really arrived or been read? null when there is no connection to ask about.
                 'evidence' => $instance === null ? null : ((int) $instance->leads_received > 0 || $instance->last_synced_at !== null ? 'received' : 'none'),
@@ -492,7 +492,7 @@ class IntegrationController extends Controller
 
         $this->authorize('update', $integration);
 
-        if (! $registry->has($integration->provider) || ! $registry->get($integration->provider)->pullsLeads()) {
+        if (! $registry->has($integration->provider) || ! $registry->get($integration->provider)->pullsLeadsFor($integration)) {
             return ApiResponse::error('This source has no history to read.', null, 422);
         }
 

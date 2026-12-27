@@ -6083,5 +6083,8 @@ export default {
     minSample: 'أقل من {{count}} عميل: يظهر ولا يترتب', fairHint: 'نفس الفوج ونفس التعريف لكل شخص',
     cohortHint: 'الفوج: المقبولون في الفترة. المنطقة {{tz}}. النموذج {{model}}',
   },
-
+  proposalWhy: {
+    reason: 'السبب', evidence: 'الدليل', confidence: 'الثقة', leads: '{{count}} عميل', qualified: '{{count}} مؤهل', days: 'آخر {{count}} يوم',
+    level: { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }, open: 'افتح القائمة',
+  },
 }

@@ -34,3 +34,21 @@ Measured on 2026-12-26 from the logs of main run 51951161906 (`66d437d0`, releas
 ## Expected effect (estimate, not measured)
 
 Proposals 1 and 3 together would remove most of the late discoveries and the Firefox first-visit flake; 4 and 5 shorten the release cycle by one or two runs and a few minutes. Together they do not lower the bar: the full suite still gates `main`.
+
+## Measured 2026-12-27 from the jobs API (runs 52010229808, 52009898473, 52009747957; no artifacts needed)
+
+| What | Measured |
+|---|---|
+| Waiting for a runner before a job starts | Backend 40, 19 and 46 minutes after the run was created; Frontend 56, 28 and 26 minutes |
+| Backend job once it runs | 15 to 21 minutes; of that "Run the test suite" 893 to 1269 s, Pint 49 to 83 s |
+| Frontend job once it runs | 6 to 10 minutes; "Unit tests" 241 to 425 s, production image build 46 to 70 s, build 32 to 34 s |
+| End-to-end on develop pushes | cancelled by the next push in six of six recent runs (run 52015021541 and the five after it) |
+
+Reading: on a pull request the **queue is the dominant cost (19 to 56 minutes), not the work (15 to 21 minutes)**. More jobs per run (splitting Backend into shards) would lengthen the queue and make a run slower, so no Backend split is proposed. What does help, in order:
+
+1. **Stop running the browser suite on pushes to `develop`** (still on `release/*` pull requests, pull requests into `main`, `main` itself and by hand). Six of six recent develop-push runs were cancelled before finishing, so the suite there costs runner time and produces no verdict; the release pull request and `main` still run it on the exact commit that ships. This is a gate-shape change and stays the owner's decision (it is item 6 of the original list).
+2. **Parallel PHPUnit (`paratest`)** would cut the 15 to 21 minute test step by a factor of two or three on a four-core runner without adding a job. It needs `brianium/paratest` in `composer.json` and `composer.lock`, and a per-process database; the lock cannot be updated from the agent machine (Packagist is blocked), so it needs a person with network access, plus one check that no test depends on running alone.
+3. **Fewer repeated runs of the same tree**: the same code is tested on its pull request, again after the merge, on the release pull request and on `main`. Option: on `main` reuse the release pull request's result when the tree hash is identical (already described in `docs/GITHUB_FLOW.md`).
+4. Small and safe: the "Verify tenant isolation" step re-runs `TenantIsolationTest`, which the full suite just ran; it is kept on purpose (a failing isolation test is named on its own), so nothing is removed.
+
+Nothing above weakens a security, permission or isolation test.

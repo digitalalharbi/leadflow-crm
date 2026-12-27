@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 
 /**
  * The ad figures of `KpiRegistry` (kind `ad`), computed once: spend, impressions, clicks, CTR, CPC, CPM, the platform's own
@@ -42,7 +43,7 @@ final class AdKpis
             ->groupBy($snapCol, 'platform', 'currency')->toBase()->get()->groupBy('ref');
 
         $crm = Lead::query()->visibleTo($user)->reorder()->whereIn("leads.{$leadCol}", $visible->keys())
-            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to)
+            ->where('leads.created_at', '>=', WorkspaceDay::startOf((string) $from))->where('leads.created_at', '<=', WorkspaceDay::endOf((string) $to))
             ->selectRaw("leads.{$leadCol} as ref, ".LeadFunnel::aggregateSelect(['leads', 'qualified']))
             ->groupBy("leads.{$leadCol}")->toBase()->get()->keyBy('ref');
 
@@ -56,7 +57,7 @@ final class AdKpis
                 continue;
             }
 
-            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c)];
+            $out[] = ['id' => $entity->uuid, 'external_id' => $entity->external_id, 'name' => $entity->name, 'level' => $level, 'kpis' => self::compute($s?->all(), $c), 'lists' => self::lists($level, $entity->uuid, $from, $to)];
         }
 
         return $out;
@@ -109,6 +110,23 @@ final class AdKpis
             'cost_per_qualified' => $ratio($spend, $qual, 0.01, 2, true),
             'reach' => self::none('not_provided'),
             'frequency' => self::none('not_provided'),
+        ];
+    }
+
+    /**
+     * The lists behind the two figures that are leads of ours (`leads`, `qualified`): the entity's leads for the same dates, by the same
+     * filters the count was made with. The platform's own figures (spend, clicks, reach and so on) are not leads and have no list.
+     *
+     * @return array{leads:string,qualified:string}
+     */
+    private static function lists(string $level, string $uuid, string $from, string $to): array
+    {
+        $param = ['campaign' => 'campaign_ref', 'ad_set' => 'ad_set_ref', 'ad' => 'ad_ref'][$level];
+        $base = [$param => [$uuid], 'date_from' => $from, 'date_to' => $to];
+
+        return [
+            'leads' => '/leads?'.http_build_query($base, '', '&', PHP_QUERY_RFC3986),
+            'qualified' => '/leads?'.http_build_query($base + ['funnel' => 'qualified'], '', '&', PHP_QUERY_RFC3986),
         ];
     }
 

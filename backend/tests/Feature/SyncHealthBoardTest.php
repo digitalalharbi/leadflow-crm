@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Integrations\SyncHealthBoard;
 use App\Enums\Role;
 use App\Models\Integration;
 use App\Models\IntegrationSyncRun;
+use App\Models\Lead;
+use App\Models\LeadSourceEvent;
 use App\Models\PullFailure;
 use App\Models\WebhookEndpoint;
 use App\Models\WebhookLog;
@@ -298,5 +301,35 @@ class SyncHealthBoardTest extends TestCase
         $this->assertSame('ok', $rows['Busy form']['delivery']['status']);
         $theirs = collect($this->board($this->b)['sources'])->firstWhere('name', 'Quiet form');
         $this->assertSame('ok', $theirs['delivery']['status']);
+    }
+
+    /** A sheet read on time that has brought nobody for longer than its own quiet limit is silent, by new leads and not by read lateness; each source shows its own number; two workspaces. */
+    public function test_a_pull_source_read_on_time_with_no_new_leads_is_silent_by_its_own_number_and_never_by_another_workspace(): void
+    {
+        $this->asTenant($this->a['tenant'], function () {
+            Integration::create(['provider' => 'google_sheets', 'name' => 'Sheet A', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subMinutes(5), 'config' => ['silent_after_hours' => 24]]);
+            $lead = Lead::create(['full_name' => 'عميل تجريبي', 'phone_normalized' => '+9665000'.random_int(10000, 99999), 'status' => 'new']);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'google_sheets', 'provider_lead_id' => 'row-1', 'received_at' => now()->subHours(30), 'was_duplicate' => false]);
+        });
+        $this->asTenant($this->b['tenant'], function () {
+            Integration::create(['provider' => 'google_sheets', 'name' => 'Sheet B', 'is_active' => true, 'status' => Integration::CONNECTED, 'last_synced_at' => now()->subMinutes(5)]);
+            $lead = Lead::create(['full_name' => 'عميل تجريبي', 'phone_normalized' => '+9665000'.random_int(10000, 99999), 'status' => 'new']);
+            LeadSourceEvent::create(['lead_id' => $lead->id, 'provider' => 'google_sheets', 'provider_lead_id' => 'row-2', 'received_at' => now()->subHour(), 'was_duplicate' => false]);
+        });
+
+        $mine = $this->row($this->board($this->a), 'google_sheets');
+        $this->assertSame('silent', $mine['delivery']['status']);
+        $this->assertSame('no_leads_quiet', $mine['delivery']['reason']);
+        $this->assertSame(24, $mine['delivery']['silent_after_hours']);
+
+        $theirs = $this->row($this->board($this->b), 'google_sheets');
+        $this->assertSame('ok', $theirs['delivery']['status'], 'a recent row in B is B\'s; A\'s quiet sheet does not touch it');
+        $this->assertGreaterThan(24, $theirs['delivery']['silent_after_hours'], 'a sheet without an owner number gets its kind\'s own, longer default');
+
+        $board = $this->board($this->a);
+        $silent = collect($board['sources'])->filter(fn ($s) => SyncHealthBoard::isSilent($s));
+        $lag = collect($this->actingAs($this->a['admin'])->getJson('/api/v1/data-quality')->assertOk()->json('data.checks'))->firstWhere('key', 'event_lag');
+        $this->assertSame($silent->count(), $lag['count']);
+        $this->assertCount($lag['count'], $lag['breakdown']);
     }
 }

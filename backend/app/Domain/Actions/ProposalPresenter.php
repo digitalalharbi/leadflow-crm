@@ -3,6 +3,7 @@
 namespace App\Domain\Actions;
 
 use App\Models\ActionProposal;
+use App\Models\Lead;
 
 /** One shape for a proposal, wherever it is shown — the inbox, a chat reply, a WhatsApp page. */
 final class ProposalPresenter
@@ -36,8 +37,40 @@ final class ProposalPresenter
             'campaign' => $p->campaign ? ['id' => $p->campaign->uuid, 'name' => $p->campaign->name, 'daily_budget_minor' => $p->campaign->daily_budget_minor] : null,
             'ad_set' => $p->adSet?->name,
             'ad' => $p->ad?->name,
+            'effect' => self::effect($p),
             'why' => ProposalWhy::for($p),
             'outcome' => ProposalOutcomes::present($p),
+        ];
+    }
+
+    /**
+     * What approving would change, worked out here from the workspace's own rows, never from the proposer's words:
+     * the budget before and after, the status before and after, and how many customers are tied to the campaign. Nothing
+     * has been carried out; a person approves inside Mohtam. Spends, changes access or touches customers: all wait.
+     *
+     * @return array{kind:string,spends:bool,customers_tied:int,from:?int,to:?int,change_pct:?float,status_from:?string,status_to:?string}
+     */
+    public static function effect(ActionProposal $p): array
+    {
+        $campaign = $p->campaign;
+        $payload = $p->payload ?? [];
+        $from = $campaign?->daily_budget_minor;
+        $to = $p->action === 'update_budget' && isset($payload['daily_budget_minor']) ? (int) $payload['daily_budget_minor'] : null;
+        $statusTo = match ($p->action) {
+            'pause' => 'paused',
+            'resume' => 'active',
+            default => null,
+        };
+
+        return [
+            'kind' => $p->action,
+            'spends' => in_array($p->action, ['update_budget', 'resume', 'create_campaign', 'duplicate_ad_set', 'create_ad', 'schedule'], true),
+            'customers_tied' => $campaign ? Lead::query()->where('campaign_ref_id', $campaign->id)->count() : 0,
+            'from' => $to !== null ? $from : null,
+            'to' => $to,
+            'change_pct' => $to !== null && $from ? round(($to - $from) / $from * 100, 1) : null,
+            'status_from' => $statusTo !== null ? $campaign?->status : null,
+            'status_to' => $statusTo,
         ];
     }
 }

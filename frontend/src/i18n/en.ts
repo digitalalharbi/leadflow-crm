@@ -3204,6 +3204,7 @@ export default {
   },
 
   journeySummary: { title: 'Where this customer stands', age: 'Age in days', sinceContact: 'Since last contact', out: 'Our messages', in: 'Their replies', noOwner: 'No owner yet.', rulesOnly: 'Numbers from the lead record, no AI model.' },
+  proposalEffect: { customers: 'linked customers', waits: 'Waits for your approval', status: { paused: 'Pauses', active: 'Resumes' } },
   routineWhy: { accounts: 'Accounts', campaigns: 'Campaigns', linked_leads: 'Leads linked', findings: 'Findings', serious: 'Serious', proposals: 'Proposals', tired: 'Tired ads', weak: 'Weak ads', leads: 'Leads', qualified: 'Qualified', won: 'Won', campaigns_scored: 'Campaigns scored', campaigns_with_a_drop: 'Campaigns that dropped', owners_told: 'Reps told', managers_told: 'Managers told', hot_without_owner: 'Hot, no owner', returned_to_nurturing: 'Back to nurturing', stalled_now: 'Stalled now', overdue_now: 'Overdue now', open: 'Open the list' },
   anomalyWhy: { title: 'Compared with the last {{days}} days of your own numbers, at the line set for your workspace' },
   briefings: {

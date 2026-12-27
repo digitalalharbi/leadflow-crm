@@ -31,7 +31,7 @@ class HideRestrictedFields
     ];
 
     /** Lead screens: where a number or an address typed into free text would otherwise still get through. */
-    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp'];
+    private const LEAD_PATHS = ['leads', 'leads/*', 'work/*', 'appointments', 'appointments/*', 'follow-ups', 'follow-ups/*', 'pipeline', 'search', 'inbox', 'inbox/*', 'reservations', 'reservations/*', 'visits', 'visits/*', 'notifications', 'notifications/*', 'mcp', 'agents/*', 'agent-reports', 'agent-reports/*'];
 
     /** Work screens that carry a person's words outside the lead screens: the same blanking of a typed number or address. */
     private const WORK_PATHS = ['tasks', 'tasks/*', 'my-day', 'my-day/*', 'dashboard', 'dashboard/*'];

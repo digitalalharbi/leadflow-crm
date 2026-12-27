@@ -153,7 +153,7 @@ export function QualificationCard({ lead, gaps }: { lead: Lead; gaps?: Qualifica
             )}
           </div>
 
-          <QualificationRulesRead projectId={lead.project_id} />
+          <QualificationRulesRead projectId={lead.project?.id} />
 
           {known.length === 0 ? (
             <div className="py-2">

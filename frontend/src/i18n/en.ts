@@ -4629,6 +4629,11 @@ export default {
         widget: {holding:'Holding overview',journey:'Customer journey',board:'Today board',ops_pulse:'Operations pulse',operations_home:'Operations centre',insights:'Insights',recommendations:'Recommendations',manager:'Manager centre',today:'To do today'},
         kpi: {leads_today:'Leads today',qualified:'Qualified',overdue:'Overdue follow-ups',stalled:'Stalled',response:'Response time',appointment_rate:'Visit rate',conversion:'Close rate',period:'Leads in period',revenue:'Revenue'},
         chart: {funnel:'Sales funnel',velocity:'Velocity',campaign_quality:'Campaign quality',platforms:'Platforms',lead_quality:'Lead quality',response_time:'Response time',revenue_by_quality:'Revenue by quality'}},
+      creatives: {
+        field: {
+          revenue: 'Revenue and profit',
+        },
+      },
       campaigns: {
         field: {
           budget: 'Budget',
@@ -4666,6 +4671,7 @@ export default {
       },
       report: {
         section: {
+          breakdown: 'Breakdown by value',
           kpi_volume: 'Volume figures',
           kpi_cost: 'Cost figures',
           kpi_revenue: 'Revenue figures',

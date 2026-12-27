@@ -73,6 +73,7 @@ export function FormsPanel({ canEdit }: { canEdit: boolean }) {
             return (
               <CompactRow
                 key={f.id}
+                className="max-sm:flex-wrap"
                 testId={`form-${f.id}`}
                 title={f.name}
                 subtitle={f.project?.name ?? t(`hub.forms.next.${state}`)}

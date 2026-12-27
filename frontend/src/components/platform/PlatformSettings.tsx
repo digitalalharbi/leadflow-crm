@@ -99,9 +99,9 @@ export function PlatformSettings() {
 
             return (
               <div key={row.key} className={cn('min-w-0 space-y-1.5 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] p-3', pending && 'ring-2 ring-[var(--brand)]')} data-testid={`setting-${labelKey(row.key)}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.9375rem] font-semibold">{label}</span>
-                  <span className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="min-w-0 break-words text-[0.9375rem] font-semibold">{label}</span>
+                  <span className="ms-auto flex items-center gap-1.5">
                     <Badge tone={SOURCE_TONE[source]}>
                       {row.type === 'secret' && source !== 'unset' ? t('platformAdmin.settings.secretSet') : t(`platformAdmin.settings.${source}`)}
                     </Badge>

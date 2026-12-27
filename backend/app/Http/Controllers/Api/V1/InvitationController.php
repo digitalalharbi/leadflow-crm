@@ -83,7 +83,7 @@ class InvitationController extends Controller
         $invitation->forceFill(['last_sent_at' => now(), 'send_count' => 1, 'manual_link_at' => $this->mailers->delivers() ? null : now()])->save();
 
         $this->email->invitation($invitation, $token, $tenant, $request->user()->name, $request->user()->locale);
-        $this->audit->log('invitation.sent', $request->user(), $invitation, ['email' => $email, 'role' => $invitation->role]);
+        $this->audit->log('invitation.sent', $request->user(), $invitation, ['email' => AuditLogger::maskEmail($email), 'role' => $invitation->role]);
 
         return ApiResponse::created(['invitation' => $this->present($invitation)] + $this->handedLink($invitation, $token));
     }
@@ -98,7 +98,7 @@ class InvitationController extends Controller
         $invitation->forceFill(['last_sent_at' => now(), 'send_count' => $invitation->send_count + 1, 'manual_link_at' => $this->mailers->delivers() ? null : now()])->save();
 
         $this->email->invitation($invitation, $token, $this->context->get(), $request->user()->name, $request->user()->locale);
-        $this->audit->log('invitation.resent', $request->user(), $invitation, ['email' => $invitation->email]);
+        $this->audit->log('invitation.resent', $request->user(), $invitation, ['email' => AuditLogger::maskEmail($invitation->email)]);
 
         return ApiResponse::success(['invitation' => $this->present($invitation)] + $this->handedLink($invitation, $token));
     }
@@ -109,7 +109,7 @@ class InvitationController extends Controller
         $invitation = Invitation::where('uuid', $uuid)->whereNull('accepted_at')->whereNull('revoked_at')->firstOrFail();
         $invitation->forceFill(['revoked_at' => now()])->save();
 
-        $this->audit->log('invitation.revoked', $request->user(), $invitation, ['email' => $invitation->email]);
+        $this->audit->log('invitation.revoked', $request->user(), $invitation, ['email' => AuditLogger::maskEmail($invitation->email)]);
 
         return ApiResponse::success(null, 'Invitation revoked.');
     }

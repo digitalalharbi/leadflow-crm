@@ -1443,6 +1443,13 @@ export default {
     oauthMissing: 'Google sign-in is not enabled on the platform yet — that is ours to fix, not yours.',
     neverSynced: 'Never synced',
     lastRun: 'Last sync {{when}} — {{imported}} added, {{duplicates}} duplicate, {{failed}} refused',
+    runError: {
+      generic: 'The sync stopped. Try again or check the connection.',
+      no_headers: 'This tab has no header row.',
+      no_contact_column: 'No phone or email column found. Name one that way, or pick it in the mapping.',
+      mapped_column_missing: 'The mapped phone or email column is no longer in the sheet. Restore its name or change the mapping; nothing is lost.',
+      import_failed: 'The import failed on our side. The next sync continues from the same row.',
+    },
     rowRefused: 'Row {{row}}: {{reason}}',
     spreadsheet: 'Spreadsheet',
     tab: 'Sheet',

@@ -67,6 +67,23 @@ App keys (names only, `config/integrations.php`)
 Audit retention
 - Nothing prunes `audit_logs`: rows are kept without limit. That is right for a trail, but the table grows with every action. Adding a retention window deletes records, so it is an owner decision, and an archive-then-prune job would need a migration (own PR, with a restore test). Not started.
 
+## Exports, reports and external links per role (27 Dec, measured on the real routes)
+
+Proved by `ExportShareMatrixTest` (columns: leads export, reports export, campaign-quality export, share-link list, share-link create, agent reports, lead-export request).
+
+| Role | leads export | reports export | quality export | links list | link create | agent reports | export request |
+|---|---|---|---|---|---|---|---|
+| admin, manager, marketing_manager | 200 | 200 | 200 | 200 | allowed | 200 | allowed |
+| sales_manager | 200 | 403 | 403 | 403 | 403 | 403 | allowed |
+| finance | 403 | 200 | 200 | 403 | 403 | 200 | 403 |
+| project_manager, sales, client_viewer, broker_viewer | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
+
+- No leak found: no external window (client, broker) exports or builds a link; finance reads report figures only, never raw lead rows, and makes no external link.
+- `GET /exports` and `POST /exports/{uuid}/link` are open to every role by design but filter on the caller's own `user_id`; a second workspace gets 404 on the link and an empty list (second test).
+- `GET /automation/history/export` answers 200 to `sales`: the rows are narrowed to leads that person may see (`AutomationCentre::historyQuery`), so it is the person's own data.
+- `project_manager` and `finance` get 403 on integrations, users, audit, sync-health and the access matrix; sessions (their own devices) is 200 by design.
+- `GET /roles` (changed in the PR `fix/m2-roles-matrix-restricted`): role names, descriptions and flags stay available to every role the users policy lets in; the detailed `grants` table and `resources`/`actions` go only to holders of `users.view` (admin, manager, sales_manager). marketing_manager, project_manager and finance get names with empty grants; sales and the external windows are refused by the policy.
+- Front-end cue check: `roleSweep` and `routePermission.ts` already derive from the same server tables, so a control the role cannot use is hidden; no new gap found in this pass.
 ## Hidden in the screen, refused by the server; AI agents (27 Dec)
 
 - `HiddenSettingsRefusedByServerTest`: every parameterless route of the settings, report-sharing and export areas (more than 15 found by the test itself) is called by each specialised built-in role, and by three roles built in the matrix, with a second workspace present. Wherever the role's own table does not hold what the route asks, the answer is a refusal (never 2xx, never a server error). No gap found; the settings tabs the screen hides (`settings.edit`) are the same ones the server refuses.

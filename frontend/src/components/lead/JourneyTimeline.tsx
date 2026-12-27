@@ -167,7 +167,7 @@ function Entry({ entry }: { entry: JourneyEntry }) {
             {t('leadJourney.reason')}: {(entry.meta?.decision_reason as string | null | undefined) || '—'}
           </p>
         )}
-        {['appointment_created', 'visit_updated', 'reservation_created', 'reservation_updated'].includes(entry.type) && entry.meta?.decision_reason ? (
+        {['appointment_created', 'visit_updated', 'reservation_created', 'reservation_updated'].includes(entry.type ?? '') && entry.meta?.decision_reason ? (
           <p className="t-caption truncate" title={entry.meta.decision_reason as string} data-testid="journey-decision-reason">
             {t('leadJourney.reason')}: {entry.meta.decision_reason as string}
           </p>

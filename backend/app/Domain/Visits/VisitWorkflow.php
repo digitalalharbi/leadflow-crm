@@ -17,7 +17,6 @@ use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\User;
-use App\Notifications\ImportantNotification;
 use App\Services\Leads\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -332,9 +331,9 @@ class VisitWorkflow
             ]);
         }
 
-        $owner?->notify(new ImportantNotification(
-            'visit_no_show', 'عميل لم يحضر الزيارة', "{$lead->full_name} لم يحضر موعده — تواصل معه لإعادة الجدولة.", $lead->uuid, null, 'warning',
-        ));
+        if ($owner !== null) {
+            ImportantAlerts::fromTemplate('visit_no_show', collect([$owner]), ['lead_name' => $lead->full_name], $lead->uuid, null);
+        }
     }
 
     /** What a change means to the people around it, and to any rule listening. */

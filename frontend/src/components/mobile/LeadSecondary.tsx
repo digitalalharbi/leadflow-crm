@@ -37,7 +37,7 @@ export default function LeadSecondary({ data, onContact }: { data: LeadDetailRes
       {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', lead.id] })} />}
       <LeadWorkBoard leadId={lead.id} appointments={data.appointments} calls={data.calls} onContact={onContact} />
       <SourceChain lead={lead} />
-      <QualificationRulesRead projectId={lead.project_id} titled />
+      <QualificationRulesRead projectId={lead.project?.id} titled />
       <Card>
         <CardBody>
           <JourneyTimeline leadId={lead.id} />

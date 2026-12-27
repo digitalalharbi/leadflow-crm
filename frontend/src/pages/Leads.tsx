@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { LinkFilterChips } from '@/components/leads/LinkFilterChips'
 import { SourcePath } from '@/components/sources/SourcePath'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { Download, Plug, Plus, Users2 } from 'lucide-react'
@@ -119,6 +120,10 @@ export function LeadsPage() {
       campaign_id: searchParams.get('campaign_id') ?? undefined,
       adset_id: searchParams.get('adset_id') ?? undefined,
       ad_id: searchParams.get('ad_id') ?? undefined,
+      stalled: searchParams.get('stalled') === '1' || undefined,
+      qualification_status: multi('qualification_status'),
+      lost_reason: multi('lost_reason'),
+      campaign_name: searchParams.get('campaign_name') ?? undefined,
       // `?hier[source]=meta&hier[campaign]=C1`: only the steps the server knows, each one value.
       hier: (() => {
         const out: Record<string, string> = {}
@@ -180,6 +185,10 @@ export function LeadsPage() {
     Boolean(filters.tracking_link?.length) ||
     Boolean(filters.source_channel) ||
     Boolean(filters.campaign_id || filters.adset_id || filters.ad_id) ||
+    Boolean(filters.stalled) ||
+    Boolean(filters.qualification_status?.length) ||
+    Boolean(filters.lost_reason?.length) ||
+    Boolean(filters.campaign_name) ||
     Boolean(filters.hier) ||
     Boolean(filters.campaign_ref?.length) ||
     Boolean(filters.ad_ref?.length) ||
@@ -266,6 +275,7 @@ export function LeadsPage() {
         showUnassigned={can.seeAllLeads(user)}
       />
 
+      <LinkFilterChips filters={filters} onChange={(next) => setFilters((current) => ({ ...current, ...next }))} />
       {filters.hier && (
         <div className="mb-2">
           <SourcePath branch={filters.hier} range={{ date_from: filters.date_from, date_to: filters.date_to }} />

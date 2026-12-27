@@ -6,6 +6,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Models\Appointment;
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -51,7 +52,7 @@ final class LossRisk
             }
         }
 
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $from = $today->subDays(self::VISIT_DAYS)->toDateString();
         $to = $today->toDateString();
         $missed = Appointment::query()->where('status', Appointment::NO_SHOW)

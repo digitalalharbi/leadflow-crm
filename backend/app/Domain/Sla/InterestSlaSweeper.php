@@ -3,14 +3,15 @@
 namespace App\Domain\Sla;
 
 use App\Domain\Leads\InterestSla;
+use App\Domain\Leads\LeadCounters;
 use App\Domain\Notifications\AlertGate;
 use App\Domain\Notifications\AlertLedger;
+use App\Domain\Notifications\ImportantAlerts;
 use App\Enums\ActivityType;
 use App\Events\LeadSignal;
 use App\Models\Lead;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Notifications\ImportantNotification;
 use App\Services\Leads\ActivityLogger;
 use App\Support\TenantContext;
 
@@ -23,6 +24,8 @@ use App\Support\TenantContext;
  */
 class InterestSlaSweeper
 {
+    private const LABELS_EN = ['hot' => 'high-interest', 'interested' => 'interested', 'visit_ready' => 'ready-for-a-visit', 'reservation_ready' => 'ready-to-reserve'];
+
     private const LABELS = ['hot' => 'اهتمام مرتفع', 'interested' => 'مهتم', 'visit_ready' => 'جاهز للزيارة', 'reservation_ready' => 'جاهز للحجز'];
 
     public function __construct(private TenantContext $context, private ActivityLogger $activities) {}
@@ -68,14 +71,13 @@ class InterestSlaSweeper
                     LeadSignal::dispatch($lead, 'lead.sla_warning', ['interest_level' => $sla['level']]);
                 }
 
-                $lead->assignee?->notify(new ImportantNotification(
-                    $late ? 'interest_sla_breached' : 'interest_sla_due_soon',
-                    $late ? "عميل {$label} ينتظر ردًّا" : "عميل {$label} يقترب موعده",
-                    $late
-                        ? "{$lead->full_name} تجاوز مهلة {$sla['target_minutes']} دقيقة — تواصل معه الآن."
-                        : "{$lead->full_name} — تبقّى {$sla['minutes_left']} دقيقة.",
-                    $lead->uuid, null, $late ? 'critical' : 'warning',
-                ));
+                $words = fn (string $locale) => $locale === 'en' ? self::LABELS_EN[$sla['level']] : $label;
+
+                if ($lead->assignee !== null) {
+                    ImportantAlerts::fromTemplate($late ? 'interest_sla_breached' : 'interest_sla_due_soon', collect([$lead->assignee]), [
+                        'label' => $words, 'lead_name' => $lead->full_name, 'target_minutes' => $sla['target_minutes'], 'minutes_left' => $sla['minutes_left'],
+                    ], $lead->uuid, null);
+                }
 
                 if (! $late) {
                     $counts['due_soon']++;
@@ -89,16 +91,16 @@ class InterestSlaSweeper
                     ['by' => 'sla', 'sla' => 'interest_breached', 'level' => $sla['level']]);
 
                 foreach ($managers->reject(fn (User $user) => $user->id === $lead->assigned_to || ! $user->reaches($lead->project_id)) as $manager) {
-                    $manager->notify(new ImportantNotification(
-                        'interest_sla_escalated', "تصعيد: عميل {$label} بلا رد",
-                        "{$lead->full_name} عند {$lead->assignee?->name} تجاوز مهلته.", $lead->uuid, null, 'critical',
-                    ));
+                    ImportantAlerts::fromTemplate('interest_sla_escalated', collect([$manager]), [
+                        'label' => $words, 'lead_name' => $lead->full_name, 'owner_name' => $lead->assignee?->name,
+                    ], $lead->uuid, null);
                 }
 
                 LeadSignal::dispatch($lead, 'lead.sla_breached', ['interest_level' => $sla['level']]);
             });
 
         $this->closeReached();
+        ImportantAlerts::replyOverdueBacklog(LeadCounters::apply(Lead::query(), 'interest_late')->count());
 
         return $counts;
     }

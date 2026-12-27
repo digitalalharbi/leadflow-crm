@@ -89,6 +89,7 @@ class SyncHealthBoard
                 'checkpoint_at' => $latest?->window_from?->toIso8601String(),
                 'connection' => $this->connection($integration, $pull, $configured),
                 'delivery' => $this->delivery($integration, $pull, $now, $latest, $lastAt ? CarbonImmutable::parse($lastAt) : null, $arrivalsHere),
+                'inbound' => $pull ? null : InboundOutcomes::summary($integration),
                 // How long this pushed source may stay quiet, and whether that is the owner's own number (null: measured or the type's default).
                 'silence' => $pull ? null : ['hours' => SilenceThreshold::hours($integration->provider, (array) $integration->config, $arrivalsHere), 'owner' => SilenceThreshold::ownerHours((array) $integration->config)],
                 'signature_rejections' => ['count' => (int) ($integration->config['rejected_signatures']['count'] ?? 0), 'last_at' => $integration->config['rejected_signatures']['last_at'] ?? null],
@@ -223,9 +224,14 @@ class SyncHealthBoard
             };
         }
 
+        // What the sender is doing wrong (or we are) since the last lead that got in, each cause by its own name.
+        $standing = InboundOutcomes::standing($integration, $lastEvent);
+
         return match (true) {
-            // Deliveries refused for a bad signature since the last lead that got in: the sender is calling and being turned away.
-            $rejectedAt !== null && ($lastEvent === null || CarbonImmutable::parse($rejectedAt)->gt($lastEvent)) => ['status' => 'failing', 'reason' => 'signature_rejected', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
+            $standing !== null && $standing['kind'] === 'refused' => ['status' => 'failing', 'reason' => 'signature_rejected', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
+            $standing !== null && $standing['kind'] === 'failed' => ['status' => 'failing', 'reason' => 'processing_failed', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
+            $standing !== null && $standing['kind'] === 'stale' => ['status' => 'partial', 'reason' => 'stale_delivery', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
+            $standing !== null && $standing['kind'] === 'malformed' => ['status' => 'partial', 'reason' => 'payload_malformed', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
             $lastEvent === null => ['status' => 'never', 'reason' => null, 'silent_after_hours' => $silentAfter, 'last_event_at' => null],
             $lastEvent->lt($now->subHours($silentAfter)) => ['status' => 'silent', 'reason' => 'no_leads_quiet', 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],
             default => ['status' => 'ok', 'reason' => null, 'silent_after_hours' => $silentAfter, 'last_event_at' => $at],

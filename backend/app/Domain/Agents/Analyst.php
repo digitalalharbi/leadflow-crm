@@ -6,6 +6,7 @@ use App\Domain\Campaigns\CampaignMetrics;
 use App\Models\Campaign;
 use App\Models\ClientRule;
 use App\Models\MetricSnapshot;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -26,7 +27,7 @@ class Analyst
     /** @return list<Finding> */
     public function analyze(?int $projectId = null, ?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $current = new CampaignMetrics(null, $today->subDays(6), $today);
         $previous = new CampaignMetrics(null, $today->subDays(13), $today->subDays(7));
 

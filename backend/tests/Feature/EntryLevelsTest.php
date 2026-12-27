@@ -77,6 +77,28 @@ class EntryLevelsTest extends TestCase
         $this->assertEquals(50, $r['pages'][0]['click_id_rate']);
     }
 
+    public function test_every_level_opens_a_list_as_long_as_its_count_and_another_workspace_is_in_none(): void
+    {
+        $a = $this->provisionTenant('Entry List A');
+        $b = $this->provisionTenant('Entry List B');
+        $this->lead($a, '1', ['platform' => 'direct']);
+        $this->lead($a, '2', ['platform' => 'website']);
+        $this->lead($a, '3', ['platform' => 'tiktok']);
+        $this->lead($a, '4', ['platform' => 'google', 'utm_source' => 'google']);
+        $this->lead($b, '5', ['platform' => 'direct']);
+        $this->lead($b, '6', ['platform' => 'direct']);
+
+        $r = $this->actingAs($a['admin'])->getJson('/api/v1/tracking/entry')->assertOk()->json('data');
+        $this->assertSame(4, $r['total']);
+
+        foreach ($r['levels'] as $level) {
+            $list = $this->actingAs($a['admin'])->getJson('/api/v1'.$level['href'].'&per_page=100')->assertOk()->json('meta.total');
+            $this->assertSame($level['leads'], $list, "{$level['key']}: the number is the length of its list");
+        }
+
+        $this->assertSame(['marked' => 1, 'direct' => 2, 'unknown' => 1], collect($r['levels'])->where('leads', '>', 0)->pluck('leads', 'key')->all());
+    }
+
     public function test_another_workspace_counts_none_of_it(): void
     {
         $a = $this->provisionTenant('Entry A2');

@@ -726,6 +726,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/tracking/forms/{uuid}/publish', [LandingFormController::class, 'publish'])->whereUuid('uuid');
             Route::get('/tracking/forms/journey', [LandingFormController::class, 'journeyAll']);
             Route::get('/tracking/forms/{uuid}/journey', [LandingFormController::class, 'journey'])->whereUuid('uuid');
+            Route::get('/tracking/forms/{uuid}/aftercare', [LandingFormController::class, 'aftercare'])->whereUuid('uuid');
             Route::get('/tracking/forms/{uuid}/analytics', [LandingFormController::class, 'analytics'])->whereUuid('uuid');
             Route::get('/tracking/forms/compare', [LandingFormController::class, 'compare']);
             Route::get('/tracking/forms/{uuid}/answers', [LandingFormController::class, 'answers'])->whereUuid('uuid');
@@ -959,6 +960,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/integrations/hub', [IntegrationHubController::class, 'show']);
             Route::get('/integrations/hub/failures', [IntegrationHubController::class, 'failures']);
             Route::get('/integrations/hub/coverage', [IntegrationHubController::class, 'coverage']);
+            Route::get('/integrations/hub/lifecycle', [IntegrationHubController::class, 'lifecycle']);
             Route::get('/integrations/hub/questions', [IntegrationHubController::class, 'questions']);
             Route::get('/integrations/unmapped-forms', [IntegrationHubController::class, 'unmappedForms']);
             Route::get('/integrations/hub/dead-letters', [IntegrationHubController::class, 'deadLetters']);

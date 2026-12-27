@@ -922,7 +922,7 @@ export default {
       empty: 'No actions in this view',
       emptyHint: 'Everything automation does appears here as it happens.',
     },
-    channel: { whatsapp: 'WhatsApp', email: 'Email', call: 'Call', team: 'Team' },
+    channel: { whatsapp: 'WhatsApp', email: 'Email', call: 'Call', team: 'Team', response: 'Speed' },
     routines: { system: 'System routines', agent: 'Agent routines', notRun: 'Not run here yet' },
     routine: {
       new_lead_watch: 'New lead watch',
@@ -1523,7 +1523,7 @@ export default {
       },
       delivery: {
         ok: 'Leads arriving', partial: 'Some not added', late: 'Read is late', failing: 'Not arriving', silent: 'Silent', never: 'None yet', idle: 'Paused',
-        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', no_leads_quiet: 'Quieter than usual for this source' },
+        why: { backoff: 'Waiting before the next try', read_failed: 'The last read failed', row_failures: 'Rows were not added', read_late: 'The read missed its time', signature_rejected: 'Signature refused: the platform calls and is turned away', processing_failed: 'A notice arrived and we could not process it', stale_delivery: 'A notice arrived with an old timestamp', payload_malformed: 'A notice arrived that cannot be read', no_leads_quiet: 'Quieter than usual for this source' },
       },
       rejected: '{{n}} calls refused for a bad signature',
       attempt: 'Last try',
@@ -1654,7 +1654,7 @@ export default {
     group: 'Group', byCampaign: 'Per campaign', byPlatform: 'Per platform',
   },
   home: {
-    analysis: { title: 'Analysis', funnel: 'Funnel', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare', team: 'Team' },
+    analysis: { title: 'Analysis', funnel: 'Funnel', response: 'Response', sources: 'Sources', flow: 'Flow', rank: 'Ranking', compare: 'Compare', team: 'Team' },
     marketing: {
       open: 'Open its leads',
       owner: 'Marketing manager',
@@ -2434,6 +2434,11 @@ export default {
     full: 'At most {{count}} tags', saved: 'Tags saved', filter: 'Tag', any: 'All tags',
   },
   leads: {
+    geo: {
+      label: 'Country',
+      source: { stated_form: 'from the form', stated_source: 'from the platform', stated_customer: 'said by the customer', phone_prefix_inferred: 'guessed from the number' },
+      precision: { country: 'country', region: 'region', city: 'city' },
+    },
     formAnswers: 'Form answers',
     classification: 'Classification',
     neverContacted: 'Not contacted yet',
@@ -3197,6 +3202,7 @@ export default {
   },
 
   journeySummary: { title: 'Where this customer stands', age: 'Age in days', sinceContact: 'Since last contact', out: 'Our messages', in: 'Their replies', noOwner: 'No owner yet.', rulesOnly: 'Numbers from the lead record, no AI model.' },
+  routineWhy: { accounts: 'Accounts', campaigns: 'Campaigns', linked_leads: 'Leads linked', findings: 'Findings', serious: 'Serious', proposals: 'Proposals', tired: 'Tired ads', weak: 'Weak ads', leads: 'Leads', qualified: 'Qualified', won: 'Won', campaigns_scored: 'Campaigns scored', campaigns_with_a_drop: 'Campaigns that dropped', owners_told: 'Reps told', managers_told: 'Managers told', hot_without_owner: 'Hot, no owner', returned_to_nurturing: 'Back to nurturing', stalled_now: 'Stalled now', overdue_now: 'Overdue now', open: 'Open the list' },
   anomalyWhy: { title: 'Compared with the last {{days}} days of your own numbers, at the line set for your workspace' },
   briefings: {
     conversion: 'Where we lose leads', conversionClear: 'No leads yet.', biggestLeak: 'Biggest leak',
@@ -3831,6 +3837,7 @@ export default {
   },
 
   hub: {
+    aftercare: { title: 'After they registered', step: { assign: 'Owner', notify: 'Alert', reach: 'First reach' }, def: { assign: 'Got an owner?', notify: 'Did someone get told?', reach: 'Did we reach them?' }, bucket: { done: 'Done', approval: 'Waiting for approval', failed: 'Failed', waiting: 'Scheduled', none: 'No record' } },
     answers: { compare: 'Forms compared', qualified: 'Qualified', won: 'Won', by: { platform: 'By platform', campaign: 'By campaign' }, title: 'What customers answered', unique: 'customers', repeats: 'repeat sign-ups', completeness: 'Completeness', free: 'Free text: counted, not listed', kinds: 'different answers', best: 'Best qualified' },
     unmapped: { title: 'Forms not tied yet', count: '{{forms}} forms · {{leads}} leads waiting', leads: 'Leads', noProject: 'No project', connect: 'Tie to a project', pick: 'Choose the project', noProjects: 'No matching projects' },
     builder: {
@@ -4507,6 +4514,7 @@ export default {
     view: { sources: 'Lead sources', ads: 'Ad accounts', sheets: 'Google Sheets', channels: 'WhatsApp, email and calls', api: 'API keys and MCP', webhooks: 'Webhooks and log' },
     hub: {
       nextSync: 'Next sync',
+      missingFor: { platform_app: 'Platform app', app_review: 'Platform review', workspace_approval: 'Your approval' },
       nothingYet: 'Nothing has arrived',
       notScheduled: 'Not scheduled',
       endpointCount: '{{n}} leads came through this link',
@@ -5578,6 +5586,10 @@ export default {
     verifyEmail: 'Confirm your email', invitation: 'Invitation', setPassword: 'Set Password', forgotPassword: 'Forgot Password', report: 'Report', form: 'Form',
     poweredBy: 'Powered by Mohtam', notFound: 'Page not found',
   },
+  lifecycle: {
+    stage: { connect: 'Connect', probe: 'Test', sync: 'Sync', errors: 'Errors', retry: 'Retry' },
+    reason: { not_built: 'Not built', not_offered: 'Not applicable', sender_pushes: 'The source pushes', sender_retries: 'The source retries', use_webhook_or_api: 'Comes in through the webhook or an API key' },
+  },
   ifacts: {
     silenceAuto: 'Auto', silenceAfter: 'Silent after',
     inbound: { refused: 'Signature refused', stale: 'Stale timestamp', malformed: 'Unreadable', failed: 'Not processed', replay: 'Sent again', duplicate: 'Already ours' },
@@ -5718,6 +5730,9 @@ export default {
     problems: 'Source gap', unattributed: 'No source', thin: 'small sample', lost: 'Lost', unspecified: 'No reason',
     minSample: 'Under {{count}} leads: shown, never ranked', fairHint: 'Same cohort and same definitions for everyone',
     cohortHint: 'Cohort: leads accepted in the period. Timezone {{tz}}. Model {{model}}',
+  },
+  proposalOutcome: {
+    title: 'Effect', before: 'Before', after: 'After', leads: 'leads', qualified: 'qualified', waiting: 'Read after {{count}} days', none: '—',
   },
   proposalWhy: {
     reason: 'Why', evidence: 'Evidence', confidence: 'Confidence', leads: '{{count}} leads', qualified: '{{count}} qualified', days: 'Last {{count}} days',

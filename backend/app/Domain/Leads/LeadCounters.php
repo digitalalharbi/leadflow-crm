@@ -5,7 +5,6 @@ namespace App\Domain\Leads;
 use App\Domain\Automation\Thresholds;
 use App\Models\Lead;
 use App\Models\User;
-use App\Support\SqlClock;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -152,7 +151,11 @@ final class LeadCounters
     private static function build(string $key, string $timezone, int $targetMinutes, int $userId = 0): string
     {
         $open = PipelineOverview::openSql();
-        $now = SqlClock::nowUtc();
+        // One instant for the whole fragment, read from the application clock (never the database's own): the "now"
+        // and the end of the workspace's day must come from the same moment, or a lead due in the last seconds of the
+        // day is on no list for the instant between the two reads, and a test that freezes time cannot reach the query.
+        $at = now()->utc();
+        $now = "('".$at->format('Y-m-d H:i:s')."'::timestamp)";
 
         return match ($key) {
             'open' => "({$open})",
@@ -160,7 +163,7 @@ final class LeadCounters
             'awaiting_contact' => sprintf(
                 "(%s and leads.status = 'new' and leads.first_contact_at is null and leads.history_imported_at is null and leads.created_at <= '%s')",
                 $open,
-                now()->utc()->subMinutes(max(0, $targetMinutes))->format('Y-m-d H:i:s'),
+                $at->copy()->subMinutes(max(0, $targetMinutes))->format('Y-m-d H:i:s'),
             ),
             'uncontacted' => "({$open} and leads.first_contact_at is null and leads.history_imported_at is null)",
             'overdue' => "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at < {$now})",
@@ -190,13 +193,13 @@ final class LeadCounters
             'reply_waiting' => "({$open} and leads.last_customer_message_at is not null and (leads.last_contact_at is null or leads.last_contact_at < leads.last_customer_message_at))",
             'due_later_today' => sprintf(
                 "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at >= {$now} and leads.next_follow_up_at < '%s')",
-                now()->setTimezone($timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
+                $at->copy()->setTimezone($timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
             ),
             'hot_unassigned' => "({$open} and leads.temperature = 'hot' and leads.assigned_to is null)",
             'no_reply_48h' => "({$open} and leads.first_contact_at is not null and leads.first_response_at is null and coalesce(leads.last_contact_at, leads.first_contact_at) < {$now} - interval '2 days')",
             'due_today' => sprintf(
                 "({$open} and leads.next_follow_up_at is not null and leads.next_follow_up_at < '%s')",
-                now()->setTimezone($timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
+                $at->copy()->setTimezone($timezone)->endOfDay()->utc()->format('Y-m-d H:i:s'),
             ),
             // The user id is an integer from the authenticated session, cast here: never text from a request.
             'mine_today' => $userId > 0

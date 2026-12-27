@@ -5,7 +5,6 @@ namespace App\Domain\Leads;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\Thresholds;
 use App\Enums\LeadStatus;
-use App\Support\SqlClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -59,15 +58,18 @@ class PipelineOverview
         $days = Thresholds::sql('stalled_after_days', $workspaceDays ?? Thresholds::workspace('stalled_after_days'));
         $factor = Thresholds::sql('stalled_stage_factor', Thresholds::workspace('stalled_stage_factor'));
 
-        return str_replace('{NOW}', SqlClock::nowUtc(), sprintf(
-            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < {NOW} - (%s * interval '1 day')
-                      or coalesce(leads.stage_entered_at, leads.created_at) < {NOW} - (%s * %s * interval '1 day'))
-              and (leads.next_follow_up_at is null or leads.next_follow_up_at < {NOW}))",
+        // The application clock, as LeadCounters reads it: one source of "now" for every rule that is compared with another.
+        $now = "('".now()->utc()->format('Y-m-d H:i:s')."'::timestamp)";
+
+        return sprintf(
+            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < {$now} - (%s * interval '1 day')
+                      or coalesce(leads.stage_entered_at, leads.created_at) < {$now} - (%s * %s * interval '1 day'))
+              and (leads.next_follow_up_at is null or leads.next_follow_up_at < {$now}))",
             self::openSql(),
             $days,
             $days,
             $factor,
-        ));
+        );
     }
 
     public function __construct(private Builder $leads) {}

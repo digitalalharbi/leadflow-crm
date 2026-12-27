@@ -136,6 +136,10 @@ export interface LeadListItem {
   language: string | null
   email: string | null
   city: string | null
+  country?: string | null
+  region?: string | null
+  geo_source?: 'stated_form' | 'stated_source' | 'stated_customer' | 'phone_prefix_inferred' | null
+  geo_precision?: 'country' | 'region' | 'city' | null
   status: LeadStatus
   /** Hot, and the one to call first. */
   is_priority?: boolean

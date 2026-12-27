@@ -2434,6 +2434,11 @@ export default {
     full: 'At most {{count}} tags', saved: 'Tags saved', filter: 'Tag', any: 'All tags',
   },
   leads: {
+    geo: {
+      label: 'Country',
+      source: { stated_form: 'from the form', stated_source: 'from the platform', stated_customer: 'said by the customer', phone_prefix_inferred: 'guessed from the number' },
+      precision: { country: 'country', region: 'region', city: 'city' },
+    },
     formAnswers: 'Form answers',
     classification: 'Classification',
     neverContacted: 'Not contacted yet',

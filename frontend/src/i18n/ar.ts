@@ -2602,6 +2602,11 @@ export default {
     full: 'الحد الأقصى {{count}} وسوم', saved: 'حُفظت الوسوم', filter: 'الوسم', any: 'كل الوسوم',
   },
   leads: {
+    geo: {
+      label: 'الدولة',
+      source: { stated_form: 'من النموذج', stated_source: 'من المنصة', stated_customer: 'قالها العميل', phone_prefix_inferred: 'تقدير من الرقم' },
+      precision: { country: 'دولة', region: 'منطقة', city: 'مدينة' },
+    },
     formAnswers: 'إجابات النموذج',
     classification: 'التصنيف',
     neverContacted: 'لم يُتواصل بعد',

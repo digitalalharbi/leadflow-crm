@@ -72,10 +72,15 @@ class EveryKpiMatchesItsListTest extends TestCase
         foreach ([['manager', $a['admin']], ['rep', $rep]] as [$who, $user]) {
             $this->actingAs($user);
             $kpis = $this->getJson('/api/v1/kpis')->assertOk()->json('data.kpis');
-            $this->assertCount(count(KpiRegistry::all()), $kpis, 'the 41 figures are all served');
+            $this->assertCount(count(KpiRegistry::all()), $kpis, 'every registry figure is served');
             $zero = [];
 
             foreach ($kpis as $k) {
+                // Ad figures open the campaigns screen, not a lead list: their own test is ExternalAdFiguresEqualInternalEqualListTest.
+                if (! str_starts_with($k['href'], '/leads')) {
+                    continue;
+                }
+
                 $list = (int) $this->getJson('/api/v1'.$k['href'].'&per_page=100')->assertOk()->json('meta.total');
                 $this->assertSame($k['count'], $list, "{$who}: {$k['key']} on the card is not the list it opens");
                 $k['count'] === 0 && $zero[] = $k['key'];

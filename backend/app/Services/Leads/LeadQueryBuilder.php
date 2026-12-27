@@ -16,6 +16,7 @@ use App\Domain\Leads\LeadViews;
 use App\Domain\Sla\LateLeads;
 use App\Domain\Tracking\EntryLevels;
 use App\Domain\Tracking\Forms\FormAftercare;
+use App\Domain\Tracking\Forms\FormAnswerAnalytics;
 use App\Domain\Tracking\LeadOrigins;
 use App\Enums\LeadStatus;
 use App\Models\Ad;
@@ -298,6 +299,14 @@ class LeadQueryBuilder
         $query->whereIn('leads.id', app(RuleMatcher::class)->forRule($rule, $user, 0)['ids'] ?: [0]);
     }
 
+    private function applyFormAnswer(Builder $query, string $form, string $field, string $answer, mixed $from, mixed $to): void
+    {
+        $landing = Uuid::onlyValid([$form]) === [] ? null : LandingForm::query()->where('uuid', $form)->first();
+        $ids = $landing === null ? [] : FormAnswerAnalytics::leadIds($landing, $field, $answer, $from ? (string) $from : null, $to ? (string) $to : null);
+
+        $query->whereIn('leads.id', $ids === [] ? [0] : $ids);
+    }
+
     private function applyFormAftercare(Builder $query, string $form, string $aftercare, mixed $from, mixed $to): void
     {
         $landing = Uuid::onlyValid([$form]) === [] ? null : LandingForm::query()->where('uuid', $form)->first();
@@ -337,6 +346,8 @@ class LeadQueryBuilder
             ->when($request->filled('ids'), fn ($q) => $q->whereIn('leads.uuid', array_slice(Uuid::onlyValid($request->input('ids')), 0, self::MAX_IDS)))
             // The leads a rule matches right now: the very set the rule's card and the builder count (RuleMatcher).
             ->when($request->filled('rule_match'), fn ($q) => $this->applyRuleMatch($q, (string) $request->input('rule_match')))
+            // The people behind one answer on a form's page (FormAnswerAnalytics::leadIds): the list a number there opens.
+            ->when($request->filled('answer_form') && $request->filled('answer_field') && $request->filled('answer'), fn ($q) => $this->applyFormAnswer($q, (string) $request->input('answer_form'), (string) $request->input('answer_field'), (string) $request->input('answer'), $request->input('date_from'), $request->input('date_to')))
             // The people one form brought, and (with `aftercare=step.bucket`) the ones in that state after registering: the list behind
             // a number on the form page, built by the very rule that counts it (FormAftercare). A form of another workspace matches nothing.
             ->when($request->filled('landing_form'), fn ($q) => $this->applyFormAftercare($q, (string) $request->input('landing_form'), (string) $request->input('aftercare'), $request->input('date_from'), $request->input('date_to')))

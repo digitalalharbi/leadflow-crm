@@ -12,6 +12,13 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-28 16:15 UTC — autopilot: #1164 merged into `develop` (`1c169892`); release #1165 is green and left unmerged
+
+#1165 (`release/2026-12-28`, develop `f1426093` to `main`, opened 14:04 UTC by another session) is mergeable and its
+Backend, Frontend and six Playwright shards passed. The autopilot did not merge it: it is not in its queue and merging
+deploys to production. Owner or interactive session: merge #1165, then verify the deploy. #1164 is not part of it.
+`main` = `90e698b3`, still not deployed. `/` and `/api/v1/public/plans` 200, `/api/v1/email-messages` 401.
+
 ## 2026-12-28 09:10 UTC — autopilot: `develop` `948d1afd` is fully green; queue empty, nothing released
 
 CI run 52253976281 (started 08:09 UTC, 11:09 Riyadh): Backend, Frontend and all six Playwright shards passed. The code

@@ -72,7 +72,7 @@ class AutomationInsightsTest extends TestCase
         $data = $this->insights();
 
         $this->assertCount(30, $data['daily']);
-        $this->assertSame(now()->toDateString(), end($data['daily'])['date']);
+        $this->assertSame($this->workspaceDate(), end($data['daily'])['date']);
     }
 
     /**
@@ -86,7 +86,7 @@ class AutomationInsightsTest extends TestCase
         $this->record('skipped');
         $this->record('applied', 0, [['type' => 'add_note', 'description' => 'x']]);
 
-        $today = collect($this->insights()['daily'])->firstWhere('date', now()->toDateString());
+        $today = collect($this->insights()['daily'])->firstWhere('date', $this->workspaceDate());
 
         $this->assertSame(2, $today['skipped']);
         $this->assertSame(1, $today['applied']);
@@ -96,7 +96,7 @@ class AutomationInsightsTest extends TestCase
     {
         $this->record('failed');
 
-        $today = collect($this->insights()['daily'])->firstWhere('date', now()->toDateString());
+        $today = collect($this->insights()['daily'])->firstWhere('date', $this->workspaceDate());
 
         $this->assertSame(1, $today['failed']);
     }

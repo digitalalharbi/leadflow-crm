@@ -204,7 +204,7 @@ class AnomalyDetector
         $yesterday = $today->subDay();
         $rows = TrackingEvent::query()->whereBetween('occurred_at', [$yesterday->subDays(14)->startOfDay(), $yesterday->endOfDay()])
             ->when($projectId, fn ($q) => $q->where('project_id', $projectId))
-            ->selectRaw('occurred_at::date as d, count(*) as n')->groupBy('d')->pluck('n', 'd');
+            ->selectRaw(WorkspaceDay::sqlDay('occurred_at').' as d, count(*) as n')->groupBy('d')->pluck('n', 'd');
 
         $value = (float) ($rows[$yesterday->toDateString()] ?? 0);
         $base = Baseline::of(Baseline::fromFirstActivity(collect(range(15, 2))->map(fn (int $ago) => (float) ($rows[$today->subDays($ago)->toDateString()] ?? 0))->all()));
@@ -283,7 +283,7 @@ class AnomalyDetector
             }
 
             $leads = Lead::query()->reorder()->where('campaign_ref_id', $campaign->id)->where('leads.created_at', '>=', $today->subDays(7)->startOfDay())->count();
-            $age = (int) CarbonImmutable::parse($last)->diffInDays($today);
+            $age = (int) CarbonImmutable::parse($last, $today->getTimezone())->diffInDays($today);
 
             if ($leads >= 1 && $age > $line) {
                 $out[] = $this->finding('manual_spend_stale', (string) $campaign->name, (float) $age, (float) $line, $age > $line * 2 ? 'critical' : 'warning', ['leads' => $leads, 'last_spend_date' => (string) $last, 'campaign' => $campaign->uuid]);
@@ -425,7 +425,7 @@ class AnomalyDetector
         $to = $today->subDays($days)->toDateString();
 
         $count = (int) FindingLists::fresh(Lead::query()->reorder()->whereNull('assigned_to')->whereIn('status', $stages)
-            ->whereDate('leads.created_at', '>=', $from)->whereDate('leads.created_at', '<=', $to)
+            ->where('leads.created_at', '>=', WorkspaceDay::startOf($from))->where('leads.created_at', '<=', WorkspaceDay::endOf($to))
             ->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId)))->count();
 
         if ($count < 3) {
@@ -443,7 +443,7 @@ class AnomalyDetector
     private function leadsPerDay(CarbonImmutable $from, CarbonImmutable $to, ?int $projectId = null): array
     {
         return Lead::query()->reorder()->whereBetween('leads.created_at', [$from->startOfDay(), $to->endOfDay()])->when($projectId, fn ($q) => $q->where('leads.project_id', $projectId))
-            ->selectRaw('leads.created_at::date as d, count(*) as n')->groupBy('d')->pluck('n', 'd')->map(fn ($n) => (int) $n)->all();
+            ->selectRaw(WorkspaceDay::sqlDay('leads.created_at').' as d, count(*) as n')->groupBy('d')->pluck('n', 'd')->map(fn ($n) => (int) $n)->all();
     }
 
     /** @return array<string,float> date → money spent that day (platform snapshots plus entered spend, when it counts) */

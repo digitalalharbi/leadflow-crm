@@ -151,7 +151,7 @@ final class OperationalSignals
 
         foreach ($rows as $r) {
             $n = (int) $r->n;
-            $last = CarbonImmutable::parse($r->last);
+            $last = CarbonImmutable::parse($r->last)->setTimezone(WorkspaceDay::zone());
             $quiet = (int) $last->startOfDay()->diffInDays($today);
             $rhythm = 30 / max(1, $n); // days between leads, on average
 

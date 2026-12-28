@@ -94,7 +94,7 @@ class AdDiscoveryTest extends TestCase
                     $c = Campaign::create(['platform' => $platform, 'external_id' => 'c'.$ext, 'name' => 'ك', 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']);
                     $ad = Ad::create(['campaign_id' => $c->id, 'creative_id' => $cr->id, 'external_id' => $ext, 'name' => $ext, 'status' => 'active']);
                     if ($platform === 'meta') {
-                        MetricSnapshot::create(['platform' => 'meta', 'level' => 'ad', 'campaign_id' => $c->id, 'ad_id' => $ad->id, 'date' => now()->toDateString(), 'impressions' => 100, 'clicks' => 5, 'leads' => 7, 'currency' => 'SAR']);
+                        MetricSnapshot::create(['platform' => 'meta', 'level' => 'ad', 'campaign_id' => $c->id, 'ad_id' => $ad->id, 'date' => $this->workspaceDate(), 'impressions' => 100, 'clicks' => 5, 'leads' => 7, 'currency' => 'SAR']);
                     }
                     foreach ([$status, null] as $st) {
                         $lead = Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665065'.self::uniqueDigits(5), 'status' => 'new', 'platform' => $platform, 'campaign_id' => 'c'.$ext, 'ad_id' => $ext, 'campaign_ref_id' => $c->id, 'ad_ref_id' => $ad->id, 'assigned_to' => $t['admin']->id]);

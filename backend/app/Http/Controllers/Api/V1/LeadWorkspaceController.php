@@ -16,6 +16,7 @@ use App\Models\Lead;
 use App\Models\Task;
 use App\Models\TenantSetting;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -107,7 +108,7 @@ class LeadWorkspaceController extends Controller
         $cost = null;
 
         if ($campaign) {
-            $row = collect((new CampaignMetrics($request->user(), now()->subDays(90)->startOfDay(), now()))->rows(['platform' => $campaign->platform]))
+            $row = collect((new CampaignMetrics($request->user(), WorkspaceDay::daysAgo(90), now()))->rows(['platform' => $campaign->platform]))
                 ->firstWhere('id', $campaign->uuid);
             $cost = $row['cost_per_opportunity'] ?? null;
         }

@@ -40,8 +40,8 @@ class SalesIntelligenceController extends Controller
         ]);
 
         if (isset($data['from'], $data['to'])) {
-            $from = CarbonImmutable::parse($data['from'])->startOfDay();
-            $to = CarbonImmutable::parse($data['to'])->endOfDay();
+            $from = CarbonImmutable::parse($data['from'], WorkspaceDay::zone())->startOfDay();
+            $to = CarbonImmutable::parse($data['to'], WorkspaceDay::zone())->endOfDay();
             abort_if($from->diffInDays($to) > 365, 422, 'A report covers at most a year.');
         } else {
             $to = WorkspaceDay::today()->endOfDay();
@@ -69,7 +69,7 @@ class SalesIntelligenceController extends Controller
 
         return ApiResponse::success([
             'report' => [
-                'from' => $from->toDateString(), 'to' => $to->toDateString(),
+                'from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to),
                 'currency' => app(TenantContext::class)->get()?->settings?->currency ?? 'SAR',
                 'compare' => $compare,
                 'previous' => $compare ? ['from' => $before->from->toDateString(), 'to' => $before->to->toDateString()] : null,

@@ -12,7 +12,6 @@ use App\Models\LeadMessage;
 use App\Models\MetricSnapshot;
 use App\Models\Partner;
 use App\Models\Reservation;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -110,7 +109,7 @@ class ReportBuilderV2Test extends TestCase
         $this->assertSame(2, $data['kpis']['leads']);
         $this->assertSame(1, $data['previous']['leads']);
         $this->assertTrue($data['report']['compare']);
-        $this->assertSame(CarbonImmutable::today()->subDays(7)->toDateString(), $data['report']['previous']['to']);
+        $this->assertSame($this->workspaceToday()->subDays(7)->toDateString(), $data['report']['previous']['to']);
         $this->assertCount(7, $data['previous_trend']);
         $this->assertSame(1, array_sum(array_column($data['previous_trend'], 'leads')));
 
@@ -232,8 +231,8 @@ class ReportBuilderV2Test extends TestCase
         $this->asTenant($this->t['tenant'], function () {
             $cheap = Campaign::create(['platform' => 'meta', 'name' => 'رخيصة', 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR']);
             $dear = Campaign::create(['platform' => 'tiktok', 'name' => 'غالية', 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR']);
-            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $cheap->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 200_000, 'currency' => 'SAR']);
-            MetricSnapshot::create(['platform' => 'tiktok', 'level' => 'campaign', 'campaign_id' => $dear->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 600_000, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $cheap->id, 'date' => $this->workspaceDate(1), 'spend_minor' => 200_000, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'tiktok', 'level' => 'campaign', 'campaign_id' => $dear->id, 'date' => $this->workspaceDate(1), 'spend_minor' => 600_000, 'currency' => 'SAR']);
 
             foreach (range(1, 20) as $i) {
                 $lead = Lead::create(['full_name' => "ر{$i}", 'phone_normalized' => '+96655100'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 'status' => 'contacted']);
@@ -247,8 +246,8 @@ class ReportBuilderV2Test extends TestCase
             }
         });
 
-        $from = CarbonImmutable::today()->subDays(29)->startOfDay();
-        $to = CarbonImmutable::today()->endOfDay();
+        $from = $this->workspaceToday()->subDays(29)->startOfDay();
+        $to = $this->workspaceToday()->endOfDay();
 
         $items = $this->asTenant($this->t['tenant'], fn () => (new Recommendations)->build($from, $to, null, true, 'SAR'));
         $keys = array_column($items, 'key');
@@ -281,7 +280,7 @@ class ReportBuilderV2Test extends TestCase
         $this->lead();
         $this->lead();
 
-        $items = $this->asTenant($this->t['tenant'], fn () => (new Recommendations)->build(CarbonImmutable::today()->subDays(29)->startOfDay(), CarbonImmutable::today()->endOfDay()));
+        $items = $this->asTenant($this->t['tenant'], fn () => (new Recommendations)->build($this->workspaceToday()->subDays(29)->startOfDay(), $this->workspaceToday()->endOfDay()));
 
         $this->assertSame([], array_values(array_diff(array_column($items, 'key'), ['sla_late'])));
     }
@@ -291,8 +290,8 @@ class ReportBuilderV2Test extends TestCase
         $this->asTenant($this->t['tenant'], function () {
             $cheap = Campaign::create(['platform' => 'meta', 'name' => 'رخيصة', 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR']);
             $dear = Campaign::create(['platform' => 'tiktok', 'name' => 'غالية', 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR']);
-            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $cheap->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 200_000, 'currency' => 'SAR']);
-            MetricSnapshot::create(['platform' => 'tiktok', 'level' => 'campaign', 'campaign_id' => $dear->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 600_000, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $cheap->id, 'date' => $this->workspaceDate(1), 'spend_minor' => 200_000, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'tiktok', 'level' => 'campaign', 'campaign_id' => $dear->id, 'date' => $this->workspaceDate(1), 'spend_minor' => 600_000, 'currency' => 'SAR']);
 
             foreach (range(1, 20) as $i) {
                 foreach ([[$cheap, 'ر', 1000], [$dear, 'غ', 2000]] as [$campaign, $prefix, $base]) {

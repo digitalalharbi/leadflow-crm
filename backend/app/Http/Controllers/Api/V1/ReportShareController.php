@@ -22,6 +22,7 @@ use App\Support\ApiResponse;
 use App\Support\CompanyContext;
 use App\Support\ProjectContext;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -381,14 +382,14 @@ class ReportShareController extends Controller
         $this->authorize('view', $share);
 
         $views = ReportShareView::query()->where('report_share_id', $share->id);
-        $since = now()->subDays(29)->startOfDay();
-        $daily = (clone $views)->where('viewed_at', '>=', $since)->selectRaw('viewed_at::date as day, count(*) as n')->groupBy('day')->pluck('n', 'day');
+        $since = WorkspaceDay::daysAgo(29);
+        $daily = (clone $views)->where('viewed_at', '>=', $since)->selectRaw(WorkspaceDay::sqlDay('viewed_at').' as day, count(*) as n')->groupBy('day')->pluck('n', 'day');
 
         return ApiResponse::success([
             'total' => (int) $share->view_count,
             'unique' => (int) (clone $views)->distinct()->count('viewer_hash'),
             'last_viewed_at' => $share->last_viewed_at?->toIso8601String(),
-            'daily' => collect(range(0, 29))->map(fn (int $i) => $since->copy()->addDays($i)->toDateString())->map(fn (string $d) => ['date' => $d, 'views' => (int) ($daily[$d] ?? 0)])->all(),
+            'daily' => collect(range(0, 29))->map(fn (int $i) => WorkspaceDay::date($since->copy()->addDays($i)))->map(fn (string $d) => ['date' => $d, 'views' => (int) ($daily[$d] ?? 0)])->all(),
             'recent' => (clone $views)->latest('viewed_at')->limit(8)->get(['viewed_at', 'device'])->map(fn ($v) => ['at' => $v->viewed_at->toIso8601String(), 'device' => $v->device])->all(),
         ]);
     }

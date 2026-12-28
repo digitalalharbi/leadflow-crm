@@ -41,13 +41,13 @@ final class CreativePerformance
         $ids = $ads->pluck('id');
 
         $platformNumbers = MetricSnapshot::query()->whereIn('ad_id', $ids)
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])
             ->selectRaw('ad_id, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks, sum(video_views) as video_views, sum(video_p25) as video_p25, sum(video_p50) as video_p50, sum(video_p75) as video_p75, sum(video_p100) as video_p100')
             ->groupBy('ad_id')->get()->keyBy('ad_id');
 
         // Reach and frequency are distinct-people figures per day: the latest day the platform reported one, never a sum over days.
         $reach = MetricSnapshot::query()->whereIn('ad_id', $ids)->whereNotNull('reach')
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])
             ->orderBy('ad_id')->orderByDesc('date')->get(['ad_id', 'date', 'reach', 'frequency'])->unique('ad_id')->keyBy('ad_id');
 
         // "Qualified" is the one funnel rule every other screen uses, and revenue is what won leads were worth, nothing else.

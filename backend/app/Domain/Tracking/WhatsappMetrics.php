@@ -12,6 +12,7 @@ use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Models\WhatsappInboundMessage;
 use App\Services\Whatsapp\WhatsappManager;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -50,7 +51,7 @@ class WhatsappMetrics
 
         $out = [
             'availability' => $availability,
-            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to)],
             // Taps on a link that opens a chat. A tap is not a message.
             'link_clicks' => (clone $taps)->count(),
             'estimated_unique_visits' => (clone $taps)->distinct()->count('visitor_id'),

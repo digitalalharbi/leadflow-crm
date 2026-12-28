@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\ClientRule;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
+use App\Support\WorkspaceDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class OperationalSignalsTest extends TestCase
         $this->asTenant($t['tenant'], function () use ($n, $daysAgo, $attrs) {
             for ($i = 0; $i < $n; $i++) {
                 $l = Lead::create($attrs + ['full_name' => "ع {$i}", 'phone_normalized' => '+9665099'.self::uniqueDigits(5), 'status' => 'new']);
-                DB::table('leads')->where('id', $l->id)->update(['created_at' => now()->subDays($daysAgo)->setTime(12, 0)]);
+                DB::table('leads')->where('id', $l->id)->update(['created_at' => WorkspaceDay::today()->subDays($daysAgo)->setTime(12, 0)]);
             }
         });
     }
@@ -46,7 +47,7 @@ class OperationalSignalsTest extends TestCase
         $this->asTenant($a['tenant'], function () {
             $c = Campaign::create(['platform' => 'meta', 'external_id' => 'sg1', 'name' => 'حملة', 'origin' => 'sync', 'status' => 'active', 'daily_budget_minor' => 10000]);
             foreach (range(1, 4) as $d) {
-                MetricSnapshot::create(['campaign_id' => $c->id, 'platform' => 'meta', 'level' => 'campaign', 'date' => now()->subDays($d)->toDateString(), 'spend_minor' => $d === 1 ? 15000 : 10000, 'impressions' => 1, 'clicks' => 1]);
+                MetricSnapshot::create(['campaign_id' => $c->id, 'platform' => 'meta', 'level' => 'campaign', 'date' => $this->workspaceDate($d), 'spend_minor' => $d === 1 ? 15000 : 10000, 'impressions' => 1, 'clicks' => 1]);
             }
         });
 

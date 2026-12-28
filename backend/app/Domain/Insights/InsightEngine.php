@@ -12,7 +12,7 @@ use App\Models\Lead;
 use App\Models\Partner;
 use App\Models\Reservation;
 use App\Models\User;
-use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -72,7 +72,7 @@ class InsightEngine
     /** @param  (callable(Builder):void)|null  $narrow @return list<array<string,mixed>> */
     public function anomalies(?callable $narrow = null, bool $withMoney = true): array
     {
-        return Anomaly::query()->whereNull('dismissed_at')->where('detected_on', '>=', now()->subDays(3)->toDateString())
+        return Anomaly::query()->whereNull('dismissed_at')->where('detected_on', '>=', WorkspaceDay::today()->subDays(3)->toDateString())
             ->when($narrow !== null, fn ($q) => $narrow($q))
             ->orderByRaw("case severity when 'critical' then 0 else 1 end")->latest('detected_on')->limit(6)->get()
             ->map(fn (Anomaly $a) => [
@@ -163,8 +163,7 @@ class InsightEngine
             return [];
         }
 
-        $to = CarbonImmutable::now()->endOfDay();
-        $report = (new CampaignRevenue($user))->build($to->subDays(29)->startOfDay(), $to);
+        $report = (new CampaignRevenue($user))->build(WorkspaceDay::daysAgo(29), WorkspaceDay::end());
         $out = [];
 
         $best = $report['rankings']['roas'][0] ?? null;

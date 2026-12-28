@@ -54,7 +54,7 @@ class CampaignController extends Controller
         $sources = SourceAttribution::between($request->user(), $from, $to)['rows'];
         $ads = app(CreativePerformance::class)->rows(max(1, (int) $from->diffInDays($to) + 1));
 
-        $window = ['from' => $from->toDateString(), 'to' => $to->toDateString()];
+        $window = ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to)];
 
         return ApiResponse::success([
             'advice' => (new CampaignAdvice)->for($rows, $sources, $ads, $window),
@@ -85,8 +85,8 @@ class CampaignController extends Controller
             // funnel rule, no spend (nothing here was bought through a connected account).
             'derived' => empty($rows) ? $this->derivedFromLeads($request, $from, $to) : [],
             'currency' => $this->context->get()?->settings?->currency ?? 'SAR',
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
         ]);
     }
 
@@ -140,8 +140,8 @@ class CampaignController extends Controller
             'classes' => array_count_values(array_filter(array_map(fn ($r) => $r['quality']['class'], $rows))),
             'sandbox' => $registry->sandboxed(),
             'currency' => $this->context->get()?->settings?->currency ?? 'SAR',
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
         ]);
     }
 
@@ -208,8 +208,8 @@ class CampaignController extends Controller
 
         return ApiResponse::success((new CampaignMetrics($request->user(), $from, $to))->detail($campaign) + [
             'currency' => $this->context->get()?->settings?->currency ?? 'SAR',
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
         ]);
     }
 
@@ -367,10 +367,11 @@ class CampaignController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function window(Request $request): array
     {
-        $to = $request->filled('date_to') ? CarbonImmutable::parse($request->input('date_to')) : WorkspaceDay::today();
+        // Calendar days are the workspace's: a date typed or defaulted here is read in its zone, both edges as UTC instants.
+        $toDate = $request->filled('date_to') ? CarbonImmutable::parse($request->input('date_to'))->toDateString() : WorkspaceDay::date(now());
         $days = min(max((int) $request->input('days', 30), 1), 365);
-        $from = $request->filled('date_from') ? CarbonImmutable::parse($request->input('date_from')) : $to->subDays($days - 1);
+        $fromDate = $request->filled('date_from') ? CarbonImmutable::parse($request->input('date_from'))->toDateString() : CarbonImmutable::parse($toDate)->subDays($days - 1)->toDateString();
 
-        return [$from->startOfDay(), $to->endOfDay()];
+        return [WorkspaceDay::startOf($fromDate), WorkspaceDay::endOf($toDate)];
     }
 }

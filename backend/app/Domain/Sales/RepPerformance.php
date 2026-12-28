@@ -7,6 +7,7 @@ use App\Domain\Automation\Thresholds;
 use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -98,8 +99,8 @@ class RepPerformance
         ])->values()->map(fn (array $row, int $i) => ['rank' => $i + 1] + $row);
 
         return [
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
             'reps' => $ranked->all(),
             'team' => [
                 'leads' => $totals['leads'], 'won' => $totals['won'],

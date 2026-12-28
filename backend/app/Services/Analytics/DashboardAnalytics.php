@@ -217,14 +217,14 @@ class DashboardAnalytics
      */
     public function timeline(Builder $query, int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         $count = function (string $column) use ($query, $from) {
             return (clone $query)
                 ->whereNotNull("leads.{$column}")
                 ->where("leads.{$column}", '>=', $from)
-                ->selectRaw("date(leads.{$column}) as day, count(*) as total")
-                ->groupBy(DB::raw("date(leads.{$column})"))
+                ->selectRaw(WorkspaceDay::sqlDay("leads.{$column}").' as day, count(*) as total')
+                ->groupBy(DB::raw(WorkspaceDay::sqlDay("leads.{$column}")))
                 ->pluck('total', 'day');
         };
 
@@ -237,9 +237,8 @@ class DashboardAnalytics
          * quiet days draws a straight line between the two either side of a
          * weekend, which reads as steady business rather than as a closed one.
          */
-        return collect(range($days - 1, 0))
-            ->map(function (int $ago) use ($leads, $qualified, $won) {
-                $day = now()->subDays($ago)->toDateString();
+        return collect(WorkspaceDay::lastDays($days))
+            ->map(function (string $day) use ($leads, $qualified, $won) {
 
                 return [
                     'date' => $day,

@@ -45,7 +45,7 @@ class AdKpisTest extends TestCase
         $this->campaign($a, 'mixed', [[1000, 100, 1, 'SAR'], [1000, 100, 1, 'USD']], ['new']);
         $this->campaign($b, 'ok', [[999999, 1, 1, 'SAR']], ['new']);
 
-        $res = $this->actingAs($a['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.now()->subDays(3)->toDateString().'&to='.now()->toDateString())->assertOk()->json('data.rows');
+        $res = $this->actingAs($a['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.$this->workspaceDate(3).'&to='.$this->workspaceDate())->assertOk()->json('data.rows');
 
         $ok = $this->row($res, 'ok');
         $this->assertEquals(300.0, $ok['spend']['value']);
@@ -94,11 +94,11 @@ class AdKpisTest extends TestCase
         $this->asTenant($a['tenant'], function () {
             foreach (['meta' => 'm', 'linkedin' => 'l', 'tiktok' => 't'] as $platform => $e) {
                 $c = Campaign::create(['platform' => $platform, 'external_id' => 'c'.$e, 'name' => 'ح'.$e, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']);
-                MetricSnapshot::create(['platform' => $platform, 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->toDateString(), 'spend_minor' => 1000, 'impressions' => 100, 'clicks' => 5, 'currency' => 'SAR']);
+                MetricSnapshot::create(['platform' => $platform, 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => $this->workspaceDate(), 'spend_minor' => 1000, 'impressions' => 100, 'clicks' => 5, 'currency' => 'SAR']);
             }
         });
 
-        $rows = $this->actingAs($a['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.now()->subDay()->toDateString().'&to='.now()->addDay()->toDateString())->assertOk()->json('data.rows');
+        $rows = $this->actingAs($a['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.$this->workspaceDate(1).'&to='.now()->addDay()->toDateString())->assertOk()->json('data.rows');
         $this->assertCount(3, $rows);
         foreach ($rows as $r) {
             foreach (['reach', 'frequency', 'video_views', 'video_completion'] as $k) {

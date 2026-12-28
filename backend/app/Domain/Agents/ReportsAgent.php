@@ -55,7 +55,7 @@ class ReportsAgent
         return AgentReport::create([
             'project_id' => $projectId,
             'kind' => 'weekly',
-            'period_from' => $from->toDateString(),
+            'period_from' => WorkspaceDay::date($from),
             'period_to' => $today->toDateString(),
             'data' => [
                 'totals' => $metrics->totals($rows),

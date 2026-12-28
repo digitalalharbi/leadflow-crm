@@ -5,6 +5,7 @@ namespace App\Domain\Tracking;
 use App\Domain\Leads\LeadCounters;
 use App\Models\LandingForm;
 use App\Models\Lead;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 
 /**
@@ -49,7 +50,7 @@ final class EntryLevels
         $counts = $base()->selectRaw("{$case} as level, count(*) as n")->groupBy('level')->pluck('n', 'level');
         $total = (int) $counts->sum();
 
-        $window = http_build_query(['date_from' => $from->toDateString(), 'date_to' => $to->toDateString()]);
+        $window = http_build_query(['date_from' => WorkspaceDay::date($from), 'date_to' => WorkspaceDay::date($to)]);
         $levels = array_map(fn (string $k) => ['key' => $k, 'href' => '/leads?entry_level='.$k.'&'.$window, 'leads' => (int) ($counts[$k] ?? 0), 'share' => $total > 0 ? round(($counts[$k] ?? 0) / $total * 100, 1) : null], self::LEVELS);
 
         $coverage = [];

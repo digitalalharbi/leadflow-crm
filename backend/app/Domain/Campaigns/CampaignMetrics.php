@@ -12,6 +12,7 @@ use App\Models\ConversionExport;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -37,6 +38,17 @@ class CampaignMetrics
 {
     /** No user means the workspace's own view — used by routines, which act for nobody in particular. */
     public function __construct(private ?User $user, private CarbonInterface $from, private CarbonInterface $to) {}
+
+    /** The first day of the period as the workspace's calendar date, whatever zone the instant was built in. */
+    private function dateFrom(): string
+    {
+        return WorkspaceDay::date($this->from);
+    }
+
+    private function dateTo(): string
+    {
+        return WorkspaceDay::date($this->to);
+    }
 
     /**
      * @param  array{platform?: string, project_id?: int, status?: string}  $filters
@@ -195,7 +207,7 @@ class CampaignMetrics
         $adSpend = MetricSnapshot::query()
             ->where('campaign_id', $campaign->id)
             ->whereNotNull('ad_id')
-            ->whereBetween('date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereBetween('date', [$this->dateFrom(), $this->dateTo()])
             ->selectRaw('ad_id, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
             ->groupBy('ad_id')
             ->get()
@@ -208,7 +220,7 @@ class CampaignMetrics
             ->get()
             ->keyBy('ad_ref_id');
 
-        $creative = app(CreativeAgent::class)->adStats(CarbonImmutable::parse($this->to->toDateString()), $campaign->id);
+        $creative = app(CreativeAgent::class)->adStats(CarbonImmutable::parse($this->dateTo()), $campaign->id);
 
         $ads = $campaign->ads()->with(['creative', 'adSet:id,name'])->whereNull('archived_at')->get()
             ->map(function ($ad) use ($adSpend, $adCrm, $creative) {
@@ -240,14 +252,14 @@ class CampaignMetrics
 
         $leadsByDay = $this->leads()
             ->where('campaign_ref_id', $campaign->id)
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->selectRaw('leads.created_at::date as day, count(*) as total')
             ->groupBy(DB::raw('1'))
             ->pluck('total', 'day');
 
         $classes = $this->leads()
             ->where('campaign_ref_id', $campaign->id)
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->selectRaw(LeadClassification::sql('leads').' as class, count(*) as total')
             ->groupBy(DB::raw('1'))
             ->pluck('total', 'class');
@@ -278,7 +290,7 @@ class CampaignMetrics
     private function platformNumbers(): array
     {
         $rows = MetricSnapshot::query()
-            ->whereBetween('date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereBetween('date', [$this->dateFrom(), $this->dateTo()])
             ->selectRaw('campaign_id, date, currency, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
             ->groupBy('campaign_id', 'date', 'currency')
             ->orderBy('date')
@@ -337,7 +349,7 @@ class CampaignMetrics
     private function lostReasons(): array
     {
         return $this->leads()
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->whereNotNull('leads.campaign_ref_id')
             ->where('leads.status', LeadStatus::Lost->value)
             ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
@@ -356,7 +368,7 @@ class CampaignMetrics
         $stage = LeadFunnel::stages();
 
         return $this->leads()
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->selectRaw(sprintf(
                 "count(*) as leads,
                  count(*) filter (where status <> '%1\$s') as valid,
@@ -414,7 +426,7 @@ class CampaignMetrics
     private function manualSpend($campaigns): array
     {
         return CampaignSpend::query()
-            ->whereBetween('spend_date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereBetween('spend_date', [$this->dateFrom(), $this->dateTo()])
             ->whereIn('campaign_name', $campaigns->pluck('name')->unique()->all())
             ->selectRaw('platform, campaign_name, currency, sum(amount_minor) as total')
             ->groupBy('platform', 'campaign_name', 'currency')

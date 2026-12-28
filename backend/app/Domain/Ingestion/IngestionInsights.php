@@ -70,7 +70,7 @@ class IngestionInsights
      */
     public function byProvider(int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         return LeadSourceEvent::query()
             ->where('received_at', '>=', $from)
@@ -114,7 +114,7 @@ class IngestionInsights
      */
     public function summary(int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         $row = LeadSourceEvent::query()
             ->where('received_at', '>=', $from)

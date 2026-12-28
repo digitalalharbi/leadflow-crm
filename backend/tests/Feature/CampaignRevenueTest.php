@@ -150,7 +150,7 @@ class CampaignRevenueTest extends TestCase
         $this->assertEquals([50, 50, 50, 50, 50], $cells);
 
         $this->assertCount(7, $data['trend'], 'every day of the period is present');
-        $day = collect($data['trend'])->firstWhere('date', now()->subDay()->toDateString());
+        $day = collect($data['trend'])->firstWhere('date', $this->workspaceDate(1));
         $this->assertSame(2, $day['leads']);
         $this->assertSame(1, $day['won']);
         $this->assertEquals(100000, $day['revenue']);

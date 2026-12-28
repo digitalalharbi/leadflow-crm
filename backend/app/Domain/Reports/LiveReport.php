@@ -176,8 +176,8 @@ class LiveReport
     {
         if (isset($share->filters['from'], $share->filters['to'])) {
             // Chosen dates stay the chosen dates, whatever a section's own period says.
-            $from = CarbonImmutable::parse($share->filters['from'])->startOfDay();
-            $to = CarbonImmutable::parse($share->filters['to'])->endOfDay();
+            $from = CarbonImmutable::parse($share->filters['from'], WorkspaceDay::zone())->startOfDay();
+            $to = CarbonImmutable::parse($share->filters['to'], WorkspaceDay::zone())->endOfDay();
             $days = (int) $from->diffInDays($to->startOfDay()) + 1;
         } else {
             $days = max(1, $days ?? $share->days);
@@ -192,7 +192,7 @@ class LiveReport
     /** @return array<string,mixed> CampaignRevenue for a window (or the one before it) */
     private function revenue(ReportShare $share, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return $this->engine[$from->toDateString().'|'.$to->toDateString()] ??= (new CampaignRevenue(null))->build($from, $to, $share->project_id);
+        return $this->engine[WorkspaceDay::date($from).'|'.WorkspaceDay::date($to)] ??= (new CampaignRevenue(null))->build($from, $to, $share->project_id);
     }
 
     /**
@@ -325,7 +325,7 @@ class LiveReport
         $ads = Ad::query()->whereIn('id', $ids)->with('campaign:id,platform')->get(['id', 'name', 'campaign_id'])->keyBy('id');
         [$from, $to] = $previous ? [$window['prev_from'], $window['prev_to']] : [$window['from'], $window['to']];
         $spend = $money
-            ? MetricSnapshot::query()->whereIn('ad_id', $ids)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ? MetricSnapshot::query()->whereIn('ad_id', $ids)->whereBetween('date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])
                 ->when($share->project_id, fn ($q) => $q->where('project_id', $share->project_id))
                 ->selectRaw('ad_id, sum(spend_minor) as spend')->groupBy('ad_id')->pluck('spend', 'ad_id')
             : collect();

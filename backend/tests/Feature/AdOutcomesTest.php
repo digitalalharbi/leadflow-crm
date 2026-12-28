@@ -17,7 +17,7 @@ class AdOutcomesTest extends TestCase
     {
         return $this->asTenant($t['tenant'], function () use ($t, $ext, $spend, $statuses) {
             $c = Campaign::create(['platform' => 'meta', 'external_id' => $ext, 'name' => 'حملة '.$ext, 'origin' => Campaign::ORIGIN_SYNC, 'status' => 'active']);
-            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->toDateString(), 'spend_minor' => $spend, 'impressions' => 1000, 'clicks' => 50, 'leads' => 1, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => $this->workspaceDate(), 'spend_minor' => $spend, 'impressions' => 1000, 'clicks' => 50, 'leads' => 1, 'currency' => 'SAR']);
             foreach ($statuses as $status) {
                 Lead::create(['full_name' => 'ع', 'phone_normalized' => '+9665064'.self::uniqueDigits(5), 'status' => $status, 'platform' => 'meta', 'campaign_id' => $ext, 'campaign_ref_id' => $c->id, 'assigned_to' => $t['admin']->id]);
             }
@@ -28,7 +28,7 @@ class AdOutcomesTest extends TestCase
 
     private function rows(array $t): array
     {
-        return collect($this->actingAs($t['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.now()->subDay()->toDateString().'&to='.now()->toDateString())->assertOk()->json('data.rows'))->keyBy('external_id')->all();
+        return collect($this->actingAs($t['admin'])->getJson('/api/v1/ad-kpis?level=campaign&from='.$this->workspaceDate(1).'&to='.$this->workspaceDate())->assertOk()->json('data.rows'))->keyBy('external_id')->all();
     }
 
     public function test_the_steps_after_the_lead_carry_their_cost_and_a_dash_when_nothing_arrived(): void

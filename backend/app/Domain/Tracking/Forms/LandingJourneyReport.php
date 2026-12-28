@@ -3,6 +3,7 @@
 namespace App\Domain\Tracking\Forms;
 
 use App\Models\LandingForm;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -260,7 +261,7 @@ class LandingJourneyReport
     private function shape(string $by, array $groups, array $totals, array $fields, Carbon $from, Carbon $to, int $sessions): array
     {
         return [
-            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to)],
             'by' => $by,
             'totals' => $totals,
             'groups' => $groups,

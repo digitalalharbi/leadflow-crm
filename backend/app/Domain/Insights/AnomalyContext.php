@@ -6,6 +6,7 @@ use App\Models\Anomaly;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\TenantSetting;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -79,7 +80,7 @@ final class AnomalyContext
     {
         $from = $day->subDays(14)->startOfDay();
         $rows = Lead::query()->reorder()->whereNotNull('leads.platform')->whereBetween('leads.created_at', [$from, $day->endOfDay()])
-            ->selectRaw('leads.platform as p, leads.created_at::date as d, count(*) as n')->groupBy('p', 'd')->get();
+            ->selectRaw('leads.platform as p, '.WorkspaceDay::sqlDay('leads.created_at').' as d, count(*) as n')->groupBy('p', 'd')->get();
 
         $best = null;
         foreach ($rows->groupBy('p') as $platform => $series) {

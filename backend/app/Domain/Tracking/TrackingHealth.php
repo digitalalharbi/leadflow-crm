@@ -54,7 +54,7 @@ class TrackingHealth
     /** @return array<string,mixed> */
     private function origins(Carbon $since): array
     {
-        return $this->once('origins:'.$since->toDateString(), fn () => (new LeadOrigins)->build($since, now()));
+        return $this->once('origins:'.WorkspaceDay::date($since), fn () => (new LeadOrigins)->build($since, now()));
     }
 
     private function once(string $key, callable $read): mixed
@@ -66,7 +66,7 @@ class TrackingHealth
     public function build(int $days = 7): array
     {
         $this->once = [];
-        $since = now()->subDays($days - 1)->startOfDay();
+        $since = WorkspaceDay::daysAgo($days - 1);
         $conversion = collect($this->conversions->summary())->keyBy('platform');
 
         $arrived = $this->arrived($since);

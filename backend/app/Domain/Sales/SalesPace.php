@@ -7,6 +7,7 @@ use App\Models\SalesGoal;
 use App\Models\SalesTeam;
 use App\Models\User;
 use App\Services\Leads\LeadQueryBuilder;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -50,7 +51,7 @@ final class SalesPace
             $rows[] = $this->row('person', $p->uuid, $p->name, [$p->uuid], $goal, $from, $today, $days, $month, $viewer);
         }
 
-        return ['window' => $window, 'from' => $from->toDateString(), 'to' => $today->toDateString(), 'days' => $days, 'rows' => $rows];
+        return ['window' => $window, 'from' => WorkspaceDay::date($from), 'to' => $today->toDateString(), 'days' => $days, 'rows' => $rows];
     }
 
     /**
@@ -65,8 +66,8 @@ final class SalesPace
 
             return ['count' => $count, 'href' => $uuids === [] ? null : '/leads?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986)];
         };
-        $window = ['day_from' => $from->toDateString(), 'day_to' => $to->toDateString()];
-        $won = $cell(['status' => ['won'], 'won_from' => $from->toDateString(), 'won_to' => $to->toDateString()]);
+        $window = ['day_from' => WorkspaceDay::date($from), 'day_to' => WorkspaceDay::date($to)];
+        $won = $cell(['status' => ['won'], 'won_from' => WorkspaceDay::date($from), 'won_to' => WorkspaceDay::date($to)]);
         $expected = $goal === null ? null : round($goal->target / $month->daysInMonth * $days, 1);
 
         return [

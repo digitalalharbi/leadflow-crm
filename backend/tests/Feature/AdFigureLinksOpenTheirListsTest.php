@@ -41,8 +41,8 @@ class AdFigureLinksOpenTheirListsTest extends TestCase
         $b = $this->provisionTenant('Ad Link B');
         $this->build($a, 5, 3);
         $this->build($b, 9, 9);
-        $from = now()->subDays(2)->toDateString();
-        $to = now()->toDateString();
+        $from = $this->workspaceDate(2);
+        $to = $this->workspaceDate();
 
         foreach (['campaign', 'ad_set', 'ad'] as $level) {
             $row = collect($this->actingAs($a['admin'])->getJson("/api/v1/ad-kpis?level={$level}&from={$from}&to={$to}")->assertOk()->json('data.rows'))->first();

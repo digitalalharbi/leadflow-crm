@@ -13,6 +13,7 @@ use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Task;
 use App\Support\RealEstate;
+use App\Support\WorkspaceDay;
 
 /**
  * One customer's opportunity in one project, read from what is already recorded.
@@ -135,8 +136,8 @@ class Opportunity
     /** The one thing to do today: the earliest open task or follow-up that is due by the end of today. */
     private static function todayTask(Lead $lead): ?array
     {
-        $task = Task::where('lead_id', $lead->id)->where('status', 'open')->whereNotNull('due_at')->where('due_at', '<=', now()->endOfDay())->orderBy('due_at')->first();
-        $follow = FollowUp::where('lead_id', $lead->id)->pending()->where('due_at', '<=', now()->endOfDay())->orderBy('due_at')->first();
+        $task = Task::where('lead_id', $lead->id)->where('status', 'open')->whereNotNull('due_at')->where('due_at', '<=', WorkspaceDay::end())->orderBy('due_at')->first();
+        $follow = FollowUp::where('lead_id', $lead->id)->pending()->where('due_at', '<=', WorkspaceDay::end())->orderBy('due_at')->first();
 
         $pick = collect([
             $task ? ['kind' => 'task', 'title' => $task->title, 'due_at' => $task->due_at] : null,

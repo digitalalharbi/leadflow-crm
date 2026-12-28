@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\TenantProvisioningService;
 use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Carbon;
@@ -204,5 +205,21 @@ abstract class TestCase extends BaseTestCase
     protected function asTenant(Tenant $tenant, callable $callback): mixed
     {
         return app(TenantContext::class)->withTenant($tenant, $callback);
+    }
+
+    /**
+     * The workspace's calendar day (Asia/Riyadh, the default of every test workspace) `$daysAgo` days back, as Y-m-d.
+     * The product counts days in the workspace zone, so a test that names a day must name it the same way: `now()->toDateString()`
+     * is UTC, and between 21:00 and 24:00 UTC it is still yesterday in Riyadh.
+     */
+    protected function workspaceDate(int $daysAgo = 0): string
+    {
+        return now()->setTimezone('Asia/Riyadh')->subDays($daysAgo)->toDateString();
+    }
+
+    /** The workspace's today as a midnight, the counterpart of `CarbonImmutable::today()` for the workspace's own day. */
+    protected function workspaceToday(): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->workspaceDate());
     }
 }

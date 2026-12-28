@@ -64,9 +64,9 @@ class IngestionInsightsTest extends TestCase
         // A series that skips silent days draws a straight line across an
         // outage, which is the one thing this chart exists to show.
         $this->assertCount(30, $data['daily']);
-        $this->assertSame(now()->toDateString(), end($data['daily'])['date']);
+        $this->assertSame($this->workspaceDate(), end($data['daily'])['date']);
 
-        $quiet = collect($data['daily'])->firstWhere('date', now()->subDays(2)->toDateString());
+        $quiet = collect($data['daily'])->firstWhere('date', $this->workspaceDate(2));
         $this->assertSame(0, $quiet['accepted']);
         $this->assertSame(0, $quiet['duplicates']);
     }
@@ -77,7 +77,7 @@ class IngestionInsightsTest extends TestCase
         $this->arrive('generic_webhook', duplicate: true);
         $this->arrive('generic_webhook', duplicate: true);
 
-        $today = collect($this->insights()['daily'])->firstWhere('date', now()->toDateString());
+        $today = collect($this->insights()['daily'])->firstWhere('date', $this->workspaceDate());
 
         /*
          * A day of sixty events where fifty were duplicates is a broken

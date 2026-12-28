@@ -62,14 +62,14 @@ class DigestComposer
 
     private function dailySales(User $user): array
     {
-        $yesterday = CarbonImmutable::now()->subDay()->startOfDay();
+        $yesterday = CarbonImmutable::now(WorkspaceDay::zone())->subDay()->startOfDay();
         $today = $yesterday->addDay();
         $leads = fn () => Lead::query()->visibleTo($user)->reorder();
         $closed = ['won', 'lost', 'invalid', 'no_response'];
 
-        $arrived = $leads()->whereBetween('leads.created_at', [$yesterday, $today])->count();
-        $won = $leads()->whereBetween('leads.won_at', [$yesterday, $today])->count();
-        $revenue = round(((int) $leads()->where('leads.status', 'won')->whereBetween('leads.won_at', [$yesterday, $today])->sum('leads.deal_value_minor')) / 100, 2);
+        $arrived = $leads()->whereBetween('leads.created_at', [$yesterday->utc(), $today->utc()])->count();
+        $won = $leads()->whereBetween('leads.won_at', [$yesterday->utc(), $today->utc()])->count();
+        $revenue = round(((int) $leads()->where('leads.status', 'won')->whereBetween('leads.won_at', [$yesterday->utc(), $today->utc()])->sum('leads.deal_value_minor')) / 100, 2);
         // Nobody has written to them, past the workspace's own first-contact target — the same line the dashboard draws.
         $target = (int) (TenantSetting::query()->value('first_contact_target_minutes') ?? 30);
         $uncontacted = LeadCounters::apply($leads(), 'awaiting_contact', 'UTC', $target)->count();
@@ -131,7 +131,7 @@ class DigestComposer
 
     private function weeklyMarketing(User $user): array
     {
-        $to = CarbonImmutable::now()->endOfDay();
+        $to = CarbonImmutable::now(WorkspaceDay::zone())->endOfDay();
         $report = (new CampaignRevenue($user))->build($to->subDays(6)->startOfDay(), $to);
         $c = $report['comparison'];
 
@@ -219,8 +219,8 @@ class DigestComposer
 
     private function weeklyExecutive(User $user): array
     {
-        $now = CarbonImmutable::now();
-        $week = fn (CarbonImmutable $from, CarbonImmutable $to) => LeadFunnel::counts(Lead::query()->visibleTo($user)->whereBetween('leads.created_at', [$from, $to]))['steps'];
+        $now = CarbonImmutable::now(WorkspaceDay::zone());
+        $week = fn (CarbonImmutable $from, CarbonImmutable $to) => LeadFunnel::counts(Lead::query()->visibleTo($user)->whereBetween('leads.created_at', [$from->utc(), $to->utc()]))['steps'];
         $this_ = $week($now->subDays(6)->startOfDay(), $now->endOfDay());
         $last = $week($now->subDays(13)->startOfDay(), $now->subDays(7)->endOfDay());
         $change = fn (string $k) => ($last[$k] ?? 0) > 0 ? round(($this_[$k] - $last[$k]) / $last[$k] * 100, 1) : null;
@@ -283,15 +283,15 @@ class DigestComposer
      */
     private function monthlyExecutive(User $user): array
     {
-        $first = CarbonImmutable::now()->startOfMonth()->subMonth();
+        $first = CarbonImmutable::now(WorkspaceDay::zone())->startOfMonth()->subMonth();
         $from = $first->startOfDay();
         $to = $first->endOfMonth()->endOfDay();
         $prevFrom = $first->subMonth()->startOfMonth();
         $prevTo = $first->subMonth()->endOfMonth()->endOfDay();
 
-        $funnel = fn (CarbonImmutable $a, CarbonImmutable $b) => LeadFunnel::counts(Lead::query()->visibleTo($user)->whereBetween('leads.created_at', [$a, $b]))['steps'];
+        $funnel = fn (CarbonImmutable $a, CarbonImmutable $b) => LeadFunnel::counts(Lead::query()->visibleTo($user)->whereBetween('leads.created_at', [$a->utc(), $b->utc()]))['steps'];
         // What was sold in the month — by the day it was won, whatever brought the customer.
-        $won = fn (CarbonImmutable $a, CarbonImmutable $b) => round(((int) Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'won')->whereBetween('leads.won_at', [$a, $b])->sum('deal_value_minor')) / 100, 2);
+        $won = fn (CarbonImmutable $a, CarbonImmutable $b) => round(((int) Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'won')->whereBetween('leads.won_at', [$a->utc(), $b->utc()])->sum('deal_value_minor')) / 100, 2);
         $now = $funnel($from, $to);
         $before = $funnel($prevFrom, $prevTo);
         $change = fn (string $k) => ($before[$k] ?? 0) > 0 ? round(($now[$k] - $before[$k]) / $before[$k] * 100, 1) : null;
@@ -346,7 +346,7 @@ class DigestComposer
         $quiet === null || $stats[] = $this->quietStat($quiet);
 
         // Why the month's losses were lost, by the reason the rep chose — the list the month's numbers cannot say.
-        $lostWhy = Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'lost')->whereBetween('leads.updated_at', [$from, $to])
+        $lostWhy = Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'lost')->whereBetween('leads.updated_at', [$from->utc(), $to->utc()])
             ->join('lost_reasons', 'lost_reasons.id', '=', 'leads.lost_reason_id')
             ->selectRaw('lost_reasons.label as reason, count(*) as total')->groupBy('lost_reasons.label')->orderByDesc('total')->limit(5)->get();
 

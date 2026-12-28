@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Domain\Insights\AnomalyDetector;
 use App\Models\Anomaly;
 use App\Models\Lead;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -43,7 +42,7 @@ class AnomalyRulesTest extends TestCase
         $t = $this->provisionTenant('Quiet Source');
         foreach (range(3, 16) as $ago) {
             foreach (range(1, 3) as $i) {
-                $this->lead($t, ['platform' => 'snapchat', 'created' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
+                $this->lead($t, ['platform' => 'snapchat', 'created' => $this->workspaceToday()->subDays($ago)->setTime(12, 0)]);
             }
         }
 
@@ -63,7 +62,7 @@ class AnomalyRulesTest extends TestCase
         $t = $this->provisionTenant('Live Source');
         foreach (range(1, 16) as $ago) {
             foreach (range(1, 3) as $i) {
-                $this->lead($t, ['platform' => 'tiktok', 'created' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
+                $this->lead($t, ['platform' => 'tiktok', 'created' => $this->workspaceToday()->subDays($ago)->setTime(12, 0)]);
             }
         }
 
@@ -170,7 +169,7 @@ class AnomalyRulesTest extends TestCase
         // source_silent: busy before, nothing since.
         foreach (range(3, 16) as $ago) {
             foreach (range(1, 3) as $i) {
-                $this->lead($t, ['platform' => 'meta', 'status' => 'contacted', 'assigned_to' => $t['admin']->id, 'created' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
+                $this->lead($t, ['platform' => 'meta', 'status' => 'contacted', 'assigned_to' => $t['admin']->id, 'created' => $this->workspaceToday()->subDays($ago)->setTime(12, 0)]);
             }
         }
 

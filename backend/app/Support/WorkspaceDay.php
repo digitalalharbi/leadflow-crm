@@ -29,7 +29,7 @@ class WorkspaceDay
      */
     public static function today(): CarbonImmutable
     {
-        return CarbonImmutable::parse(now()->setTimezone(self::zone())->toDateString());
+        return CarbonImmutable::parse(now()->setTimezone(self::zone())->toDateString(), self::zone());
     }
 
     /** The first instant of a calendar day (Y-m-d) in the workspace's zone, as UTC: what "from that day" compares stored times with. */
@@ -70,6 +70,37 @@ class WorkspaceDay
         $today = now()->setTimezone(self::zone());
 
         return array_map(fn (int $ago) => $today->copy()->subDays($ago)->toDateString(), range($days - 1, 0));
+    }
+
+    /** A UTC instant as the workspace's calendar date (Y-m-d): what to print for a window's edges and to key a series by day. */
+    public static function date(\DateTimeInterface $instant): string
+    {
+        return Carbon::instance($instant)->setTimezone(self::zone())->toDateString();
+    }
+
+    /**
+     * The last `$days` workspace days as two UTC instants: the start of the first day and the end of today. Both are
+     * what stored times are compared with; print their edges with `date()`, never with `toDateString()` on the UTC instant.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function window(int $days): array
+    {
+        return [self::daysAgo(max(0, $days - 1)), self::end()];
+    }
+
+    /** Every workspace calendar date from the day of `$from` to the day of `$to`, as Y-m-d. @return list<string> */
+    public static function datesBetween(\DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        $day = Carbon::parse(self::date($from));
+        $last = Carbon::parse(self::date($to));
+        $out = [];
+
+        for (; $day->lte($last); $day->addDay()) {
+            $out[] = $day->toDateString();
+        }
+
+        return $out;
     }
 
     public static function zone(): string

@@ -147,7 +147,7 @@ class CampaignAgentsTest extends TestCase
     {
         $campaign = $this->campaign(1000, []);
         $this->asTenant($this->t['tenant'], fn () => MetricSnapshot::query()
-            ->where('campaign_id', $campaign->id)->where('date', now()->subDay()->toDateString())->update(['spend_minor' => 9000]));
+            ->where('campaign_id', $campaign->id)->where('date', $this->workspaceDate(1))->update(['spend_minor' => 9000]));
 
         $this->asTenant($this->t['tenant'], fn () => app(Orchestrator::class)->run('budget_guard'));
 

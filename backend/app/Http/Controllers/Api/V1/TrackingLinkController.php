@@ -33,6 +33,7 @@ use App\Models\TrackingLinkRevision;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -72,7 +73,7 @@ class TrackingLinkController extends Controller
             ->when(isset($f['active']), fn ($q) => $q->where('is_active', (bool) $f['active']))
             ->latest('id')->limit(300)->get();
 
-        $since = isset($f['days']) ? now()->subDays((int) $f['days'])->startOfDay() : null;
+        $since = isset($f['days']) ? WorkspaceDay::daysAgo((int) $f['days']) : null;
         $stats = $this->stats->for($links->pluck('id')->all(), $since);
         $breakdown = app(LinkBreakdown::class)->for($links->pluck('id')->all(), $since);
         $rows = $links->map(fn (TrackingLink $l) => (new TrackingLinkResource($l))->resolve() + ['stats' => $stats[$l->id] + $breakdown[$l->id]])->values();
@@ -92,7 +93,7 @@ class TrackingLinkController extends Controller
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
 
-        return ApiResponse::success(['range' => ['days' => $days]] + $levels->for(now()->subDays($days - 1)->startOfDay(), now()->endOfDay()));
+        return ApiResponse::success(['range' => ['days' => $days]] + $levels->for(WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end()));
     }
 
     /**
@@ -177,8 +178,8 @@ class TrackingLinkController extends Controller
         $this->authorize('viewAnalytics', $link);
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
-        $from = now()->subDays($days - 1)->startOfDay();
-        $to = now()->endOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
+        $to = WorkspaceDay::end();
 
         $recent = TrackingEvent::where('tracking_link_id', $link->id)->whereNotIn('event_type', ['redirect', 'filtered_click'])->latest('occurred_at')->latest('id')->limit(20)->get()
             ->map(fn (TrackingEvent $e) => [
@@ -188,7 +189,7 @@ class TrackingLinkController extends Controller
 
         return ApiResponse::success([
             'link' => (new TrackingLinkResource($link))->resolve(),
-            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days],
+            'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'days' => $days],
             'analytics' => $this->analytics->forLinks([$link->id], $from, $to, Permissions::has($request->user(), 'revenue.view')),
             // The same length of time just before, so the drawer can say what moved. Counts only: no second trend.
             'previous' => $this->analytics->forLinks([$link->id], $from->copy()->subDays($days), $from->copy()->subSecond(), Permissions::has($request->user(), 'revenue.view'))['counts'],

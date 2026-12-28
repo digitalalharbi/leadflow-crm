@@ -9,6 +9,7 @@ use App\Models\Ad;
 use App\Models\Campaign;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -46,8 +47,8 @@ class DealRevenueProfitTest extends TestCase
             $ad = Ad::create(['campaign_id' => $campaign->id, 'external_id' => 'a-'.$name, 'name' => $name, 'status' => 'active']);
 
             if ($spendMinor !== null) {
-                MetricSnapshot::create(['campaign_id' => $campaign->id, 'ad_id' => $ad->id, 'platform' => 'meta', 'level' => 'ad', 'date' => now()->toDateString(), 'spend_minor' => $spendMinor, 'currency' => 'SAR']);
-                MetricSnapshot::create(['campaign_id' => $campaign->id, 'platform' => 'meta', 'level' => 'campaign', 'date' => now()->toDateString(), 'spend_minor' => $spendMinor, 'currency' => 'SAR']);
+                MetricSnapshot::create(['campaign_id' => $campaign->id, 'ad_id' => $ad->id, 'platform' => 'meta', 'level' => 'ad', 'date' => $this->workspaceDate(), 'spend_minor' => $spendMinor, 'currency' => 'SAR']);
+                MetricSnapshot::create(['campaign_id' => $campaign->id, 'platform' => 'meta', 'level' => 'campaign', 'date' => $this->workspaceDate(), 'spend_minor' => $spendMinor, 'currency' => 'SAR']);
             }
 
             return ['campaign' => $campaign, 'ad' => $ad];
@@ -142,7 +143,7 @@ class DealRevenueProfitTest extends TestCase
 
         $row = $this->row($this->a, $x['ad']);
         $list = $this->actingAs($this->a['admin'])
-            ->getJson('/api/v1/leads?'.http_build_query(['ad_ref' => [$x['ad']->uuid], 'status' => ['won'], 'date_from' => now()->subDays(29)->toDateString(), 'date_to' => now()->toDateString(), 'totals' => 'deal_value']))
+            ->getJson('/api/v1/leads?'.http_build_query(['ad_ref' => [$x['ad']->uuid], 'status' => ['won'], 'date_from' => $this->workspaceDate(29), 'date_to' => $this->workspaceDate(), 'totals' => 'deal_value']))
             ->assertOk()->json();
 
         $this->assertSame(2, $list['meta']['total']);
@@ -160,7 +161,7 @@ class DealRevenueProfitTest extends TestCase
         $idle = $this->ad($this->a, 'campidle', null);
 
         [$rows, $totals] = $this->asTenant($this->a['tenant'], function () {
-            $m = new CampaignMetrics(null, CarbonImmutable::now()->subDays(10), CarbonImmutable::now()->endOfDay());
+            $m = new CampaignMetrics(null, CarbonImmutable::instance(WorkspaceDay::daysAgo(10)), CarbonImmutable::instance(WorkspaceDay::end()));
             $rows = collect($m->rows());
 
             return [$rows->keyBy('name'), $m->totals($rows->all())];
@@ -190,7 +191,7 @@ class DealRevenueProfitTest extends TestCase
 
         $this->assertEquals(1000.0, $row['revenue']);
         $this->assertSame([], $this->row($this->a, $mine['ad']), 'workspace A never lists workspace B ads');
-        $campaigns = $this->asTenant($this->a['tenant'], fn () => collect((new CampaignMetrics(null, CarbonImmutable::now()->subDays(10), CarbonImmutable::now()->endOfDay()))->rows())->keyBy('name'));
+        $campaigns = $this->asTenant($this->a['tenant'], fn () => collect((new CampaignMetrics(null, CarbonImmutable::instance(WorkspaceDay::daysAgo(10)), CarbonImmutable::instance(WorkspaceDay::end())))->rows())->keyBy('name'));
         $this->assertEquals(1000.0, $campaigns['حملة iso']['revenue']);
         $this->assertCount(1, $campaigns);
     }

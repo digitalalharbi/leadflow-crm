@@ -9,6 +9,7 @@ use App\Domain\Sla\SlaMonitor;
 use App\Models\AutomationActionLog;
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,7 +30,7 @@ class ManagerCenter
     public function build(User $user, int $days, int $targetMinutes): array
     {
         $tz = (string) ($user->tenant?->settings?->timezone ?: 'UTC');
-        $since = now()->subDays($days)->startOfDay();
+        $since = WorkspaceDay::daysAgo($days);
         $today = now()->setTimezone($tz)->startOfDay()->utc();
         $open = PipelineOverview::openSql();
         $overdueSql = LeadCounters::rule('overdue');
@@ -141,8 +142,8 @@ class ManagerCenter
         $lost = Lead::query()->visibleTo($user)->reorder()->where('leads.status', 'lost')->where('leads.lost_at', '>=', $since)
             ->selectRaw("count(*) as total, count(*) filter (where not {$answered}) as silent")->first();
 
-        $byDay = Lead::query()->visibleTo($user)->reorder()->where('leads.created_at', '>=', now()->subDays($days - 1)->startOfDay())
-            ->selectRaw("to_char(leads.created_at, 'YYYY-MM-DD') as d, count(*) as total, count(*) filter (where {$reached}) as automated, count(*) filter (where {$touched}) as human")
+        $byDay = Lead::query()->visibleTo($user)->reorder()->where('leads.created_at', '>=', WorkspaceDay::daysAgo($days - 1))
+            ->selectRaw(WorkspaceDay::sqlDay('leads.created_at')." as d, count(*) as total, count(*) filter (where {$reached}) as automated, count(*) filter (where {$touched}) as human")
             ->groupBy('d')->get()->keyBy('d');
 
         $order = ['hot' => 0, 'warm' => 1, 'cold' => 2, 'unrated' => 3];
@@ -161,8 +162,7 @@ class ManagerCenter
             'needs_human' => (int) ($logs[AutomationActionLog::NEEDS_HUMAN] ?? 0),
             'lost' => ['total' => (int) $lost->total, 'no_response' => (int) $lost->silent, 'percent' => (int) $lost->total > 0 ? round((int) $lost->silent / (int) $lost->total * 100, 1) : null],
             'revenue_by_quality' => $revenue,
-            'trend' => collect(range($days - 1, 0))->map(function (int $ago) use ($byDay) {
-                $day = now()->subDays($ago)->toDateString();
+            'trend' => collect(WorkspaceDay::lastDays($days))->map(function (string $day) use ($byDay) {
                 $row = $byDay->get($day);
 
                 return ['date' => $day, 'leads' => (int) ($row->total ?? 0), 'automated' => (int) ($row->automated ?? 0), 'human' => (int) ($row->human ?? 0)];
@@ -256,16 +256,15 @@ class ManagerCenter
     /** Leads in, qualified and won, per day — oldest first, every day present. */
     private function trend(User $user, int $days): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
         $count = fn (string $column) => Lead::query()->visibleTo($user)->reorder()->where("leads.{$column}", '>=', $from)
-            ->selectRaw("to_char(leads.{$column}, 'YYYY-MM-DD') as d, count(*) as n")->groupBy('d')->pluck('n', 'd');
+            ->selectRaw(WorkspaceDay::sqlDay("leads.{$column}").' as d, count(*) as n')->groupBy('d')->pluck('n', 'd');
 
         $arrived = $count('created_at');
         $qualified = $count('qualified_at');
         $won = $count('won_at');
 
-        return collect(range($days - 1, 0))->map(function (int $ago) use ($arrived, $qualified, $won) {
-            $day = now()->subDays($ago)->toDateString();
+        return collect(WorkspaceDay::lastDays($days))->map(function (string $day) use ($arrived, $qualified, $won) {
 
             return ['date' => $day, 'leads' => (int) ($arrived[$day] ?? 0), 'qualified' => (int) ($qualified[$day] ?? 0), 'won' => (int) ($won[$day] ?? 0)];
         })->all();

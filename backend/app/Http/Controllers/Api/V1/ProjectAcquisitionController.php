@@ -17,6 +17,7 @@ use App\Models\TrackingDestination;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -42,8 +43,8 @@ class ProjectAcquisitionController extends Controller
         abort_unless(Permissions::has($user, 'tracking.view'), 403);
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
-        $from = now()->subDays($days - 1)->startOfDay();
-        $to = now()->endOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
+        $to = WorkspaceDay::end();
         $money = Permissions::has($user, 'revenue.view');
 
         $links = TrackingLink::query()->where('project_id', $project->id)->latest('id')->limit(100)->get();
@@ -54,7 +55,7 @@ class ProjectAcquisitionController extends Controller
 
         return ApiResponse::success([
             'project' => ['id' => $project->uuid, 'name' => $project->name],
-            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days],
+            'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'days' => $days],
             'links' => $ranked->map(fn (TrackingLink $l) => [
                 'id' => $l->uuid, 'name' => $l->name, 'channel' => $l->channel, 'mode' => $l->mode, 'token' => $l->token, 'url' => $l->url(), 'is_live' => $l->isLive(),
                 'stats' => $money ? $stats[$l->id] : array_merge($stats[$l->id], ['revenue' => null]),

@@ -13,7 +13,6 @@ use App\Models\MetricSnapshot;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Notifications\ImportantNotification;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +42,7 @@ class InsightsAndAnomaliesTest extends TestCase
             foreach ($perDay as $ago => $n) {
                 for ($i = 0; $i < $n; $i++) {
                     $lead = Lead::create($attributes + ['full_name' => "عميل {$ago}-{$i}", 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'contacted', 'first_contact_at' => now(), 'assigned_to' => $this->t['admin']->id]);
-                    DB::table('leads')->where('id', $lead->id)->update(['created_at' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
+                    DB::table('leads')->where('id', $lead->id)->update(['created_at' => $this->workspaceToday()->subDays($ago)->setTime(12, 0)]);
                 }
             }
         });
@@ -100,7 +99,7 @@ class InsightsAndAnomaliesTest extends TestCase
             foreach (range(2, 15) as $ago) {
                 MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $campaign->id, 'date' => now()->subDays($ago)->toDateString(), 'spend_minor' => 10_000, 'currency' => 'SAR']);
             }
-            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $campaign->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 40_000, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $campaign->id, 'date' => $this->workspaceDate(1), 'spend_minor' => 40_000, 'currency' => 'SAR']);
         });
 
         $this->assertContains('cpl_spike', $this->detect());
@@ -214,7 +213,7 @@ class InsightsAndAnomaliesTest extends TestCase
         $this->leadsOnDays([1 => 35], ['platform' => 'tiktok']);
         $this->asTenant($other['tenant'], function () {
             $lead = Lead::create(['full_name' => 'غريب', 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'new', 'platform' => 'tiktok']);
-            DB::table('leads')->where('id', $lead->id)->update(['created_at' => CarbonImmutable::today()->subDay()->setTime(12, 0)]);
+            DB::table('leads')->where('id', $lead->id)->update(['created_at' => $this->workspaceToday()->subDay()->setTime(12, 0)]);
         });
         $this->detect();
 

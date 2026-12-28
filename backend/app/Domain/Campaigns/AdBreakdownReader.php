@@ -4,6 +4,7 @@ namespace App\Domain\Campaigns;
 
 use App\Models\AdBreakdownSnapshot;
 use App\Models\Campaign;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonInterface;
 
 /**
@@ -21,7 +22,7 @@ class AdBreakdownReader
         $query = AdBreakdownSnapshot::query()
             ->where('campaign_id', $campaign->id)
             ->where('dimension', $dimension)
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])
             ->selectRaw('dimension_value as value, max(currency) as currency, '.implode(', ', array_map(fn ($f) => "sum({$f}) as {$f}", self::FIELDS)))
             ->groupBy('dimension_value')
             ->orderByRaw('sum(impressions) desc nulls last')

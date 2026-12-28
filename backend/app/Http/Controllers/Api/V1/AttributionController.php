@@ -13,6 +13,7 @@ use App\Models\Partner;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -91,6 +92,6 @@ class AttributionController extends Controller
             $filters['platform'] = $f['platform'];
         }
 
-        return [now()->subDays($days)->startOfDay(), now(), $days, $projectId, $filters];
+        return [WorkspaceDay::daysAgo($days), now(), $days, $projectId, $filters];
     }
 }

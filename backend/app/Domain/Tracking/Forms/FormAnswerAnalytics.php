@@ -150,7 +150,7 @@ class FormAnswerAnalytics
 
         foreach ($fields as $field) {
             $rows = $values->get($field->id, collect());
-            $out[] = $this->field($field, $rows, $outcome, $unique, ['form' => $form->uuid, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
+            $out[] = $this->field($field, $rows, $outcome, $unique, ['form' => $form->uuid, 'from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to)]);
         }
 
         $answered = collect($out)->pluck('answered_rate')->filter(fn ($v) => $v !== null);

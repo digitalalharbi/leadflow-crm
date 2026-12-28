@@ -13,7 +13,6 @@ use App\Models\MetricSnapshot;
 use App\Models\Project;
 use App\Models\TenantSetting;
 use App\Models\TrackingEvent;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,7 +41,7 @@ class AnomalySettingsTest extends TestCase
             foreach ($perDay as $ago => $n) {
                 for ($i = 0; $i < $n; $i++) {
                     $lead = Lead::create(['full_name' => "عميل {$ago}-{$i}", 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'contacted', 'first_contact_at' => now(), 'project_id' => $project?->id]);
-                    DB::table('leads')->where('id', $lead->id)->update(['created_at' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
+                    DB::table('leads')->where('id', $lead->id)->update(['created_at' => $this->workspaceToday()->subDays($ago)->setTime(12, 0)]);
                 }
             }
         });
@@ -125,7 +124,7 @@ class AnomalySettingsTest extends TestCase
     {
         $this->asTenant($this->t['tenant'], function () {
             $c = Campaign::create(['platform' => 'meta', 'name' => 'تنفق', 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR']);
-            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => now()->subDay()->toDateString(), 'spend_minor' => 50_000, 'currency' => 'SAR']);
+            MetricSnapshot::create(['platform' => 'meta', 'level' => 'campaign', 'campaign_id' => $c->id, 'date' => $this->workspaceDate(1), 'spend_minor' => 50_000, 'currency' => 'SAR']);
 
             foreach (range(1, 6) as $i) {
                 $lead = Lead::create(['full_name' => "ع{$i}", 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => 'contacted', 'first_contact_at' => now()]);
@@ -216,7 +215,7 @@ class AnomalySettingsTest extends TestCase
             $c = Campaign::create(['platform' => 'snapchat', 'name' => $name, 'origin' => 'manual', 'status' => 'active', 'currency' => 'SAR', 'project_id' => $project?->id]);
 
             foreach ($spendDaysAgo as $ago) {
-                CampaignSpend::create(['platform' => 'snapchat', 'campaign_name' => $name, 'spend_date' => CarbonImmutable::today()->subDays($ago)->toDateString(), 'amount_minor' => $amountMinor, 'currency' => 'SAR', 'source' => 'manual']);
+                CampaignSpend::create(['platform' => 'snapchat', 'campaign_name' => $name, 'spend_date' => $this->workspaceToday()->subDays($ago)->toDateString(), 'amount_minor' => $amountMinor, 'currency' => 'SAR', 'source' => 'manual']);
             }
 
             return $c;
@@ -230,7 +229,7 @@ class AnomalySettingsTest extends TestCase
             foreach ($perDay as $ago => $n) {
                 for ($i = 0; $i < $n; $i++) {
                     $lead = Lead::create(['full_name' => "{$campaign->name} {$ago}-{$i}", 'phone_normalized' => '+9665'.random_int(10000000, 99999999), 'status' => $qualified ? 'qualified' : 'contacted', 'first_contact_at' => now(), 'project_id' => $campaign->project_id]);
-                    DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $campaign->id, 'created_at' => CarbonImmutable::today()->subDays($ago)->setTime(12, 0)]);
+                    DB::table('leads')->where('id', $lead->id)->update(['campaign_ref_id' => $campaign->id, 'created_at' => $this->workspaceToday()->subDays($ago)->setTime(12, 0)]);
                 }
             }
         });
@@ -284,7 +283,7 @@ class AnomalySettingsTest extends TestCase
         $project = $this->asTenant($this->t['tenant'], fn () => Project::create(['name' => 'برج']));
         // Five leads a day; SAR 100 a day typed in for two weeks, then SAR 1,000 yesterday.
         $campaign = $this->handCosted('سناب برج', range(2, 15), 10_000, $project);
-        $this->asTenant($this->t['tenant'], fn () => CampaignSpend::create(['platform' => 'snapchat', 'campaign_name' => 'سناب برج', 'spend_date' => CarbonImmutable::today()->subDay()->toDateString(), 'amount_minor' => 100_000, 'currency' => 'SAR', 'source' => 'manual']));
+        $this->asTenant($this->t['tenant'], fn () => CampaignSpend::create(['platform' => 'snapchat', 'campaign_name' => 'سناب برج', 'spend_date' => $this->workspaceToday()->subDay()->toDateString(), 'amount_minor' => 100_000, 'currency' => 'SAR', 'source' => 'manual']));
         $this->leadsFrom($campaign, array_fill(1, 15, 5));
 
         // The project is judged on its own once it has any setting of its own.
@@ -307,10 +306,10 @@ class AnomalySettingsTest extends TestCase
         $this->asTenant($this->t['tenant'], function () use ($project) {
             foreach (range(2, 15) as $ago) {
                 foreach (range(1, 20) as $i) {
-                    TrackingEvent::create(['event_type' => 'page_view', 'occurred_at' => CarbonImmutable::today()->subDays($ago)->setTime(10, $i), 'project_id' => $project->id, 'dedupe_key' => "t-{$ago}-{$i}"]);
+                    TrackingEvent::create(['event_type' => 'page_view', 'occurred_at' => $this->workspaceToday()->subDays($ago)->setTime(10, $i), 'project_id' => $project->id, 'dedupe_key' => "t-{$ago}-{$i}"]);
                 }
             }
-            TrackingEvent::create(['event_type' => 'page_view', 'occurred_at' => CarbonImmutable::today()->subDay()->setTime(10, 0), 'project_id' => $project->id, 'dedupe_key' => 't-1-1']);
+            TrackingEvent::create(['event_type' => 'page_view', 'occurred_at' => $this->workspaceToday()->subDay()->setTime(10, 0), 'project_id' => $project->id, 'dedupe_key' => 't-1-1']);
         });
 
         $this->assertContains('tracking_drop', $this->detect(), 'the workspace sees every event, whichever project it names');

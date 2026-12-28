@@ -70,7 +70,7 @@ class AutomationInsights
      */
     public function byRule(int $days = 30, int $limit = 10): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         return AutomationRun::query()
             ->where('automation_runs.created_at', '>=', $from)
@@ -126,7 +126,7 @@ class AutomationInsights
      */
     public function summary(int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         // Aggregated in the database: loading every run with its JSON just to count it was the heaviest read on the page.
         $row = AutomationRun::query()->toBase()->where('created_at', '>=', $from)->selectRaw(

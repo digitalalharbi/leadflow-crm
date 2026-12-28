@@ -193,7 +193,7 @@ class UnifiedLeadCountsTest extends TestCase
         $this->assertCount(1, $filtered['hot_leads']);
 
         // A date range that excludes everything excludes every count.
-        $none = $this->data('/api/v1/dashboard?date_from='.now()->addDay()->toDateString());
+        $none = $this->data('/api/v1/dashboard?date_from='.$this->workspaceDate(-1));
         $this->assertSame(0, $none['summary']['hot_leads']);
         $this->assertNull($none['summary']['conversion_rate']);
     }

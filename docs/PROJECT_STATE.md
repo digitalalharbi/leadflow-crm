@@ -12,6 +12,35 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-28 — autopilot: on `develop` `2697b1f8` only one PHPUnit test fails after a daytime rerun
+
+CI run 52179408791, rerun jobs from 04:10 UTC (07:10 Riyadh): Playwright shard 4/6 passed, so all six shards are green;
+Backend 1 failed, 5011 passed, 1 skipped (was 32 failed on the same commit at 22:12 UTC). The other failures therefore
+depend on the time of day. Left: `DigestLinksAndPrivacyTest`, "every linked figure equals its list for each reader…",
+`Failed asserting that 0 is identical to 2`; cause not diagnosed. Nothing was merged or released. `/api/health` 200.
+Next (interactive session): fix that test or the code behind it, make the date-dependent tests hold across Riyadh
+midnight, then release `develop` to `main` (`90e698b3` is still not deployed). The autopilot queue is empty.
+
+## 2026-12-27 23:15 UTC — autopilot: nothing merged; `develop` (`2697b1f8`, after #1160) still red
+
+CI run 52179408791: Backend 32 failed, 4980 passed, 1 skipped (was 47 on `12ca5fe9`); Playwright shard 4/6 failed (spec
+not identified from the log). Most failing files are anomalies and insights (`AnomalySettingsTest`,
+`InsightsAndAnomaliesTest`, `AutomationInsightsTest`, `AdOutcomesTest`). The run started 22:12 UTC, after midnight in
+Riyadh, so a date dependence is still possible and unproven. No open `develop` PR is green. `/`, `/api/health`,
+`/api/v1/public/plans` 200 and `/api/v1/email-messages` 401 at 23:13 UTC.
+
+## 2026-12-27 22:15 UTC — autopilot: queue empty; `develop` (`12ca5fe9`) is still not releasable
+
+v0.9.28 is tagged (`33f7f4d6`), so queue item 4 is done. `main` = `90e698b3`, still not deployed (run 52012977348 stopped
+at the CI gate: `safari.spec.ts:80`, fixed by #1137 on `develop` only). On `develop` `12ca5fe9`, CI run 52175001410:
+Backend 47 failed, 4965 passed; Playwright shard 3/6 failed `reports-tabs.spec.ts:65` (both attempts). Unproven guess:
+the job ran at 21:51 UTC, already the next day in Riyadh, and `8a1c6621` had only 2 failures earlier that day, so many
+of the 47 may depend on the date; rerun in daytime before reading them as regressions. Open PRs #881, #893, #1157
+conflict; nothing was merged or released. By curl at 22:11 UTC `/` and `/api/v1/public/plans` 200,
+`/api/v1/email-messages` 401. Owner only, unchanged: `MAIL_PASSWORD`, `mohtam:demo-access`, plan prices, the Google
+sign-in invitation, the old demo workspace decision, the off-server backup destination. The interactive session disables
+`mohtam-autopilot`.
+
 ## 2026-12-27 (next autopilot run) — why `develop` `8a1c6621` is red: two PHPUnit failures
 
 The #1156 run (docs only, so the code is `develop`'s) finished the Backend job in about 22 minutes with 5010 passed,

@@ -33,6 +33,12 @@ final class AdDiscovery
 {
     public const MIN_LEADS = 10;
 
+    /** The workspace's own calendar day of a moment: at 00:30 in Riyadh it is already tomorrow there, and still yesterday in UTC. */
+    private static function day(CarbonInterface $at): string
+    {
+        return $at->copy()->setTimezone(WorkspaceDay::zone())->toDateString();
+    }
+
     /** @return array{unqualified_sources:list<array<string,mixed>>,content:list<array<string,mixed>>,origin_split:array<string,mixed>} */
     public static function build(User $user, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -50,7 +56,7 @@ final class AdDiscovery
         $leads = array_sum(array_column($rows, 'leads'));
         $qualified = array_sum(array_column($rows, 'qualified'));
         $base = $leads > 0 ? $qualified / $leads : null;
-        $query = http_build_query(['date_from' => WorkspaceDay::date($from), 'date_to' => WorkspaceDay::date($to)]);
+        $query = http_build_query(['date_from' => self::day($from), 'date_to' => self::day($to)]);
 
         return array_values(array_map(fn (array $r) => [
             'source' => $r['source'],
@@ -76,7 +82,7 @@ final class AdDiscovery
     {
         $ads = Ad::query()->whereNull('archived_at')->whereNotNull('creative_id')->whereIn('campaign_id', Campaign::query()->select('id'))
             ->with('creative:id,format,call_to_action,headline,body')->get(['id', 'creative_id']);
-        $query = http_build_query(['date_from' => WorkspaceDay::date($from), 'date_to' => WorkspaceDay::date($to)]);
+        $query = http_build_query(['date_from' => self::day($from), 'date_to' => self::day($to)]);
         $valueOf = [
             'format' => fn ($c) => $c->format ?: null,
             'cta' => fn ($c) => $c->call_to_action ?: null,
@@ -97,7 +103,7 @@ final class AdDiscovery
             $groups = $ads->filter(fn ($ad) => $ad->creative && $valueOf[$trait]($ad->creative) !== null)->groupBy(fn ($ad) => $valueOf[$trait]($ad->creative));
             $out[$trait] = $groups->map(function ($group, $value) use ($user, $from, $to, $trait, $query) {
                 $row = AdHierarchy::applyTrait(Lead::query()->visibleTo($user)->reorder(), $trait, (string) $value)
-                    ->where('leads.created_at', '>=', WorkspaceDay::startOf(WorkspaceDay::date($from)))->where('leads.created_at', '<=', WorkspaceDay::endOf(WorkspaceDay::date($to)))
+                    ->where('leads.created_at', '>=', WorkspaceDay::startOf(self::day($from)))->where('leads.created_at', '<=', WorkspaceDay::endOf(self::day($to)))
                     ->selectRaw('count(*) as leads, count(*) filter (where '.LeadFunnel::stages()['qualified'].') as qualified')->toBase()->first();
                 $leads = (int) ($row->leads ?? 0);
 
@@ -189,7 +195,7 @@ final class AdDiscovery
     /** @return array{total:int,attributed:array,direct:array,unknown:array} each with its count and the list it opens */
     public static function originSplit(User $user, CarbonInterface $from, CarbonInterface $to): array
     {
-        $rows = Lead::query()->visibleTo($user)->reorder()->where('leads.created_at', '>=', WorkspaceDay::startOf(WorkspaceDay::date($from)))->where('leads.created_at', '<=', WorkspaceDay::endOf(WorkspaceDay::date($to)))
+        $rows = Lead::query()->visibleTo($user)->reorder()->where('leads.created_at', '>=', WorkspaceDay::startOf(self::day($from)))->where('leads.created_at', '<=', WorkspaceDay::endOf(self::day($to)))
             ->selectRaw(LeadOrigins::caseSql().' as origin, count(*) as n')->groupByRaw('1')->toBase()->get()->pluck('n', 'origin');
 
         $parts = ['attributed' => ['tracked', 'campaign'], 'direct' => ['organic'], 'unknown' => ['paid_missing', 'untraceable']];
@@ -199,7 +205,7 @@ final class AdDiscovery
             $out[$name] = [
                 'count' => (int) collect($classes)->sum(fn ($c) => (int) ($rows[$c] ?? 0)),
                 'classes' => $classes,
-                'href' => '/leads?'.http_build_query(['date_from' => WorkspaceDay::date($from), 'date_to' => WorkspaceDay::date($to), 'origin' => $classes]),
+                'href' => '/leads?'.http_build_query(['date_from' => self::day($from), 'date_to' => self::day($to), 'origin' => $classes]),
             ];
         }
 

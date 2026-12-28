@@ -245,10 +245,10 @@ class LandingFormController extends Controller
         $this->authorize('viewAnalytics', $form);
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
-        $from = WorkspaceDay::daysAgo($days - 1);
-        $to = WorkspaceDay::end();
+        $from = now()->subDays($days - 1)->startOfDay();
+        $to = now()->endOfDay();
 
-        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'days' => $days]] + $analytics->for($form, $from, $to));
+        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days]] + $analytics->for($form, $from, $to));
     }
 
     /** Every form side by side, by platform and campaign. A workspace that may see form analytics at all (the policy of the list). */
@@ -268,10 +268,9 @@ class LandingFormController extends Controller
         $this->authorize('viewAnalytics', $form);
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
-        $from = WorkspaceDay::daysAgo($days - 1);
-        $to = WorkspaceDay::end();
+        $today = WorkspaceDay::today();
 
-        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'days' => $days]] + $answers->for($form, $from, $to));
+        return ApiResponse::success(['form' => ['id' => $form->uuid, 'name' => $form->name], 'range' => ['from' => $today->subDays($days - 1)->toDateString(), 'to' => $today->toDateString(), 'days' => $days]] + $answers->for($form, WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end()));
     }
 
     /**
@@ -282,9 +281,10 @@ class LandingFormController extends Controller
     {
         $form = LandingForm::where('uuid', $uuid)->firstOrFail();
         $this->authorize('viewAnalytics', $form);
-        [$from, $to] = $this->period($request);
+        [, , $days] = $this->period($request);
+        $today = WorkspaceDay::today();
 
-        return ApiResponse::success($aftercare->for($form, WorkspaceDay::date($from), WorkspaceDay::date($to)));
+        return ApiResponse::success($aftercare->for($form, $today->subDays($days - 1)->toDateString(), $today->toDateString()));
     }
 
     /**
@@ -317,7 +317,7 @@ class LandingFormController extends Controller
     {
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
 
-        return [WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end(), $days];
+        return [now()->subDays($days - 1)->startOfDay(), now()->endOfDay(), $days];
     }
 
     /** A page holds its address from the moment it exists. It cannot give one up: a page always has somewhere it can be reached. */

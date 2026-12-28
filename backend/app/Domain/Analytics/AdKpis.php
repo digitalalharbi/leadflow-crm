@@ -118,11 +118,11 @@ final class AdKpis
         $clicks = $sum('clicks');
         $plat = $sum('platform_leads');
         $leads = $crm ? (int) $crm->leads : 0;
-        $qual = $crm ? (int) $crm->qualified : 0;
-        $opp = $crm ? (int) $crm->opportunities : 0;
-        $won = $crm ? (int) $crm->won : 0;
+        $qual = $crm && isset($crm->qualified) ? (int) $crm->qualified : 0;
+        $opp = $crm && isset($crm->opportunities) ? (int) $crm->opportunities : 0;
+        $won = $crm && isset($crm->won) ? (int) $crm->won : 0;
         // A step has a number only where leads arrived; with none, it is a dash and not a zero.
-        $step = fn (string $k) => $crm && $leads > 0 ? ['value' => (int) $crm->{$k}, 'reason' => null] : self::none('no_leads');
+        $step = fn (string $k) => $crm && $leads > 0 && isset($crm->{$k}) ? ['value' => (int) $crm->{$k}, 'reason' => null] : self::none('no_leads');
 
         $money = fn (?int $minor, string $reasonIfNone = 'no_spend_data') => $minor === null ? self::none($reasonIfNone) : ($mixed ? self::none('mixed_currency') : ['value' => round($minor / 100, 2), 'reason' => null, 'currency' => $currencies[0] ?: null]);
         $ratio = function (?int $num, ?int $den, float $scale, int $dp, bool $isMoney) use ($mixed) {

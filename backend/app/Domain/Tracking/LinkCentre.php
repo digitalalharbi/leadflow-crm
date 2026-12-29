@@ -6,6 +6,7 @@ use App\Domain\Leads\LeadCounters;
 use App\Models\Lead;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -23,8 +24,8 @@ class LinkCentre
     /** @return array<string,mixed> */
     public function build(int $days, bool $withMoney, ?string $channel = null): array
     {
-        $to = now()->endOfDay();
-        $from = now()->subDays($days - 1)->startOfDay();
+        $to = WorkspaceDay::end();
+        $from = WorkspaceDay::daysAgo($days - 1);
         $prevTo = $from->copy()->subSecond();
         $prevFrom = $from->copy()->subDays($days);
 
@@ -35,7 +36,7 @@ class LinkCentre
         $weakest = $this->judge($channel, $from);
 
         return [
-            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days],
+            'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'days' => $days],
             'counts' => $now['counts'],
             'previous' => $before['counts'],
             'funnel' => $now['funnel'],
@@ -149,13 +150,13 @@ class LinkCentre
 
         $taps = TrackingEvent::query()->whereIn('tracking_link_id', $ids)->whereBetween('occurred_at', [$from, $to])
             ->whereRaw("(event_type = 'click' or meta->>'via' = 'link')")
-            ->selectRaw('tracking_link_id as id, (occurred_at)::date as day, count(*) as n')->groupBy('tracking_link_id', DB::raw('(occurred_at)::date'))->get();
+            ->selectRaw('tracking_link_id as id, '.WorkspaceDay::sqlDay('occurred_at').' as day, count(*) as n')->groupBy('tracking_link_id', DB::raw(WorkspaceDay::sqlDay('occurred_at')))->get();
         $leads = Lead::query()->reorder()->whereIn('first_touch_link_id', $ids)->whereBetween('leads.created_at', [$from, $to])
-            ->selectRaw('first_touch_link_id as id, (leads.created_at)::date as day, count(*) as n')->groupBy('first_touch_link_id', DB::raw('(leads.created_at)::date'))->get();
+            ->selectRaw('first_touch_link_id as id, '.WorkspaceDay::sqlDay('leads.created_at').' as day, count(*) as n')->groupBy('first_touch_link_id', DB::raw(WorkspaceDay::sqlDay('leads.created_at')))->get();
 
         $days = [];
-        for ($d = $from->copy()->startOfDay(); $d->lte($to); $d->addDay()) {
-            $days[] = $d->toDateString();
+        foreach (WorkspaceDay::datesBetween($from, $to) as $d) {
+            $days[] = $d;
         }
 
         $out = [];

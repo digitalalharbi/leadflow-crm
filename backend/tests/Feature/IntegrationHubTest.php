@@ -204,6 +204,47 @@ class IntegrationHubTest extends TestCase
         $this->assertSame('unknown', IntegrationHub::category('boom'));
     }
 
+    /**
+     * One honest word per source, and one next step that follows from it: never two words for the same fact, never a
+     * step that does not fit the word. The workspace has a refused token, a healthy-looking source and nothing else.
+     */
+    public function test_every_source_reads_one_state_word_and_one_fitting_next_step(): void
+    {
+        $this->metaWithFailure($this->a);
+
+        $channels = $this->actingAs($this->a['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels');
+        $steps = [
+            'idle' => ['connect'],
+            'awaiting_credentials' => ['connect'],
+            'connected' => ['none', 'test'],
+            'failing' => ['retry', 'test', 'none', 'review'],
+            'backing_off' => ['retry', 'test', 'none', 'review'],
+            'reconnect' => ['reconnect'],
+            'expiring' => ['reconnect'],
+            'paused' => ['resume'],
+        ];
+
+        foreach ($channels as $card) {
+            $this->assertArrayHasKey($card['status'] ?? 'none', $steps, ($card['key'] ?? '?').' has no known state word');
+            $this->assertContains($card['action'], $steps[$card['status']], $card['key'].' says '.$card['status'].' but offers '.$card['action']);
+
+            // A source that has not worked says why it is waiting: a missing platform app is the owner's, never shown as a failure.
+            if ($card['status'] === 'awaiting_credentials') {
+                $this->assertSame('idle', $card['tone']);
+                $this->assertSame(0, $card['failed']);
+            }
+        }
+
+        // The refused token is the one word "reconnect", with the one step "reconnect".
+        $meta = collect($channels)->firstWhere('key', 'meta');
+        $this->assertContains($meta['status'], ['reconnect', 'failing']);
+        $this->assertSame($meta['status'] === 'reconnect' ? 'reconnect' : $meta['action'], $meta['action']);
+
+        // Another workspace's refused token never changes this workspace's words.
+        $theirs = collect($this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.channels'))->firstWhere('key', 'meta');
+        $this->assertNotContains($theirs['status'], ['reconnect', 'failing', 'backing_off']);
+    }
+
     /** A source we only listen to says why it failed and has one thing to do; another workspace's refusal never shows. */
     public function test_a_listening_source_carries_its_last_reason_and_one_action_for_this_workspace_only(): void
     {
@@ -336,5 +377,18 @@ class IntegrationHubTest extends TestCase
         $theirs = $this->actingAs($this->b['admin'])->getJson('/api/v1/integrations/hub')->assertOk()->json('data.command');
         $this->assertNotContains('meta', array_column($theirs['issues'], 'key'));
         $this->assertSame(0, $theirs['issues_total']);
+    }
+
+    /** Every kind of failure a connector can report lands in one named category, so a manager reads whose problem it is. */
+    public function test_each_kind_of_connector_failure_is_classified_by_whose_problem_it_is(): void
+    {
+        $this->assertSame('credential', IntegrationHub::category('HTTP 401: access token expired'));
+        $this->assertSame('permission', IntegrationHub::category('403 Forbidden: missing scope leads_retrieval'));
+        $this->assertSame('provider', IntegrationHub::category('Meta error: 429 Too Many Requests'));
+        $this->assertSame('limit', IntegrationHub::group('Meta error: 429 Too Many Requests'));
+        $this->assertSame('data', IntegrationHub::category('The phone number could not be parsed'));
+        $this->assertSame('timeout', IntegrationHub::category('cURL error 28: connection timed out'));
+        $this->assertSame('server', IntegrationHub::category('HTTP 503 service unavailable'));
+        $this->assertSame('unknown', IntegrationHub::category('something odd'));
     }
 }

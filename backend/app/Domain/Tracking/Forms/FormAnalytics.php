@@ -8,6 +8,7 @@ use App\Models\LandingForm;
 use App\Models\LandingFormVersion;
 use App\Models\Lead;
 use App\Models\TrackingEvent;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -200,7 +201,7 @@ class FormAnalytics
             ->selectRaw('campaign_name, count(*) as n')->groupBy('campaign_name')->pluck('n', 'campaign_name');
 
         foreach ($campaigns as $campaign => $n) {
-            $spend = (int) CampaignSpend::query()->where('campaign_name', $campaign)->whereBetween('spend_date', [$from->toDateString(), $to->toDateString()])->sum('amount_minor');
+            $spend = (int) CampaignSpend::query()->where('campaign_name', $campaign)->whereBetween('spend_date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])->sum('amount_minor');
 
             if ($spend > 0) {
                 $total = Lead::query()->where('campaign_name', $campaign)->whereBetween('leads.created_at', [$from, $to])->count();

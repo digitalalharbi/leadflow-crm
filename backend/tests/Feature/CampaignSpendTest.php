@@ -46,7 +46,7 @@ class CampaignSpendTest extends TestCase
         $this->asTenant($this->t['tenant'], fn () => CampaignSpend::create([
             'platform' => 'meta',
             'campaign_name' => $campaign,
-            'spend_date' => $date ?? now()->toDateString(),
+            'spend_date' => $date ?? $this->workspaceDate(),
             'amount_minor' => (int) round($amount * 100),
             'currency' => 'SAR',
         ]));
@@ -118,12 +118,12 @@ class CampaignSpendTest extends TestCase
     public function test_spend_outside_the_reported_period_is_not_counted(): void
     {
         $this->lead('حملة الفترة');
-        $this->spend('حملة الفترة', 100, now()->toDateString());
-        $this->spend('حملة الفترة', 900, now()->subDays(40)->toDateString());
+        $this->spend('حملة الفترة', 100, $this->workspaceDate());
+        $this->spend('حملة الفترة', 900, $this->workspaceDate(40));
 
         $row = $this->campaignRow('حملة الفترة', [
-            'date_from' => now()->subDays(7)->toDateString(),
-            'date_to' => now()->toDateString(),
+            'date_from' => $this->workspaceDate(7),
+            'date_to' => $this->workspaceDate(),
         ]);
 
         $this->assertEquals(100, $row['spend']);
@@ -136,7 +136,7 @@ class CampaignSpendTest extends TestCase
             'spends' => [[
                 'platform' => 'meta',
                 'campaign_name' => 'حملة التصحيح',
-                'spend_date' => now()->toDateString(),
+                'spend_date' => $this->workspaceDate(),
                 'amount' => $amount,
             ]],
         ];
@@ -156,7 +156,7 @@ class CampaignSpendTest extends TestCase
         $this->actingAs($this->t['admin'])->postJson('/api/v1/campaign-spend', [
             'spends' => [[
                 'platform' => 'meta', 'campaign_name' => 'حملة الهللات',
-                'spend_date' => now()->toDateString(), 'amount' => 15.33,
+                'spend_date' => $this->workspaceDate(), 'amount' => 15.33,
             ]],
         ])->assertOk();
 
@@ -170,7 +170,7 @@ class CampaignSpendTest extends TestCase
         $this->actingAs($this->t['admin'])->postJson('/api/v1/campaign-spend', [
             'spends' => [[
                 'platform' => 'meta', 'campaign_name' => 'حملة العملة',
-                'spend_date' => now()->toDateString(), 'amount' => 10,
+                'spend_date' => $this->workspaceDate(), 'amount' => 10,
             ]],
         ])->assertOk();
 
@@ -185,7 +185,7 @@ class CampaignSpendTest extends TestCase
         $other = $this->provisionTenant('Somebody Else');
         $this->asTenant($other['tenant'], fn () => CampaignSpend::create([
             'platform' => 'meta', 'campaign_name' => 'حملة مشتركة',
-            'spend_date' => now()->toDateString(), 'amount_minor' => 900000, 'currency' => 'SAR',
+            'spend_date' => $this->workspaceDate(), 'amount_minor' => 900000, 'currency' => 'SAR',
         ]));
 
         $this->assertEquals(100, $this->campaignRow('حملة مشتركة')['spend']);
@@ -315,7 +315,7 @@ class CampaignSpendTest extends TestCase
             ->postJson('/api/v1/campaign-spend', [
                 'spends' => [[
                     'platform' => 'meta', 'campaign_name' => 'x',
-                    'spend_date' => now()->toDateString(), 'amount' => 1,
+                    'spend_date' => $this->workspaceDate(), 'amount' => 1,
                 ]],
             ])
             ->assertForbidden();

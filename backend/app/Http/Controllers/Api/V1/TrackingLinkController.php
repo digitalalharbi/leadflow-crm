@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Permissions;
+use App\Domain\Tracking\AdMacros;
 use App\Domain\Tracking\CampaignLinkBoard;
 use App\Domain\Tracking\DestinationGuard;
 use App\Domain\Tracking\EntryLevels;
@@ -10,6 +11,7 @@ use App\Domain\Tracking\EventType;
 use App\Domain\Tracking\LinkAnalytics;
 use App\Domain\Tracking\LinkBreakdown;
 use App\Domain\Tracking\LinkCentre;
+use App\Domain\Tracking\LinkDestinationCheck;
 use App\Domain\Tracking\LinkHealth;
 use App\Domain\Tracking\LinkRevisions;
 use App\Domain\Tracking\LinkStats;
@@ -31,6 +33,7 @@ use App\Models\TrackingLinkRevision;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -70,7 +73,7 @@ class TrackingLinkController extends Controller
             ->when(isset($f['active']), fn ($q) => $q->where('is_active', (bool) $f['active']))
             ->latest('id')->limit(300)->get();
 
-        $since = isset($f['days']) ? now()->subDays((int) $f['days'])->startOfDay() : null;
+        $since = isset($f['days']) ? WorkspaceDay::daysAgo((int) $f['days']) : null;
         $stats = $this->stats->for($links->pluck('id')->all(), $since);
         $breakdown = app(LinkBreakdown::class)->for($links->pluck('id')->all(), $since);
         $rows = $links->map(fn (TrackingLink $l) => (new TrackingLinkResource($l))->resolve() + ['stats' => $stats[$l->id] + $breakdown[$l->id]])->values();
@@ -90,7 +93,7 @@ class TrackingLinkController extends Controller
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
 
-        return ApiResponse::success(['range' => ['days' => $days]] + $levels->for(now()->subDays($days - 1)->startOfDay(), now()->endOfDay()));
+        return ApiResponse::success(['range' => ['days' => $days]] + $levels->for(WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end()));
     }
 
     /**
@@ -153,6 +156,21 @@ class TrackingLinkController extends Controller
         ]));
     }
 
+    /**
+     * What to add to an ad's link on each platform so the ad's campaign, ad set and ad reach the customer: the link's address and the
+     * platform's own placeholders under our fixed keys. A placeholder the platform's documentation does not confirm is listed, not guessed.
+     */
+    public function macros(Request $request, string $uuid)
+    {
+        $link = TrackingLink::where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $link);
+
+        return ApiResponse::success(['url' => $link->url(), 'platforms' => array_map(
+            fn (string $p) => AdMacros::template($p) + ['ad_url' => AdMacros::template($p)['params'] === null ? null : $link->url().'?'.AdMacros::template($p)['params']],
+            AdMacros::platforms(),
+        )]);
+    }
+
     /** Everything this link did — the counts, the rates, the funnel, the trend — and whether it can be trusted. */
     public function analytics(Request $request, string $uuid)
     {
@@ -160,8 +178,8 @@ class TrackingLinkController extends Controller
         $this->authorize('viewAnalytics', $link);
 
         $days = (int) ($request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']])['days'] ?? 30);
-        $from = now()->subDays($days - 1)->startOfDay();
-        $to = now()->endOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
+        $to = WorkspaceDay::end();
 
         $recent = TrackingEvent::where('tracking_link_id', $link->id)->whereNotIn('event_type', ['redirect', 'filtered_click'])->latest('occurred_at')->latest('id')->limit(20)->get()
             ->map(fn (TrackingEvent $e) => [
@@ -171,7 +189,7 @@ class TrackingLinkController extends Controller
 
         return ApiResponse::success([
             'link' => (new TrackingLinkResource($link))->resolve(),
-            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days],
+            'range' => ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'days' => $days],
             'analytics' => $this->analytics->forLinks([$link->id], $from, $to, Permissions::has($request->user(), 'revenue.view')),
             // The same length of time just before, so the drawer can say what moved. Counts only: no second trend.
             'previous' => $this->analytics->forLinks([$link->id], $from->copy()->subDays($days), $from->copy()->subSecond(), Permissions::has($request->user(), 'revenue.view'))['counts'],
@@ -227,6 +245,20 @@ class TrackingLinkController extends Controller
             ->map(fn (TrackingLinkRevision $r) => ['id' => $r->id, 'revision' => $r->revision, 'action' => $r->action, 'at' => $r->created_at->toIso8601String(), 'by' => $r->user?->name, 'reason' => $r->reason, 'changes' => $r->changes]);
 
         return ApiResponse::success(['revisions' => $rows, 'revision' => $link->revision]);
+    }
+
+    /** Open the final address once before anything is saved: nothing is stored, nothing is followed. */
+    public function previewTest(Request $request, LinkDestinationCheck $check)
+    {
+        $this->authorize('create', TrackingLink::class);
+
+        $f = $request->validate([
+            'url' => ['required', 'string', 'max:2000'],
+            'params' => ['nullable', 'array', 'max:20'],
+            'params.*' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return ApiResponse::success(['check' => $check->run($f['url'], $f['params'] ?? [])]);
     }
 
     /**

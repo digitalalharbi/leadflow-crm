@@ -12,7 +12,7 @@ use App\Models\Lead;
 use App\Models\Partner;
 use App\Models\Reservation;
 use App\Models\User;
-use Carbon\CarbonImmutable;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -63,23 +63,38 @@ class InsightEngine
         if ($user->isProjectScoped()) {
             $projects = $user->projects()->pluck('projects.id')->all();
 
-            return $projects === [] ? [] : $this->anomalies(fn ($q) => $q->whereIn('project_id', $projects));
+            return $projects === [] ? [] : $this->anomalies(fn ($q) => $q->whereIn('project_id', $projects), Permissions::has($user, 'spend.view'));
         }
 
-        return $this->anomalies();
+        return $this->anomalies(null, Permissions::has($user, 'spend.view'));
     }
 
     /** @param  (callable(Builder):void)|null  $narrow @return list<array<string,mixed>> */
-    public function anomalies(?callable $narrow = null): array
+    public function anomalies(?callable $narrow = null, bool $withMoney = true): array
     {
-        return Anomaly::query()->whereNull('dismissed_at')->where('detected_on', '>=', now()->subDays(3)->toDateString())
+        return Anomaly::query()->whereNull('dismissed_at')->where('detected_on', '>=', WorkspaceDay::today()->subDays(3)->toDateString())
             ->when($narrow !== null, fn ($q) => $narrow($q))
             ->orderByRaw("case severity when 'critical' then 0 else 1 end")->latest('detected_on')->limit(6)->get()
             ->map(fn (Anomaly $a) => [
                 'id' => $a->uuid, 'kind' => $a->kind, 'subject' => $a->subject ?: null, 'severity' => $a->severity,
                 'observed' => $a->observed, 'expected' => $a->expected, 'detected_on' => $a->detected_on?->toDateString(),
                 'frame' => $a->context['frame'] ?? null,
-            ] + (new AnomalyContext)->for($a))->all();
+            ] + (new AnomalyContext)->for($a))->map(fn (array $row) => $withMoney || ! in_array($row['kind'], AnomalyDetector::MONEY_KINDS, true) ? $row : $this->withoutMoney($row))->values()->all();
+    }
+
+    /**
+     * The finding for a person who may not see what ads cost: that it happened, how sure, where to look; never the figure
+     * (observed, expected, the change and the frame's evidence are all that figure).
+     *
+     * @param  array<string,mixed>  $row
+     * @return array<string,mixed>
+     */
+    private function withoutMoney(array $row): array
+    {
+        $frame = (array) ($row['frame'] ?? []);
+        $frame['evidence'] = ['observed' => null, 'expected' => null, 'sample' => $frame['evidence']['sample'] ?? null];
+
+        return ['observed' => null, 'expected' => null, 'change_pct' => null, 'frame' => $frame] + $row;
     }
 
     private function holdsExpiring(User $user): ?array
@@ -148,8 +163,7 @@ class InsightEngine
             return [];
         }
 
-        $to = CarbonImmutable::now()->endOfDay();
-        $report = (new CampaignRevenue($user))->build($to->subDays(29)->startOfDay(), $to);
+        $report = (new CampaignRevenue($user))->build(WorkspaceDay::daysAgo(29), WorkspaceDay::end());
         $out = [];
 
         $best = $report['rankings']['roas'][0] ?? null;

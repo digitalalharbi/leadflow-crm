@@ -84,7 +84,7 @@ class CampaignAgentsTest extends TestCase
             $this->assertSame('campaign', $proposal->agent);
             $this->assertSame($campaign->id, $proposal->campaign_id);
             $this->assertSame('active', $campaign->fresh()->status, 'An agent paused a campaign by itself.');
-            $this->assertSame(3, $thread->messages()->count());
+            $this->assertSame(4, $thread->messages()->count(), 'ask, finding, proposals and the why line');
         });
 
         Http::assertNothingSent();
@@ -147,7 +147,7 @@ class CampaignAgentsTest extends TestCase
     {
         $campaign = $this->campaign(1000, []);
         $this->asTenant($this->t['tenant'], fn () => MetricSnapshot::query()
-            ->where('campaign_id', $campaign->id)->where('date', now()->subDay()->toDateString())->update(['spend_minor' => 9000]));
+            ->where('campaign_id', $campaign->id)->where('date', $this->workspaceDate(1))->update(['spend_minor' => 9000]));
 
         $this->asTenant($this->t['tenant'], fn () => app(Orchestrator::class)->run('budget_guard'));
 

@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\TrackingEvent;
 use App\Models\TrackingLink;
 use App\Support\ProjectContext;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -95,8 +96,8 @@ class AttributionReport
         return [
             'model' => $model,
             'dimension' => $dimension,
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
             'totals' => [
                 'leads' => $leads->count(),
                 'unattributed' => $unattributed,
@@ -138,8 +139,8 @@ class AttributionReport
 
         return [
             'dimension' => $dimension,
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
             'metrics' => $metrics,
             'models' => Attribution::MODELS,
             'rows' => $rows->all(),

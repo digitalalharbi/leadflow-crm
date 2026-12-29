@@ -1,3 +1,5 @@
+import { LeadAdCard } from '@/components/lead/LeadAdCard'
+import { geoLine } from '@/lib/geoLine'
 import { JourneySummary } from '@/components/lead/JourneySummary'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -23,8 +25,13 @@ import {
   Input, Modal, Skeleton, StatusBadge, Tabs, TemperatureBadge, Textarea,
 } from '@/components/ui'
 import { OptionChips } from '@/components/boards/FilterChips'
+import { DecisionWhy, DECISION_STAGES } from '@/components/leads/QuickStageSheet'
 import type { Lead, LeadStatus, LeadTemperature } from '@/types/api'
 import { ConversationCard } from '@/components/lead/ConversationCard'
+import { AssignmentWhy } from '@/components/lead/AssignmentWhy'
+import { PersonOpportunities } from '@/components/lead/PersonOpportunities'
+import { PersonSales } from '@/components/lead/PersonSales'
+import { PersonReservations } from '@/components/lead/PersonReservations'
 import { DuplicatesBanner } from '@/components/lead/DuplicatesBanner'
 import { FollowUpPlanCard } from '@/components/lead/FollowUpPlanCard'
 import { InterestCard } from '@/components/lead/InterestCard'
@@ -50,6 +57,7 @@ import { SlaRing } from '@/components/leads/SlaRing'
 import { AppointmentDialog } from '@/components/lead/AppointmentDialog'
 import { LeadBrief } from '@/components/lead/LeadBrief'
 import { LeadWorkspaceCard } from '@/components/lead/LeadWorkspaceCard'
+import { RegistrationsCard } from '@/components/lead/RegistrationsCard'
 import { SourceChain } from '@/components/lead/SidePanels'
 import { AutomationStatus, Engagement, WhyThisLead } from '@/components/lead/WorkspaceSide'
 import { LeadFormDrawer } from '@/components/leads/LeadFormDrawer'
@@ -73,6 +81,10 @@ export function LeadDetailPage() {
   const [dealValue, setDealValue] = useState('')
   const [lostReasonId, setLostReasonId] = useState('')
   const [lostNote, setLostNote] = useState('')
+  const [whyStage, setWhyStage] = useState<LeadStatus | null>(null)
+  const [why, setWhy] = useState('')
+  const [whyNote, setWhyNote] = useState('')
+  const decision = [why, whyNote.trim()].filter(Boolean).join(' — ')
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [followUpAt, setFollowUpAt] = useState('')
   const [followUpNote, setFollowUpNote] = useState('')
@@ -130,10 +142,11 @@ export function LeadDetailPage() {
       // Blank means nobody knows the figure yet, which is not the same as zero
       // and must not be sent as one.
       if (next === 'won' && dealValue.trim() !== '') {
-        return changeLeadStatus(id, next, { deal_value: Number(dealValue) })
+        return changeLeadStatus(id, next, { deal_value: Number(dealValue), ...(decision ? { decision_reason: decision } : {}) })
       }
 
-      return changeLeadStatus(id, next)
+      // The reason is optional and never blocks the move.
+      return changeLeadStatus(id, next, decision && DECISION_STAGES.includes(next) ? { decision_reason: decision } : undefined)
     },
     onSuccess: () => {
       refresh()
@@ -141,6 +154,9 @@ export function LeadDetailPage() {
       setLostReasonId('')
       setLostNote('')
       setWonOpen(false)
+      setWhyStage(null)
+      setWhy('')
+      setWhyNote('')
       setDealValue('')
     },
     onError,
@@ -301,6 +317,11 @@ export function LeadDetailPage() {
       case 'assign':
         document.querySelector<HTMLElement>('[data-testid="action-assign"]')?.click()
         break
+      case 'offer_reservation':
+      case 'confirm_reservation':
+      case 'close_sale':
+        document.querySelector<HTMLElement>('[data-testid="deal-panel"], [data-testid="person-reservations"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        break
     }
   }
 
@@ -416,7 +437,7 @@ export function LeadDetailPage() {
             status={lead.status}
             disabled={statusMutation.isPending}
             onPick={(status) =>
-              status === 'lost' ? setLostOpen(true) : status === 'won' ? setWonOpen(true) : statusMutation.mutate(status)
+              status === 'lost' ? setLostOpen(true) : status === 'won' ? setWonOpen(true) : DECISION_STAGES.includes(status) ? setWhyStage(status) : statusMutation.mutate(status)
             }
           />
         </div>
@@ -710,9 +731,14 @@ export function LeadDetailPage() {
         </div>
 
         <div className="space-y-4">
+          <AssignmentWhy activities={data.activities} owner={lead.assignee?.name} />
           <InterestCard lead={lead} />
+          <LeadAdCard leadId={lead.id} createdAt={lead.created_at} />
+          <PersonOpportunities leadId={lead.id} />
+          <PersonReservations leadId={lead.id} />
           {data.follow_up && <FollowUpPlanCard leadId={lead.id} plan={data.follow_up} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['lead', id] })} />}
           <JourneySummary leadId={lead.id} />
+          <PersonSales leadId={lead.id} />
           <WhyThisLead lead={lead} signals={data.signals ?? []} />
           <ConversationCard leadId={lead.id} conversation={data.conversation} />
           <AutomationStatus lead={lead} onShowSteps={() => { setHistory('automation'); document.querySelector('[data-testid="history-tabs"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
@@ -723,11 +749,14 @@ export function LeadDetailPage() {
           <ProjectAnswers lead={lead} />
           <JourneyCard lead={lead} />
           <SourceChain lead={lead} />
+          <RegistrationsCard leadId={lead.id} leadName={lead.full_name} leadPhone={lead.phone} />
 
           <DetailCard title={t('leads.contactInfo')}>
             <Row label={t('leads.phone')} value={lead.phone} ltr />
             <Row label={t('leads.email')} value={lead.email} ltr />
             <Row label={t('leads.city')} value={lead.city} />
+            <Row label={t('leads.product')} value={lead.product_id} />
+            <Row label={t('leads.geo.label')} value={geoLine(lead, t)} />
           </DetailCard>
 
           {lead.status === 'lost' && lead.lost_reason && (
@@ -790,6 +819,25 @@ export function LeadDetailPage() {
           onChange={(event) => setDealValue(event.target.value)}
           data-testid="deal-value"
         />
+        <div className="mt-3"><DecisionWhy stage="won" why={why} note={whyNote} onWhy={setWhy} onNote={setWhyNote} /></div>
+      </Modal>
+
+      {/* Qualified, appointment, negotiation: ready reasons as chips and one short note, optional. */}
+      <Modal
+        open={whyStage !== null}
+        onClose={() => setWhyStage(null)}
+        title={whyStage ? t(`status.${whyStage}`) : ''}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setWhyStage(null)}>{t('common.cancel')}</Button>
+            <Button loading={statusMutation.isPending} onClick={() => whyStage && statusMutation.mutate(whyStage)} data-testid="confirm-stage">
+              {t('common.confirm')}
+            </Button>
+          </>
+        }
+      >
+        {whyStage && <DecisionWhy stage={whyStage} why={why} note={whyNote} onWhy={setWhy} onNote={setWhyNote} />}
       </Modal>
 
       {/* Lost requires a reason — this is what makes the lost-reason report real. */}

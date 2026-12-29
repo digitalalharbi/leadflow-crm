@@ -39,7 +39,7 @@ class CreativeAndReportsAgentsTest extends TestCase
                 foreach ([[$steady, 50], [$tired, $d <= 2 ? 10 : 50]] as [$ad, $clicks]) {
                     MetricSnapshot::create([
                         'campaign_id' => $campaign->id, 'ad_id' => $ad->id, 'platform' => 'meta', 'level' => 'ad',
-                        'date' => now()->subDays($d)->toDateString(), 'impressions' => 1000, 'clicks' => $clicks, 'spend_minor' => 5000,
+                        'date' => $this->workspaceDate($d), 'impressions' => 1000, 'clicks' => $clicks, 'spend_minor' => 5000,
                     ]);
                 }
             }

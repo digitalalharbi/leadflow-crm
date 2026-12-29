@@ -26,6 +26,10 @@ export const NEXT_ACTION_ICON: Record<string, LucideIcon> = {
   schedule_follow_up: Clock,
   assign: UserPlus,
   review_fit: ClipboardCheck,
+  prepare_visit: CalendarPlus,
+  offer_reservation: ClipboardCheck,
+  confirm_reservation: ClipboardCheck,
+  close_sale: ClipboardCheck,
 }
 
 const COLOR: Record<string, string> = {

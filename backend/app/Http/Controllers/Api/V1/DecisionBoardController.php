@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Services\Whatsapp\WhatsappManager;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -60,11 +61,11 @@ class DecisionBoardController extends Controller
         ]);
 
         if (isset($data['from'], $data['to'])) {
-            $from = CarbonImmutable::parse($data['from'])->startOfDay();
-            $to = CarbonImmutable::parse($data['to'])->endOfDay();
+            $from = CarbonImmutable::parse($data['from'], WorkspaceDay::zone())->startOfDay();
+            $to = CarbonImmutable::parse($data['to'], WorkspaceDay::zone())->endOfDay();
             abort_if($from->diffInDays($to) > 365, 422, 'A report covers at most a year.');
         } else {
-            $to = CarbonImmutable::today()->endOfDay();
+            $to = WorkspaceDay::today()->endOfDay();
             $from = $to->subDays(((int) ($data['days'] ?? 30)) - 1)->startOfDay();
         }
 
@@ -74,7 +75,7 @@ class DecisionBoardController extends Controller
         $costs = Permissions::has($user, 'spend.view');
         $earnings = Permissions::has($user, 'revenue.view');
         $tenant = app(TenantContext::class)->get();
-        $terms = ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'timezone' => LeadCounters::timezoneFor($user), 'currency' => $tenant?->settings?->currency ?? 'SAR', 'project_id' => $project?->uuid, 'platforms' => $platforms];
+        $terms = ['from' => WorkspaceDay::date($from), 'to' => WorkspaceDay::date($to), 'timezone' => LeadCounters::timezoneFor($user), 'currency' => $tenant?->settings?->currency ?? 'SAR', 'project_id' => $project?->uuid, 'platforms' => $platforms];
 
         $engine = (new CampaignRevenue($user))->build($from, $to, $project?->id, count($platforms) === 1 ? $platforms[0] : null);
         $maps = SalesIntelligence::spendMaps($engine, $platforms);

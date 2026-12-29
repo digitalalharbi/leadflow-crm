@@ -8,6 +8,7 @@ use App\Models\CampaignSpend;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -54,8 +55,8 @@ class CampaignRevenue
         $previousTotals = $previous->totals($previous->rows($filters));
 
         return [
-            'from' => $from->toDateString(),
-            'to' => $to->toDateString(),
+            'from' => WorkspaceDay::date($from),
+            'to' => WorkspaceDay::date($to),
             'days' => $days,
             'totals' => $totals,
             'comparison' => $this->comparison($totals, $previousTotals),
@@ -187,19 +188,19 @@ class CampaignRevenue
         $manualNames = $rows->where('spend_source', 'manual')->pluck('name');
 
         $spend = MetricSnapshot::query()->whereIn('campaign_id', $campaignIds->values())
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])
             ->selectRaw('date, sum(spend_minor) as spend')->groupBy('date')->pluck('spend', 'date');
 
         $manual = $manualNames->isEmpty() ? collect() : CampaignSpend::query()->whereIn('campaign_name', $manualNames)
-            ->whereBetween('spend_date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('spend_date', [WorkspaceDay::date($from), WorkspaceDay::date($to)])
             ->selectRaw('spend_date, sum(amount_minor) as spend')->groupBy('spend_date')->pluck('spend', 'spend_date');
 
         $stage = LeadFunnel::stages();
         $query = Lead::query();
         $crm = ($this->user ? $query->visibleTo($this->user) : $query)->reorder()
             ->whereIn('campaign_ref_id', $campaignIds->values())
-            ->whereBetween('leads.created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
-            ->selectRaw("leads.created_at::date as day, count(*) as leads,
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf(WorkspaceDay::date($from)), WorkspaceDay::endOf(WorkspaceDay::date($to))])
+            ->selectRaw(WorkspaceDay::sqlDay('leads.created_at')." as day, count(*) as leads,
                 count(*) filter (where {$stage['interested']}) as interested,
                 count(*) filter (where {$stage['visit']}) as visits,
                 count(*) filter (where {$stage['reservation']}) as reservations,
@@ -209,8 +210,7 @@ class CampaignRevenue
 
         $out = [];
 
-        for ($day = CarbonImmutable::parse($from)->startOfDay(); $day->lte($to); $day = $day->addDay()) {
-            $key = $day->toDateString();
+        foreach (WorkspaceDay::datesBetween($from, $to) as $key) {
             $r = $crm->get($key);
 
             $out[] = [

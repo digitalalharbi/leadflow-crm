@@ -4,6 +4,7 @@ import type { DraftView } from '@/features/agentChat'
 
 export interface CreativeRow {
   id: string
+  external_id?: string | null
   name: string
   status: 'active' | 'paused' | 'ended' | 'unknown'
   platform: string | null
@@ -20,7 +21,13 @@ export interface CreativeRow {
   won: number
   lost?: number
   lost_reasons?: { key: string; label: string | null; count: number }[]
-  revenue: number
+  /** Recorded deal values of the won leads. Absent (null) when those leads carry none, or when there is nothing to measure. */
+  revenue: number | null
+  /** Revenue minus this ad's spend (no product costs): absent whenever revenue or spend is. */
+  profit?: number | null
+  roas?: number | null
+  /** Won leads that carry no recorded value: the revenue above does not include them. */
+  won_unpriced?: number
   cpql: number | null
   fatigue: number | null
   drafts: number

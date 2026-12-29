@@ -10,6 +10,7 @@ use App\Models\TrackingLink;
 use App\Models\WhatsappInboundMessage;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\WorkspaceDay;
 use Illuminate\Http\Request;
 
 /** The WhatsApp side of tracking: the separate numbers, the latest real messages, and the simulation for a workspace not yet connected. */
@@ -26,7 +27,7 @@ class TrackingWhatsappController extends Controller
         $project = isset($f['project_id']) ? Project::where('uuid', $f['project_id'])->firstOrFail() : null;
         $links = isset($f['link_id']) ? [TrackingLink::where('uuid', $f['link_id'])->firstOrFail()->id] : null;
 
-        return ApiResponse::success($this->metrics->compute(now()->subDays($days - 1)->startOfDay(), now()->endOfDay(), $project?->id, $links));
+        return ApiResponse::success($this->metrics->compute(WorkspaceDay::daysAgo($days - 1), WorkspaceDay::end(), $project?->id, $links));
     }
 
     /** The latest messages that really arrived (or, for a workspace not connected, the simulated ones, marked). Never a phone number. */

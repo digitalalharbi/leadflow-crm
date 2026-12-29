@@ -5,6 +5,7 @@ namespace App\Domain\Tracking;
 use App\Domain\Leads\LeadCounters;
 use App\Models\LandingForm;
 use App\Models\Lead;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 
 /**
@@ -26,12 +27,10 @@ final class EntryLevels
     /** platform => the click id that platform puts on its own clicks */
     private const CLICK_ID = ['meta' => 'fbclid', 'tiktok' => 'ttclid', 'snapchat' => 'sccid', 'google' => 'gclid', 'linkedin' => 'li_fat_id', 'x' => 'twclid'];
 
-    /** @return array<string,mixed> */
-    public function for(Carbon $from, Carbon $to): array
+    /** The one rule that decides a lead's door: the counts here and the list behind each count (`entry_level`) both read it. */
+    public static function caseSql(): string
     {
-        $base = fn () => Lead::query()->reorder()->whereBetween('leads.created_at', [$from, $to])->whereRaw(LeadCounters::rule('attribution_eligible'));
-
-        $case = "case
+        return "case
             when leads.first_touch_link_id is not null and (select tl.kind from tracking_links tl where tl.id = leads.first_touch_link_id and tl.tenant_id = leads.tenant_id) = 'qr' then 'qr'
             when leads.first_touch_link_id is not null then 'link'
             when leads.landing_form_id is not null then 'form'
@@ -39,11 +38,20 @@ final class EntryLevels
             when nullif(leads.utm_source, '') is not null or nullif(leads.click_id, '') is not null then 'marked'
             when coalesce(nullif(lower(leads.platform), ''), 'direct') in ('direct', 'website') then 'direct'
             else 'unknown' end";
+    }
+
+    /** @return array<string,mixed> */
+    public function for(Carbon $from, Carbon $to): array
+    {
+        $base = fn () => Lead::query()->reorder()->whereBetween('leads.created_at', [$from, $to])->whereRaw(LeadCounters::rule('attribution_eligible'));
+
+        $case = self::caseSql();
 
         $counts = $base()->selectRaw("{$case} as level, count(*) as n")->groupBy('level')->pluck('n', 'level');
         $total = (int) $counts->sum();
 
-        $levels = array_map(fn (string $k) => ['key' => $k, 'leads' => (int) ($counts[$k] ?? 0), 'share' => $total > 0 ? round(($counts[$k] ?? 0) / $total * 100, 1) : null], self::LEVELS);
+        $window = http_build_query(['date_from' => WorkspaceDay::date($from), 'date_to' => WorkspaceDay::date($to)]);
+        $levels = array_map(fn (string $k) => ['key' => $k, 'href' => '/leads?entry_level='.$k.'&'.$window, 'leads' => (int) ($counts[$k] ?? 0), 'share' => $total > 0 ? round(($counts[$k] ?? 0) / $total * 100, 1) : null], self::LEVELS);
 
         $coverage = [];
 

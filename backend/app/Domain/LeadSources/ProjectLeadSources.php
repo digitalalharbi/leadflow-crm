@@ -11,6 +11,7 @@ use App\Models\LeadFormMapping;
 use App\Models\Project;
 use App\Models\SheetSource;
 use App\Models\TrackingEvent;
+use App\Support\WorkspaceDay;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -138,7 +139,7 @@ class ProjectLeadSources
     /** The project's pages side by side, over the same leads and the same events. @return list<array<string,mixed>> */
     public function compare(Project $project, int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
         $forms = LandingForm::query()->where('project_id', $project->id)->whereNotNull('page')->where('status', '!=', 'draft')->get();
         $links = DB::table('tracking_links')->whereIn('landing_form_id', $forms->pluck('id'))->pluck('landing_form_id', 'id');
         $views = TrackingEvent::query()->whereIn('tracking_link_id', $links->keys())->where('event_type', EventType::Visit->value)->where('occurred_at', '>=', $from)

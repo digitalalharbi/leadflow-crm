@@ -5,6 +5,7 @@ namespace App\Domain\Leads;
 use App\Domain\Analytics\LeadFunnel;
 use App\Domain\Automation\Thresholds;
 use App\Enums\LeadStatus;
+use App\Support\WorkspaceDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -58,10 +59,13 @@ class PipelineOverview
         $days = Thresholds::sql('stalled_after_days', $workspaceDays ?? Thresholds::workspace('stalled_after_days'));
         $factor = Thresholds::sql('stalled_stage_factor', Thresholds::workspace('stalled_stage_factor'));
 
+        // The application clock, as LeadCounters reads it: one source of "now" for every rule that is compared with another.
+        $now = "('".now()->utc()->format('Y-m-d H:i:s.u')."'::timestamp)";
+
         return sprintf(
-            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < (now() at time zone 'UTC') - (%s * interval '1 day')
-                      or coalesce(leads.stage_entered_at, leads.created_at) < (now() at time zone 'UTC') - (%s * %s * interval '1 day'))
-              and (leads.next_follow_up_at is null or leads.next_follow_up_at < (now() at time zone 'UTC')))",
+            "(%s and (coalesce(leads.last_contact_at, leads.created_at) < {$now} - (%s * interval '1 day')
+                      or coalesce(leads.stage_entered_at, leads.created_at) < {$now} - (%s * %s * interval '1 day'))
+              and (leads.next_follow_up_at is null or leads.next_follow_up_at < {$now}))",
             self::openSql(),
             $days,
             $days,
@@ -105,16 +109,16 @@ class PipelineOverview
     /** Leads per day, zero-filled, so a quiet day is a low point and not a missing one. */
     public function trend(int $days = 30): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
+        $from = WorkspaceDay::daysAgo($days - 1);
 
         $counts = $this->base()
             ->where('leads.created_at', '>=', $from)
-            ->selectRaw('leads.created_at::date as day, count(*) as total')
+            ->selectRaw(WorkspaceDay::sqlDay('leads.created_at').' as day, count(*) as total')
             ->groupBy(DB::raw('1'))
             ->pluck('total', 'day');
 
         return collect(range(0, $days - 1))->map(function (int $offset) use ($from, $counts) {
-            $day = $from->copy()->addDays($offset)->toDateString();
+            $day = WorkspaceDay::date($from->copy()->addDays($offset));
 
             return ['date' => $day, 'count' => (int) ($counts[$day] ?? 0)];
         })->all();

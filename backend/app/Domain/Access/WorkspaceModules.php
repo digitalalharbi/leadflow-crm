@@ -78,6 +78,34 @@ class WorkspaceModules
         return in_array('exports', self::disabled($tenant), true) && str_ends_with($path, '/export') ? 'exports' : null;
     }
 
+    /**
+     * True when this person was denied the permission of a module that owns this path (a module taken from one person).
+     * The module's paths are its whole surface, whichever area a route is filed under: report shares belong to the Reports
+     * module although the route asks for its own area.
+     *
+     * @param  list<string>  $denied  the permissions the person's own rules deny
+     */
+    public static function closedForPerson(Request $request, array $denied): bool
+    {
+        $path = trim((string) preg_replace('#^api/v1/#', '', $request->path()), '/');
+
+        foreach (self::personal() as $module) {
+            if (! in_array($module['permission'], $denied, true)) {
+                continue;
+            }
+
+            foreach ($module['paths'] as $prefix) {
+                $pattern = '#^'.str_replace('\*', '[^/]+', preg_quote($prefix, '#')).'(/|$)#';
+
+                if (preg_match($pattern, $path) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** @return list<string> the pages this company has had switched off */
     public static function hiddenPages(?Tenant $tenant): array
     {

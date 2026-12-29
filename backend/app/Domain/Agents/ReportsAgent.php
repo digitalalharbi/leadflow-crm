@@ -5,6 +5,7 @@ namespace App\Domain\Agents;
 use App\Domain\Campaigns\CampaignMetrics;
 use App\Models\AgentReport;
 use App\Models\ConversionExport;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 
 /**
@@ -25,7 +26,7 @@ class ReportsAgent
 
     public function weekly(?int $projectId = null, ?CarbonImmutable $today = null): AgentReport
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= WorkspaceDay::today();
         $from = $today->subDays(6);
 
         $metrics = new CampaignMetrics(null, $from, $today);
@@ -54,7 +55,7 @@ class ReportsAgent
         return AgentReport::create([
             'project_id' => $projectId,
             'kind' => 'weekly',
-            'period_from' => $from->toDateString(),
+            'period_from' => WorkspaceDay::date($from),
             'period_to' => $today->toDateString(),
             'data' => [
                 'totals' => $metrics->totals($rows),

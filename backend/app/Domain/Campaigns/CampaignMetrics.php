@@ -12,6 +12,7 @@ use App\Models\ConversionExport;
 use App\Models\Lead;
 use App\Models\MetricSnapshot;
 use App\Models\User;
+use App\Support\WorkspaceDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -37,6 +38,17 @@ class CampaignMetrics
 {
     /** No user means the workspace's own view — used by routines, which act for nobody in particular. */
     public function __construct(private ?User $user, private CarbonInterface $from, private CarbonInterface $to) {}
+
+    /** The first day of the period as the workspace's calendar date, whatever zone the instant was built in. */
+    private function dateFrom(): string
+    {
+        return WorkspaceDay::date($this->from);
+    }
+
+    private function dateTo(): string
+    {
+        return WorkspaceDay::date($this->to);
+    }
 
     /**
      * @param  array{platform?: string, project_id?: int, status?: string}  $filters
@@ -118,7 +130,7 @@ class CampaignMetrics
                 'lost' => (int) ($lost[$campaign->id] ?? collect())->sum('total'),
                 'lost_reasons' => ($lost[$campaign->id] ?? collect())->take(3)
                     ->map(fn ($r) => ['key' => $r->reason, 'label' => $r->label, 'count' => (int) $r->total])->all(),
-            ], array_diff_key($c, ['_revenue_minor' => 1]), $this->costs($spendMinor, $c));
+            ], array_diff_key($c, ['_revenue_minor' => 1, '_won_priced' => 1]), $this->costs($spendMinor, $c));
         })->sortByDesc(fn (array $row) => [$row['spend'] ?? 0, $row['leads']])->values()->all();
     }
 
@@ -146,6 +158,7 @@ class CampaignMetrics
         $opportunities = $sum('opportunities');
         $won = $sum('won');
         $revenue = $sum('revenue');
+        $known = fn (string $key) => collect($rows)->contains(fn ($r) => ($r[$key] ?? null) !== null);
 
         return [
             'campaigns' => count($rows),
@@ -160,7 +173,10 @@ class CampaignMetrics
             'opportunities' => $opportunities,
             'appointments' => $sum('appointments'),
             'won' => $won,
-            'revenue' => round($revenue, 2),
+            'revenue' => $known('revenue') ? round($revenue, 2) : null,
+            // The sum of the campaigns whose profit is known: a campaign with no spend or no deal value is not counted as zero.
+            'profit' => $known('profit') ? round($sum('profit'), 2) : null,
+            'won_unpriced' => $sum('won_unpriced'),
             'cpl' => $costable && $leads > 0 ? round($spend / $leads, 2) : null,
             'cpql' => $costable && $qualified > 0 ? round($spend / $qualified, 2) : null,
             'cost_per_interested' => $costable && $interested > 0 ? round($spend / $interested, 2) : null,
@@ -191,7 +207,7 @@ class CampaignMetrics
         $adSpend = MetricSnapshot::query()
             ->where('campaign_id', $campaign->id)
             ->whereNotNull('ad_id')
-            ->whereBetween('date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereBetween('date', [$this->dateFrom(), $this->dateTo()])
             ->selectRaw('ad_id, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
             ->groupBy('ad_id')
             ->get()
@@ -204,7 +220,7 @@ class CampaignMetrics
             ->get()
             ->keyBy('ad_ref_id');
 
-        $creative = app(CreativeAgent::class)->adStats(CarbonImmutable::parse($this->to->toDateString()), $campaign->id);
+        $creative = app(CreativeAgent::class)->adStats(CarbonImmutable::parse($this->dateTo()), $campaign->id);
 
         $ads = $campaign->ads()->with(['creative', 'adSet:id,name'])->whereNull('archived_at')->get()
             ->map(function ($ad) use ($adSpend, $adCrm, $creative) {
@@ -230,20 +246,20 @@ class CampaignMetrics
                         'body' => $ad->creative->body,
                         'thumbnail_url' => $ad->creative->thumbnail_url ?? $ad->creative->media_url,
                     ] : null,
-                ], array_diff_key($crm, ['_revenue_minor' => 1]), $this->costs($spend, $crm));
+                ], array_diff_key($crm, ['_revenue_minor' => 1, '_won_priced' => 1]), $this->costs($spend, $crm));
             })
             ->sortByDesc('qualified')->values()->all();
 
         $leadsByDay = $this->leads()
             ->where('campaign_ref_id', $campaign->id)
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->selectRaw('leads.created_at::date as day, count(*) as total')
             ->groupBy(DB::raw('1'))
             ->pluck('total', 'day');
 
         $classes = $this->leads()
             ->where('campaign_ref_id', $campaign->id)
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->selectRaw(LeadClassification::sql('leads').' as class, count(*) as total')
             ->groupBy(DB::raw('1'))
             ->pluck('total', 'class');
@@ -274,7 +290,7 @@ class CampaignMetrics
     private function platformNumbers(): array
     {
         $rows = MetricSnapshot::query()
-            ->whereBetween('date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereBetween('date', [$this->dateFrom(), $this->dateTo()])
             ->selectRaw('campaign_id, date, currency, sum(spend_minor) as spend, sum(impressions) as impressions, sum(clicks) as clicks')
             ->groupBy('campaign_id', 'date', 'currency')
             ->orderBy('date')
@@ -333,7 +349,7 @@ class CampaignMetrics
     private function lostReasons(): array
     {
         return $this->leads()
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->whereNotNull('leads.campaign_ref_id')
             ->where('leads.status', LeadStatus::Lost->value)
             ->leftJoin('lost_reasons', fn ($j) => $j->on('lost_reasons.id', '=', 'leads.lost_reason_id')->on('lost_reasons.tenant_id', '=', 'leads.tenant_id'))
@@ -352,7 +368,7 @@ class CampaignMetrics
         $stage = LeadFunnel::stages();
 
         return $this->leads()
-            ->whereBetween('leads.created_at', [$this->from->copy()->startOfDay(), $this->to->copy()->endOfDay()])
+            ->whereBetween('leads.created_at', [WorkspaceDay::startOf($this->dateFrom()), WorkspaceDay::endOf($this->dateTo())])
             ->selectRaw(sprintf(
                 "count(*) as leads,
                  count(*) filter (where status <> '%1\$s') as valid,
@@ -366,9 +382,10 @@ class CampaignMetrics
                  count(*) filter (where status = '%3\$s') as won,
                  count(*) filter (where (%4\$s) in ('cold', 'new')) as cold,
                  count(*) filter (where (%4\$s) in ('hot', 'priority')) as hot,
-                 coalesce(sum(deal_value_minor) filter (where status = '%3\$s'), 0) as revenue_minor",
+                 %11\$s",
                 $invalid, $replied, $won, LeadClassification::sql('leads'),
                 $stage['qualified'], $stage['interested'], $stage['visit'], $stage['reservation'], $stage['booked'], $stage['opportunity'],
+                DealRevenue::select(),
             ));
     }
 
@@ -389,6 +406,7 @@ class CampaignMetrics
             'hot' => (int) $row->hot,
             'revenue' => round(((int) $row->revenue_minor) / 100, 2),
             '_revenue_minor' => (int) $row->revenue_minor,
+            '_won_priced' => (int) $row->won_priced,
         ];
     }
 
@@ -401,14 +419,14 @@ class CampaignMetrics
 
     private function emptyCrm(): array
     {
-        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'opportunities' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0];
+        return ['leads' => 0, 'valid' => 0, 'engaged' => 0, 'qualified' => 0, 'interested' => 0, 'visits' => 0, 'reservations' => 0, 'appointments' => 0, 'opportunities' => 0, 'won' => 0, 'cold' => 0, 'hot' => 0, 'revenue' => 0.0, '_revenue_minor' => 0, '_won_priced' => 0];
     }
 
     /** @return array<string, array{minor:int, currency:?string, mixed_currency:bool}> keyed "platform|name" */
     private function manualSpend($campaigns): array
     {
         return CampaignSpend::query()
-            ->whereBetween('spend_date', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereBetween('spend_date', [$this->dateFrom(), $this->dateTo()])
             ->whereIn('campaign_name', $campaigns->pluck('name')->unique()->all())
             ->selectRaw('platform, campaign_name, currency, sum(amount_minor) as total')
             ->groupBy('platform', 'campaign_name', 'currency')
@@ -435,8 +453,14 @@ class CampaignMetrics
         $per = fn (int $divisor) => $spendMinor !== null && $spendMinor > 0 && $divisor > 0 ? round($spendMinor / $divisor / 100, 2) : null;
         $share = fn (int $part) => $crm['leads'] > 0 ? round($part / $crm['leads'] * 100, 1) : null;
 
+        $deals = DealRevenue::figures($crm['leads'], $crm['won'], $crm['_won_priced'], $crm['_revenue_minor'], $spendMinor);
+
         return [
             'spend' => $spendMinor !== null ? round($spendMinor / 100, 2) : null,
+            // The recorded deal values of the won leads, absent when those leads carry none; profit is revenue minus this spend.
+            'revenue' => $deals['revenue'],
+            'profit' => $deals['profit'],
+            'won_unpriced' => $deals['won_unpriced'],
             'cpl' => $per($crm['leads']),
             // Null, not the whole spend, when nothing qualified: the cost of
             // nothing is the finding itself, and the leads column says so.

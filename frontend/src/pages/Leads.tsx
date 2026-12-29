@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { LinkFilterChips } from '@/components/leads/LinkFilterChips'
+import { SourcePath } from '@/components/sources/SourcePath'
 import { LastUpdated } from '@/components/ui/LastUpdated'
 import { Download, Plug, Plus, Users2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ExportsModal } from '@/components/exports/ExportsModal'
-import { BULK_FILTER_MAX, fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
+import { BULK_FILTER_MAX, FUNNEL_STEPS, fetchAssignableUsers, fetchLeads, projectListQuery, type LeadFilters } from '@/features/leads'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useApiError } from '@/hooks/useApiError'
@@ -109,17 +111,36 @@ export function LeadsPage() {
       view: searchParams.get('view') ?? undefined,
       rule_match: /^[0-9a-f-]{36}$/i.test(searchParams.get('rule_match') ?? '') ? (searchParams.get('rule_match') as string) : undefined,
       unassigned: searchParams.get('unassigned') === 'true' || undefined,
+      // The list behind a form-aftercare number: the form, and the step and state it counted.
+      landing_form: searchParams.get('landing_form') ?? undefined,
+      aftercare: searchParams.get('aftercare') ?? undefined,
       // The list behind a tracking number: the link (or channel, or "no link") and the funnel step it counted.
       tracking_link: multi('tracking_link'),
+      source_channel: searchParams.get('source_channel') ?? undefined,
+      source_kind: ['received', 'duplicates', 'all'].includes(searchParams.get('source_kind') ?? '') ? (searchParams.get('source_kind') as 'received' | 'duplicates' | 'all') : undefined,
+      source_days: Number(searchParams.get('source_days')) > 0 ? Number(searchParams.get('source_days')) : undefined,
       // The list behind a campaign's or an ad's number: the marketing screens count by the lead's link to the synced row.
       campaign_id: searchParams.get('campaign_id') ?? undefined,
       adset_id: searchParams.get('adset_id') ?? undefined,
       ad_id: searchParams.get('ad_id') ?? undefined,
+      stalled: searchParams.get('stalled') === '1' || undefined,
+      qualification_status: multi('qualification_status'),
+      lost_reason: multi('lost_reason'),
+      campaign_name: searchParams.get('campaign_name') ?? undefined,
+      // `?hier[source]=meta&hier[campaign]=C1`: only the steps the server knows, each one value.
+      hier: (() => {
+        const out: Record<string, string> = {}
+        for (const [k, v] of searchParams.entries()) {
+          const m = /^hier\[(source|account|campaign|ad_set|ad|content|form)\]$/.exec(k)
+          if (m && v !== '') out[m[1]] = v
+        }
+        return Object.keys(out).length > 0 ? out : undefined
+      })(),
       campaign_ref: multi('campaign_ref'),
       ad_ref: multi('ad_ref'),
       touched: ['0', '1'].includes(searchParams.get('touched') ?? '') ? (searchParams.get('touched') as '0' | '1') : undefined,
       touch_channel: searchParams.get('touch_channel') ?? undefined,
-      funnel: ['qualified', 'interested', 'booked', 'visit', 'reservation', 'won'].includes(searchParams.get('funnel') ?? '') ? (searchParams.get('funnel') as string) : undefined,
+      funnel: (FUNNEL_STEPS as readonly string[]).includes(searchParams.get('funnel') ?? '') ? (searchParams.get('funnel') as string) : undefined,
     }
   })
 
@@ -163,9 +184,16 @@ export function LeadsPage() {
     Boolean(filters.data_issue) ||
     Boolean(filters.view) ||
     Boolean(filters.rule_match) ||
+    Boolean(filters.landing_form || filters.aftercare) ||
     Boolean(filters.unassigned) ||
     Boolean(filters.tracking_link?.length) ||
+    Boolean(filters.source_channel) ||
     Boolean(filters.campaign_id || filters.adset_id || filters.ad_id) ||
+    Boolean(filters.stalled) ||
+    Boolean(filters.qualification_status?.length) ||
+    Boolean(filters.lost_reason?.length) ||
+    Boolean(filters.campaign_name) ||
+    Boolean(filters.hier) ||
     Boolean(filters.campaign_ref?.length) ||
     Boolean(filters.ad_ref?.length) ||
     Boolean(filters.touched) ||
@@ -250,6 +278,13 @@ export function LeadsPage() {
         onChange={(next) => setFilters((current) => ({ ...current, ...next }))}
         showUnassigned={can.seeAllLeads(user)}
       />
+
+      <LinkFilterChips filters={filters} onChange={(next) => setFilters((current) => ({ ...current, ...next }))} />
+      {filters.hier && (
+        <div className="mb-2">
+          <SourcePath branch={filters.hier} range={{ date_from: filters.date_from, date_to: filters.date_to }} />
+        </div>
+      )}
 
       <Card className="overflow-hidden">
         <LeadFiltersBar

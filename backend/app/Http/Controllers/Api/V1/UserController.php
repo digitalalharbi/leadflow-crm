@@ -120,7 +120,7 @@ class UserController extends Controller
 
         $this->giveProjects($request, $user, $data['project_ids'] ?? null);
 
-        $this->audit->log('user.created', $request->user(), $user, ['role' => $data['role']]);
+        $this->audit->log('user.created', $request->user(), $user, ['role' => $data['role'], 'after' => ['role' => $data['role'], 'is_active' => true]]);
 
         return ApiResponse::created(['user' => new UserResource($user->load('projects:projects.id,projects.uuid'))]);
     }
@@ -135,7 +135,7 @@ class UserController extends Controller
          * is a different and smaller thing — so a request that only touches the
          * second is judged by the second.
          */
-        $routing = ['covers_cities', 'assignment_weight', 'speaks', 'handles', 'max_open_leads', 'work_days', 'work_starts_at', 'work_ends_at'];
+        $routing = ['covers_cities', 'assignment_weight', 'speaks', 'handles', 'max_open_leads', 'team', 'work_days', 'work_starts_at', 'work_ends_at'];
         $touched = array_keys($request->all());
 
         $this->authorize(
@@ -190,6 +190,7 @@ class UserController extends Controller
             'assignment_weight' => ['sometimes', 'integer', 'min:1', 'max:10'],
             // A ceiling on open leads (empty: none) and the person's own working hours (empty: the workspace's).
             'max_open_leads' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:5000'],
+            'team' => ['sometimes', 'nullable', 'string', 'max:60'],
             'work_days' => ['sometimes', 'nullable', 'array', 'max:7'],
             'work_days.*' => ['integer', 'min:1', 'max:7'],
             'work_starts_at' => ['sometimes', 'nullable', 'date_format:H:i'],
@@ -236,6 +237,7 @@ class UserController extends Controller
             throw ValidationException::withMessages(['is_active' => ['You cannot deactivate your own account.']]);
         }
 
+        $beforeAccess = ['role' => $user->role->value, 'access_role_id' => $user->access_role_id, 'is_active' => (bool) $user->is_active];
         $this->applyAccessRole($data, $user->tenant_id);
 
         if ($user->id === $request->user()->id && (isset($data['role']) && $data['role'] !== $user->role->value || array_key_exists('access_role_id', $data) && $data['access_role_id'] !== $user->access_role_id)) {
@@ -319,11 +321,12 @@ class UserController extends Controller
                 $released = Lead::query()->where('assigned_to', $user->id)->whereIn('status', LeadStatus::openValues())->update(['assigned_to' => null, 'assigned_at' => null]);
             }
 
-            $this->audit->log('user.deactivated', $request->user(), $user, $release ? ['released_leads' => $released] : []);
+            $this->audit->log('user.deactivated', $request->user(), $user, ($release ? ['released_leads' => $released] : []) + ['before' => ['is_active' => true], 'after' => ['is_active' => false]]);
         }
 
         if (isset($data['role']) || array_key_exists('access_role_id', $data)) {
-            $this->audit->log('user.role_changed', $request->user(), $user, ['role' => $data['role'] ?? $user->role->value, 'access_role_id' => $data['access_role_id'] ?? null]);
+            $now = $user->fresh();
+            $this->audit->log('user.role_changed', $request->user(), $user, ['role' => $data['role'] ?? $user->role->value, 'access_role_id' => $data['access_role_id'] ?? null, 'before' => ['role' => $beforeAccess['role'], 'access_role_id' => $beforeAccess['access_role_id']], 'after' => ['role' => $now->role->value, 'access_role_id' => $now->access_role_id]]);
         }
 
         return ApiResponse::success(['user' => new UserResource($user->fresh()->load(['projects:projects.id,projects.uuid', 'partner:partners.id,partners.uuid,partners.name']))]);
@@ -364,7 +367,7 @@ class UserController extends Controller
             $user->delete();
         });
 
-        $this->audit->log('user.deleted', $request->user(), $user);
+        $this->audit->log('user.deleted', $request->user(), $user, ['before' => ['role' => $user->role->value, 'access_role_id' => $user->access_role_id, 'is_active' => true], 'after' => ['removed' => true]]);
 
         return ApiResponse::success(null, 'User removed.');
     }
@@ -430,6 +433,18 @@ class UserController extends Controller
             'scoped' => $r->project_scoped, 'external' => $r->external, 'base_role' => $r->base_role, 'grants' => $r->grants ?? [],
         ]);
 
-        return ApiResponse::success(['roles' => array_merge(Permissions::matrix(), $built->all()), 'resources' => config('permissions.resources'), 'actions' => config('permissions.actions')]);
+        $roles = array_merge(Permissions::matrix(), $built->all());
+
+        // Names, descriptions and the two flags are what every screen needs to label a person. The detailed
+        // permission table is only for someone who may see users (they hand roles out); anyone else gets it empty.
+        if (! Permissions::has($request->user(), 'users.view')) {
+            return ApiResponse::success([
+                'roles' => array_map(fn (array $r) => array_merge($r, ['grants' => (object) []]), $roles),
+                'resources' => [],
+                'actions' => [],
+            ]);
+        }
+
+        return ApiResponse::success(['roles' => $roles, 'resources' => config('permissions.resources'), 'actions' => config('permissions.actions')]);
     }
 }

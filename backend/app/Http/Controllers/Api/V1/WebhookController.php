@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Integrations\InboundOutcomes;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Models\WebhookEndpoint;
@@ -11,6 +12,7 @@ use App\Services\Leads\LeadIngestionService;
 use App\Support\ApiResponse;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -57,9 +59,27 @@ class WebhookController extends Controller
             ?? $request->post('secret');
 
         if (! $secret || ! $endpoint->verifySecret($secret)) {
-            $this->log($endpoint, 'rejected', 401, $request, null, 'Invalid secret');
+            $this->logRefusal($endpoint, $request, 'Invalid secret');
 
             return ApiResponse::error('Invalid endpoint or secret.', null, 401);
+        }
+
+        // Optional signature (X-Mohtam-Timestamp + X-Mohtam-Signature): absent = the shared secret alone, as before;
+        // present and wrong, expired or with no key issued = refused.
+        $signed = $endpoint->signatureHolds($request->header('X-Mohtam-Timestamp'), $request->header('X-Mohtam-Signature'), $request->getContent());
+
+        if ($signed === false) {
+            $this->logRefusal($endpoint, $request, 'Invalid signature');
+
+            return ApiResponse::error('Invalid endpoint or secret.', null, 401);
+        }
+
+        // The same signed delivery sent again inside its window is answered, not ingested again.
+        if ($signed === true && ! Cache::add('whsig:'.$endpoint->id.':'.hash('sha256', (string) $request->header('X-Mohtam-Signature').'|'.$request->header('X-Mohtam-Timestamp')), 1, WebhookEndpoint::SIGNATURE_WINDOW * 2)) {
+            // Answered, not ingested twice, and counted so the board can tell a replay from silence.
+            InboundOutcomes::note($endpoint->integration, 'replay');
+
+            return ApiResponse::success(['outcome' => 'replay_ignored'], 'Already received.');
         }
 
         $tenant = $this->context->withoutScope(fn () => $endpoint->tenant()->first());
@@ -74,6 +94,12 @@ class WebhookController extends Controller
         $providerKey = $integration?->provider?->value ?? IntegrationProvider::GenericWebhook->value;
 
         $payload = $request->except(['secret']);
+
+        // A sender's own idempotency key becomes the lead's source id, so a retry is the same registration, never a second one.
+        $idempotency = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotency !== '' && blank($payload['provider_lead_id'] ?? null)) {
+            $payload['provider_lead_id'] = 'idem:'.mb_substr($idempotency, 0, 120);
+        }
 
         try {
             $provider = $this->providers->get($providerKey);
@@ -96,12 +122,14 @@ class WebhookController extends Controller
             ]);
 
             $this->log($endpoint, 'failed', 500, $request, null, 'Processing failed. Reference: '.$reference);
+            InboundOutcomes::note($integration, 'failed');
 
             return ApiResponse::error('Could not process this lead.', null, 500);
         }
 
         if (! $result->wasAccepted()) {
             $this->log($endpoint, 'rejected', 422, $request, null, $result->reason);
+            InboundOutcomes::note($integration, 'malformed');
 
             return ApiResponse::error($result->reason ?? 'Lead rejected.', null, 422);
         }
@@ -111,6 +139,10 @@ class WebhookController extends Controller
             $endpoint->forceFill(['last_received_at' => now()])->saveQuietly();
             $integration?->increment('leads_received');
         });
+
+        if ($result->isDuplicate()) {
+            InboundOutcomes::note($integration, 'duplicate');
+        }
 
         $this->log(
             $endpoint,
@@ -142,6 +174,19 @@ class WebhookController extends Controller
         }
 
         return ApiResponse::error('Verification failed.', null, 403);
+    }
+
+    /**
+     * A refused delivery: the body of the answer is the same for every cause, but the board is told which. At most one
+     * log row a minute per endpoint, so somebody hammering a known address with a wrong secret cannot grow the table.
+     */
+    private function logRefusal(WebhookEndpoint $endpoint, Request $request, string $why): void
+    {
+        InboundOutcomes::note($endpoint->integration, 'refused');
+
+        if (Cache::add('whrefused:'.$endpoint->id.':'.$why, 1, 60)) {
+            $this->log($endpoint, 'rejected', 401, $request, null, $why);
+        }
     }
 
     private function log(

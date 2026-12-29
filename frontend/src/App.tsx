@@ -63,6 +63,7 @@ const CompanyDetailPage = lazy(() => import('@/pages/CompanyDetail').then((m) =>
 const ProjectsPage = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.ProjectsPage })))
 const ProjectDetailPage = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetailPage })))
 const AgentsPage = lazy(() => import('@/pages/Agents').then((m) => ({ default: m.AgentsPage })))
+const AdAnalysisPage = lazy(() => import('@/pages/AdAnalysis').then((m) => ({ default: m.AdAnalysisPage })))
 const CreativesPage = lazy(() => import('@/pages/Creatives').then((m) => ({ default: m.CreativesPage })))
 const CampaignsPage = lazy(() => import('@/pages/Campaigns').then((m) => ({ default: m.CampaignsPage })))
 const LeadPage = lazy(() => import('@/pages/public/LeadPage').then((m) => ({ default: m.LeadPage })))
@@ -82,6 +83,7 @@ const FormBuilderPage = lazy(() => import('@/pages/FormBuilder').then((m) => ({ 
 const TrackingPage = lazy(() => import('@/pages/Tracking').then((m) => ({ default: m.TrackingPage })))
 const CampaignDetailPage = lazy(() => import('@/pages/CampaignDetail').then((m) => ({ default: m.CampaignDetailPage })))
 const ReportsPage = lazy(() => import('@/pages/Reports').then((m) => ({ default: m.ReportsPage })))
+const SourcePage = lazy(() => import('@/pages/SourcePage'))
 const IntegrationsPage = lazy(() => import('@/pages/Integrations').then((m) => ({ default: m.IntegrationsPage })))
 const UsersPage = lazy(() => import('@/pages/Users').then((m) => ({ default: m.UsersPage })))
 const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })))
@@ -296,6 +298,7 @@ export function App() {
                   <Route path="/partners" element={<RequirePermission any={['partners.view']}><PartnersPage /></RequirePermission>} />
                   <Route path="/visits" element={<RequirePermission any={['visits.view', 'reservations.view']}><VisitsPage /></RequirePermission>} />
                   <Route path="/agents" element={<RequirePermission any={['campaigns.view']}><AgentsPage /></RequirePermission>} />
+                  <Route path="/ads/:source/:adId" element={<RequirePermission any={['campaigns.view']}><Suspense fallback={<PageFallback />}><AdAnalysisPage /></Suspense></RequirePermission>} />
                   <Route path="/creatives" element={<RequirePermission any={['campaigns.view']}><CreativesPage /></RequirePermission>} />
                   <Route path="/campaigns/:id" element={<RequirePermission any={['campaigns.view']}><CampaignDetailPage /></RequirePermission>} />
                   <Route path="/inbox" element={<RequirePermission any={['leads.view']} internal><InboxPage /></RequirePermission>} />
@@ -307,6 +310,7 @@ export function App() {
                   <Route path="/projects/:id" element={<RequirePermission any={['projects.view']}><ProjectDetailPage /></RequirePermission>} />
                   <Route path="/reports" element={<RequirePermission any={['analytics.view']}><ReportsPage /></RequirePermission>} />
                   <Route path="/emails" element={<RequirePermission any={['automation.view']} internal><EmailsPage /></RequirePermission>} />
+                  <Route path="/integrations/sources/:key" element={<RequirePermission any={['integrations.view']}><Suspense fallback={<PageFallback />}><SourcePage /></Suspense></RequirePermission>} />
                   <Route path="/integrations" element={<RequirePermission any={['integrations.view']}><IntegrationsPage /></RequirePermission>} />
                   <Route path="/readiness" element={<RequireSettingsOrPlatform><ReadinessPage /></RequireSettingsOrPlatform>} />
                   <Route path="/access" element={<RequirePermission any={['users.edit']}><AccessPage /></RequirePermission>} />

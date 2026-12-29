@@ -12,6 +12,14 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2026-12-26.
 
+## 2026-12-29 — autopilot: release #1165 is LIVE_VERIFIED (`c91d5764`)
+
+#1165 was merged by the owner account at 06:48 UTC. Deploy production run 52467425693 succeeded: `SMOKE: PASS` 9/0
+(serving `c91d5764`), `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`. From this Mac: `/`, `/api/health` (healthy),
+`/api/v1/public/plans` 200, `/api/v1/email-messages` 401. Mail still fails: `email_auth_failure count=457
+last=2026-12-29 06:01 sent_after=0` (owner only: `MAIL_PASSWORD`). #1164 is in `develop`, not released. Open PRs #881,
+#893, #1157 conflict; none is green. The autopilot queue is empty; the interactive session disables `mohtam-autopilot`.
+
 ## 2026-12-28 16:15 UTC — autopilot: #1164 merged into `develop` (`1c169892`); release #1165 is green and left unmerged
 
 #1165 (`release/2026-12-28`, develop `f1426093` to `main`, opened 14:04 UTC by another session) is mergeable and its

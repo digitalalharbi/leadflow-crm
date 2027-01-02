@@ -10,7 +10,15 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-26.
+Updated 2027-01-02.
+
+## 2027-01-02 08:13 UTC — autopilot: #1169 merged into `develop` (`976518d5`); not released
+
+#1169's own CI run 53268298689 passed (Backend, Frontend, affected browser specs; the full Playwright suite is skipped on
+that PR). `main` = `c91d5764`, live. Waiting in `develop` for a release, with no migrations: #1164, #1168, #1169. Next:
+when the `develop` CI run on `976518d5` or later is green, open a release PR to `main`, merge it when green, verify the
+deploy. Open PRs #881, #893, #1157 conflict. At 08:09 UTC `/`, `/api/health`, `/api/v1/public/plans` 200 and
+`/api/v1/email-messages` 401.
 
 ## 2026-12-29 — autopilot: release #1165 is LIVE_VERIFIED (`c91d5764`)
 

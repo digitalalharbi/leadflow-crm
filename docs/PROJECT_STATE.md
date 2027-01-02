@@ -12,6 +12,14 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2027-01-02.
 
+## 2027-01-02 09:15 UTC — autopilot: `develop` `5a80d6c7` is red on two stale assertions; fix on `fix/roles-spec-my-day`
+
+CI runs 53270726457 and 53273457483: Backend, Frontend and five Playwright shards passed; shard 3/6 failed
+`roles.spec.ts:166` and `:184` in both. Not a flake: #1169 took `/work` out of the menu on purpose (it opens from
+«يومي») and the spec still expected it there; #1169's own PR did not run the full suite. The spec now expects `/my-day`.
+Nothing released; `main` = `c91d5764`. At 09:10 UTC `/`, `/api/health`, `/api/v1/public/plans` 200,
+`/api/v1/email-messages` 401. Next: merge the fix when green, wait for a green `develop`, then release #1164, #1168, #1169.
+
 ## 2027-01-02 08:13 UTC — autopilot: #1169 merged into `develop` (`976518d5`); not released
 
 #1169's own CI run 53268298689 passed (Backend, Frontend, affected browser specs; the full Playwright suite is skipped on

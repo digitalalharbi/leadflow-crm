@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag, PartyPopper, Shuffle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Flag, ListChecks, PartyPopper, Play, Shuffle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { FilterChips, OptionChips } from '@/components/boards/FilterChips'
@@ -103,7 +104,17 @@ export function MyDayPage() {
   const header = (
     <PageHeader
       title={t('myDay.title')}
-      actions={<LastUpdated at={dataUpdatedAt || undefined} />}
+      actions={(
+        <div className="flex items-center gap-2">
+          <LastUpdated at={dataUpdatedAt || undefined} />
+          <Link to="/tasks" data-testid="day-all-tasks" className="pressable hidden h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 text-[0.875rem] font-medium sm:inline-flex">
+            <ListChecks className="size-4" aria-hidden />{t('myDay.allTasks')}
+          </Link>
+          <Link to="/work" data-testid="day-start" className="pressable inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 text-[0.875rem] font-semibold text-[var(--brand-ink)]">
+            <Play className="size-4" aria-hidden />{t('myDay.start')}
+          </Link>
+        </div>
+      )}
     />
   )
 

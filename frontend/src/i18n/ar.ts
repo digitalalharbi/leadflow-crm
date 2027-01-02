@@ -532,6 +532,8 @@ export default {
     completenessHint: 'كم نعرف عن هذا العميل',
   },
   myDay: {
+    start: 'ابدأ الآن',
+    allTasks: 'كل المهام',
     decision: { sla_breached: 'اتصل الحين', first_contact: 'اتصل قبل ينتهي الوقت', reply: 'ردّ عليه', ready: 'ابدأ التواصل', appointment: 'جهّز للزيارة', overdue: 'نفّذ المتابعة', today: 'متابعة اليوم', unassigned: 'استلمه' },
     hero: { first: 'ابدأ بهذا', appointment: 'الموعد الجاي', open: 'افتح', none: 'ما فيه مواعيد' },
     title: 'يومي',

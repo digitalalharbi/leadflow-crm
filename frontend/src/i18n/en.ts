@@ -464,6 +464,8 @@ export default {
     completenessHint: 'How much we know about this lead',
   },
   myDay: {
+    start: 'Start now',
+    allTasks: 'All tasks',
     decision: { sla_breached: 'Call now', first_contact: 'Call before time runs out', reply: 'Reply', ready: 'Start contact', appointment: 'Prepare for the visit', overdue: 'Do the follow-up', today: "Today's follow-up", unassigned: 'Take it' },
     hero: { first: 'Start here', appointment: 'Next visit', open: 'Open', none: 'No visits' },
     title: 'My day',

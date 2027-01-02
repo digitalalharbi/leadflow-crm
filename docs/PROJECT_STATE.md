@@ -12,6 +12,14 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2027-01-02.
 
+## 2027-01-02 12:10 UTC — autopilot: release #1172 merged into `main` (`a60e6bb6`); deploy running, not verified
+
+`develop` `8126685d` was green (CI run 53282903620), and so was #1172 on the same commit: Backend, Frontend and six
+Playwright shards. It carries #1164, #1168, #1169, #1171; no migrations, no workflow or deploy changes. Deploy production
+run 53295373691 and CI run 53295373740 started at 12:10 UTC. Until that deploy succeeds, `c91d5764` is the last version
+verified live. Next: read run 53295373691 for the serving sha `a60e6bb6`, `FIRST_CLIENT_SMOKE` and `RESTORE CHECK`, and
+check `/`; merge nothing into `main` while it runs. No version tag: releases since v0.9.28 are named by date.
+
 ## 2027-01-02 09:15 UTC — autopilot: `develop` `5a80d6c7` is red on two stale assertions; fix on `fix/roles-spec-my-day`
 
 CI runs 53270726457 and 53273457483: Backend, Frontend and five Playwright shards passed; shard 3/6 failed

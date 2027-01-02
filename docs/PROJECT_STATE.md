@@ -12,6 +12,31 @@ disagree, **Git is right and this file is stale.**
 
 Updated 2027-01-02.
 
+## 2027-01-02 13:20 UTC — autopilot: PRODUCTION API DOWN (502); deploy of `a60e6bb6` failed twice; fix is #1174
+
+Deploy run 53295373691, attempts 1 and 2: "The deployed release never became live … serving <none>", rolled back to
+`c91d5764` both times, and the rollback did not recover. `/` is 200 (static shell); `/api/health` is 502 in every check
+from 13:10 UTC; `/api/v1/public/plans` and `/api/v1/email-messages` were 502 too. No migration ran; no data was touched.
+
+Cause, read from the log and config: `docker/nginx/api.conf` named the backend literally in `fastcgi_pass`, so nginx
+resolves it once at start. Deploys recreate `backend` but leave `api` running. The backend's log shows it ready with no
+request arriving. Not observed directly: the address change itself (no server access from the autopilot).
+
+- **Owner, ends the outage now (on the VPS):** `docker restart leadflow-production-api-1`, then check `/api/health`.
+- **Permanent fix:** #1174 resolves the name per request and makes the next deploy recreate `api`. Do not re-run
+  53295373691 again without it or the restart: it failed the same way twice.
+- **Release decision (owner or interactive session):** docs/GITHUB_FLOW.md holds release PRs until the last deploy reads
+  `EVIDENCE: COMPLETE`, with no exception for a failed deploy, so the autopilot opens none. Either restart `api` and
+  re-run the deploy, then release #1174 normally, or release #1174 directly as the repair.
+
+## 2027-01-02 12:10 UTC — autopilot: release #1172 merged into `main` (`a60e6bb6`); deploy running, not verified
+
+`develop` `8126685d` was green (CI run 53282903620), and so was #1172 on the same commit: Backend, Frontend and six
+Playwright shards. It carries #1164, #1168, #1169, #1171; no migrations, no workflow or deploy changes. Deploy production
+run 53295373691 and CI run 53295373740 started at 12:10 UTC. Until that deploy succeeds, `c91d5764` is the last version
+verified live. Next: read run 53295373691 for the serving sha `a60e6bb6`, `FIRST_CLIENT_SMOKE` and `RESTORE CHECK`, and
+check `/`; merge nothing into `main` while it runs. No version tag: releases since v0.9.28 are named by date.
+
 ## 2027-01-02 09:15 UTC — autopilot: `develop` `5a80d6c7` is red on two stale assertions; fix on `fix/roles-spec-my-day`
 
 CI runs 53270726457 and 53273457483: Backend, Frontend and five Playwright shards passed; shard 3/6 failed

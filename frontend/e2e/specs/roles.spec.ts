@@ -41,7 +41,7 @@ test.describe('Roles and permissions', () => {
 
     const links = await railLinks(page)
     for (const shown of ['/dashboard', '/leads', '/campaigns', '/reports']) expect(links).toContain(shown)
-    for (const hidden of ['/work', '/follow-ups', '/automation', '/integrations', '/users', '/tracking', '/companies']) expect(links, hidden).not.toContain(hidden)
+    for (const hidden of ['/my-day', '/work', '/follow-ups', '/automation', '/integrations', '/users', '/tracking', '/companies']) expect(links, hidden).not.toContain(hidden)
 
     // Typing the address of a screen it was not given says so in one card, with the way to a screen it has.
     for (const refused of ['/users', '/integrations', '/work']) {
@@ -66,7 +66,7 @@ test.describe('Roles and permissions', () => {
     expect(new Set(list.map((lead) => lead.project?.name))).toEqual(new Set([ALPHA.projects[0]]))
 
     const links = await railLinks(page)
-    for (const hidden of ['/campaigns', '/tracking', '/automation', '/users', '/integrations', '/work']) expect(links, hidden).not.toContain(hidden)
+    for (const hidden of ['/campaigns', '/tracking', '/automation', '/users', '/integrations', '/my-day', '/work']) expect(links, hidden).not.toContain(hidden)
 
     await page.goto('/campaigns')
     await expect(page.getByTestId('route-blocked')).toHaveAttribute('data-from', '/campaigns')
@@ -151,7 +151,7 @@ test.describe('Roles and permissions', () => {
 
     const links = await railLinks(page)
     for (const shown of ['/campaigns', '/tracking', '/reports']) expect(links).toContain(shown)
-    for (const hidden of ['/work', '/users', '/companies']) expect(links, hidden).not.toContain(hidden)
+    for (const hidden of ['/my-day', '/work', '/users', '/companies']) expect(links, hidden).not.toContain(hidden)
 
     const session = await apiLogin(ALPHA.marketing.email)
     try {
@@ -168,7 +168,7 @@ test.describe('Roles and permissions', () => {
     await page.goto('/dashboard')
 
     const links = await railLinks(page)
-    for (const shown of ['/work', '/leads', '/visits', '/users']) expect(links).toContain(shown)
+    for (const shown of ['/my-day', '/leads', '/visits', '/users']) expect(links).toContain(shown)
     for (const hidden of ['/campaigns', '/tracking', '/integrations']) expect(links, hidden).not.toContain(hidden)
 
     const session = await apiLogin(ALPHA.salesManager.email)
@@ -185,7 +185,9 @@ test.describe('Roles and permissions', () => {
     await authenticateAs(page, ALPHA.rep1.email)
     await page.goto('/dashboard')
     const rep = await railLinks(page)
-    expect(rep).toContain('/work')
+    // «اعمل الآن» is opened from «يومي», not from a menu row of its own.
+    expect(rep).toContain('/my-day')
+    expect(rep).not.toContain('/work')
     expect(rep).not.toContain('/campaigns')
     expect(rep).not.toContain('/users')
 

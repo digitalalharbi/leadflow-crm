@@ -49,8 +49,9 @@ jobs:
             done
             docker rm -f "$id"
           ) > /tmp/ci-logs/nginx.log 2>&1 & nginx=$!
+          scripts/ci/api-conf-follows-backend.sh > /tmp/ci-logs/api-nginx.log 2>&1 & apinginx=$!
           failed=0
-          for job in lint:$lint typecheck:$types nginx:$nginx; do
+          for job in lint:$lint typecheck:$types nginx:$nginx api-nginx:$apinginx; do
             name=${job%%:*}; pid=${job##*:}
             if wait "$pid"; then status=passed; else status=FAILED; failed=1; fi
             echo "::group::$name ($status)"; cat "/tmp/ci-logs/$name.log"; echo "::endgroup::"

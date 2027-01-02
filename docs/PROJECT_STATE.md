@@ -10,7 +10,38 @@ the product, [`docs/REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) carries req
 and [`docs/GITHUB_FLOW.md`](GITHUB_FLOW.md) owns the branch and CI rules. Where this file and Git
 disagree, **Git is right and this file is stale.**
 
-Updated 2026-12-26.
+Updated 2027-01-02.
+
+## 2027-01-02 09:15 UTC — autopilot: `develop` `5a80d6c7` is red on two stale assertions; fix on `fix/roles-spec-my-day`
+
+CI runs 53270726457 and 53273457483: Backend, Frontend and five Playwright shards passed; shard 3/6 failed
+`roles.spec.ts:166` and `:184` in both. Not a flake: #1169 took `/work` out of the menu on purpose (it opens from
+«يومي») and the spec still expected it there; #1169's own PR did not run the full suite. The spec now expects `/my-day`.
+Nothing released; `main` = `c91d5764`. At 09:10 UTC `/`, `/api/health`, `/api/v1/public/plans` 200,
+`/api/v1/email-messages` 401. Next: merge the fix when green, wait for a green `develop`, then release #1164, #1168, #1169.
+
+## 2027-01-02 08:13 UTC — autopilot: #1169 merged into `develop` (`976518d5`); not released
+
+#1169's own CI run 53268298689 passed (Backend, Frontend, affected browser specs; the full Playwright suite is skipped on
+that PR). `main` = `c91d5764`, live. Waiting in `develop` for a release, with no migrations: #1164, #1168, #1169. Next:
+when the `develop` CI run on `976518d5` or later is green, open a release PR to `main`, merge it when green, verify the
+deploy. Open PRs #881, #893, #1157 conflict. At 08:09 UTC `/`, `/api/health`, `/api/v1/public/plans` 200 and
+`/api/v1/email-messages` 401.
+
+## 2026-12-29 — autopilot: release #1165 is LIVE_VERIFIED (`c91d5764`)
+
+#1165 was merged by the owner account at 06:48 UTC. Deploy production run 52467425693 succeeded: `SMOKE: PASS` 9/0
+(serving `c91d5764`), `FIRST_CLIENT_SMOKE=PASS`, `RESTORE CHECK: PASS`. From this Mac: `/`, `/api/health` (healthy),
+`/api/v1/public/plans` 200, `/api/v1/email-messages` 401. Mail still fails: `email_auth_failure count=457
+last=2026-12-29 06:01 sent_after=0` (owner only: `MAIL_PASSWORD`). #1164 is in `develop`, not released. Open PRs #881,
+#893, #1157 conflict; none is green. The autopilot queue is empty; the interactive session disables `mohtam-autopilot`.
+
+## 2026-12-28 16:15 UTC — autopilot: #1164 merged into `develop` (`1c169892`); release #1165 is green and left unmerged
+
+#1165 (`release/2026-12-28`, develop `f1426093` to `main`, opened 14:04 UTC by another session) is mergeable and its
+Backend, Frontend and six Playwright shards passed. The autopilot did not merge it: it is not in its queue and merging
+deploys to production. Owner or interactive session: merge #1165, then verify the deploy. #1164 is not part of it.
+`main` = `90e698b3`, still not deployed. `/` and `/api/v1/public/plans` 200, `/api/v1/email-messages` 401.
 
 ## 2026-12-28 09:10 UTC — autopilot: `develop` `948d1afd` is fully green; queue empty, nothing released
 

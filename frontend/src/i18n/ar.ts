@@ -532,6 +532,8 @@ export default {
     completenessHint: 'كم نعرف عن هذا العميل',
   },
   myDay: {
+    start: 'ابدأ الآن',
+    allTasks: 'كل المهام',
     decision: { sla_breached: 'اتصل الحين', first_contact: 'اتصل قبل ينتهي الوقت', reply: 'ردّ عليه', ready: 'ابدأ التواصل', appointment: 'جهّز للزيارة', overdue: 'نفّذ المتابعة', today: 'متابعة اليوم', unassigned: 'استلمه' },
     hero: { first: 'ابدأ بهذا', appointment: 'الموعد الجاي', open: 'افتح', none: 'ما فيه مواعيد' },
     title: 'يومي',
@@ -3802,6 +3804,7 @@ export default {
   },
   breakdown: { viewCross: 'تقاطع', crossRows: 'الصفوف', crossCols: 'الأعمدة', other: 'أخرى', previous: 'الفترة السابقة', title: 'التفصيل', unset: 'لم يُحدَّد', dimension: { owner: 'المسؤول', ad: 'الإعلان', preferred_channel: 'طريقة التواصل', platform: 'المصدر', status: 'الحالة', source: 'القناة', interest_level: 'الاهتمام', temperature: 'الحرارة', budget: 'الميزانية', purchase_purpose: 'الغرض من الشراء', payment_method: 'طريقة الدفع', purchase_timeline: 'موعد الشراء', bedrooms: 'عدد الغرف', attempt_result: 'نتيجة الاتصال', attempt_channel: 'طريقة التواصل', rep_action: 'ما فعله الفريق' }, value: { rep_action: { called: 'اتصال', whatsapp_sent: 'واتساب', none: 'بلا تواصل' }, attempt_result: { reached: 'رد', no_answer: 'ما رد', wrong_number: 'رقم خطأ', busy: 'مشغول', callback: 'يبي اتصال لاحقاً', declined: 'اعتذر', pending: 'ما تأكدت النتيجة' }, attempt_channel: { call: 'اتصال', whatsapp: 'واتساب', email: 'إيميل', other: 'أخرى' } }, view: 'العرض', viewOne: 'بُعد واحد', viewPanel: 'لوحة كاملة', budget: { lt_500k: 'أقل من 500 ألف', '500k_1m': '500 ألف – مليون', '1m_2m': 'مليون – مليونين', '2m_5m': '2 – 5 مليون', gte_5m: '5 مليون فأكثر' } },
   reports: {
+    shareLink: 'رابط للمشاركة',
     insights: {
       short: { leads_up: 'وصول العملاء', leads_down: 'وصول العملاء', leads_steady: 'وصول العملاء', leads_this_month: 'عملاء الشهر', best_source: 'أفضل مصدر', response_slow: 'تأخّر الرد', response_fast: 'الرد (دقيقة)', biggest_leak: 'أكبر تسرّب' },
       title: 'ما يقوله الرقم',
@@ -3815,7 +3818,7 @@ export default {
       biggest_leak: 'أكبر تسرّب بين «{{from}}» و«{{to}}»: يضيع {{lost}}٪ من العملاء.',
     },
     anomalies: 'تغيّرات غير معتادة', anomaliesHint: 'ما خرج عن مداه المعتاد: مقداره، والمصدر الأكثر تأثيرًا، والقائمة التي تعدّه.', conclusions: 'استنتاجات وقرارات', conclusionsHint: 'ما تقوله البيانات للفترة والفلاتر المعروضة، وما يُفعل بشأنه.',
-    groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { breakdown: 'التفصيل', content: 'الإعلانات', site: 'الموقع والروابط', salesfunnel: 'قمع المبيعات', overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'مشاركة مباشرة' },
+    groups: { summary: 'الملخص', performance: 'الأداء', sources: 'المصادر والحملات', sales: 'المبيعات والجودة' }, tabs: { breakdown: 'التفصيل', content: 'الإعلانات', site: 'الموقع والروابط', salesfunnel: 'قمع المبيعات', overview: 'نظرة عامة', marketing: 'تسويق + مبيعات', quality: 'جودة المبيعات', weekly: 'التقارير الأسبوعية', campaigns: 'الحملات', platforms: 'المنصات', team: 'فريق المبيعات', lost: 'أسباب الفقد', drivers: 'عوامل الإغلاق', intel: 'ذكاء المبيعات', real_estate: 'العقار', decision: 'مؤشرات القرار', share: 'روابط التقارير' },
     teamHint: 'قياسات لكل مسؤول — وليست ترتيبًا للأشخاص',
     lostHint: 'أكبر سبب أولًا — هذا هو ما يجب معالجته',
     noLost: 'ما فيه فرص خاسرة في هذه الفترة',
@@ -5333,7 +5336,7 @@ export default {
     logOnly: 'يُكتب كل بريد في السجل ولا يُرسل شيء: لا مزوّد مربوط.', ready: 'جاهز للإرسال.', missing: 'غير مكتمل: ينقصه {{what}}.',
     configured: 'مضبوط', needs: 'ينقصه {{what}}',
     status: { queued: 'في الانتظار', sending: 'تجري المحاولة', sent: 'قبله المزوّد', delivered: 'وصل', bounced: 'ارتد', logged: 'سُجّل فقط', failed: 'فشل' },
-    emptyTitle: 'لا رسائل بعد', emptyBody: 'أرسل تقريرًا بالبريد من «مشاركة مباشرة» وسيظهر هنا بحالته.',
+    emptyTitle: 'لا رسائل بعد', emptyBody: 'أرسل تقريرًا بالبريد من «روابط التقارير» وسيظهر هنا بحالته.',
     retry: 'أعد المحاولة', retried: 'أُعيدت المحاولة.', log: 'سجل المحاولات', loggedNote: 'كُتب في السجل ولم يُرسل: لا مزوّد بريد مربوط.',
     attemptOk: 'نجحت', attemptRetry: 'فشلت — ستُعاد', attemptFinal: 'فشلت — لا فائدة من الإعادة',
     send: 'إرسال بالبريد', sendTitle: 'إرسال «{{name}}» بالبريد', recipients: 'المستلمون', recipientsHint: 'عناوين مفصولة بفاصلة أو سطر (حتى ٢٠). الرسالة تحمل الرابط لا الأرقام.',

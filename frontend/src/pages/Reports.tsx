@@ -6,7 +6,7 @@ import { DashboardFunnel, FilterChips, Hint, OptionChips, RankedRingBoard, Trend
 import { defaultPeriod, previousRange } from '@/lib/dateRange'
 import { platformColor } from '@/components/charts'
 import { DateRangeBar } from '@/components/ui/DateRangeBar'
-import { Download, ShieldAlert, SlidersHorizontal } from 'lucide-react'
+import { Download, Link2, ShieldAlert, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { can, useAuth, useEntitled } from '@/stores/auth'
 import { apiDownload, apiGet } from '@/lib/api'
@@ -172,6 +172,9 @@ export function ReportsPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {/* Data quality moved here from the main menu: it is a report about the data. */}
+            {canShare && tab !== 'share' && (
+              <Button icon={<Link2 className="size-4" />} onClick={() => setTab('share')} data-testid="open-share-links">{t('reports.shareLink')}</Button>
+            )}
             {can.has(user, 'leads.export') && (
               <Link to="/data-quality" data-testid="open-data-quality">
                 <Button variant="ghost" icon={<ShieldAlert className="size-4" />}>{t('nav.dataQuality')}</Button>
@@ -246,12 +249,12 @@ export function ReportsPage() {
             </div>
             <CompareToggle value={compare} onChange={setCompare} disabled={before === null} />
             <button type="button" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters} data-testid="report-filters-toggle"
-              className={cn('pressable inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-[0.9375rem] font-medium sm:hidden', moreFilters || projectId || platform || assignedTo ? 'border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand)]' : 'border-[var(--color-border)] text-[var(--color-ink-muted)]')}>
+              className={cn('pressable inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-[0.9375rem] font-medium', moreFilters || projectId || platform || assignedTo ? 'border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand)]' : 'border-[var(--color-border)] text-[var(--color-ink-muted)]')}>
               <SlidersHorizontal className="size-4" aria-hidden />{t('dashboard.filters')}
             </button>
             {hasFilters && <Button variant="ghost" onClick={clear} data-testid="report-clear">{t('common.clearFilters')}</Button>}
           </div>
-          <div className={cn('space-y-2', !moreFilters && 'max-sm:hidden')}>
+          <div className={cn('space-y-2', !moreFilters && 'hidden')}>
           <FilterChips testId="report-platform" label={t('boards.platforms')} allLabel={t('boards.filters.all')} value={platform} onChange={setPlatform}
             options={['meta', 'snapchat', 'tiktok', 'google_ads', 'linkedin', 'website'].map((key) => ({ key, label: t(`platforms.${key}`, { defaultValue: key }), color: platformColor(key) }))} />
           {projects.length > 0 && <FilterChips testId="report-project" label={t('boards.projects')} allLabel={t('boards.filters.all')} value={projectId} onChange={setProjectId} options={projects.map((p) => ({ key: p.id, label: p.name }))} />}

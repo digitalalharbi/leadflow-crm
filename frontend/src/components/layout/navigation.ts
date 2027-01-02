@@ -1,6 +1,6 @@
 import {
   BarChart3, Building2, ListChecks, Columns3, LayoutDashboard, Network, Plug, Rocket, Settings,
-  ShieldCheck, Target, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText, Mail,
+  ShieldCheck, Users2, CalendarClock, CalendarCheck, Inbox, Contact2, Workflow, Megaphone, Bot, Radar, HandCoins, ScrollText, Mail,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -32,7 +32,7 @@ export interface Navigation {
 
 const SALES_TABS = ['/my-day', '/leads', '/follow-ups', '/visits']
 const MANAGER_TABS = ['/dashboard', '/my-day', '/projects', '/reports']
-const PRIMARY = ['/dashboard', '/work', '/leads', '/pipeline', '/campaigns', '/projects', '/reports']
+const PRIMARY = ['/dashboard', '/my-day', '/leads', '/pipeline', '/campaigns', '/projects', '/reports']
 
 /**
  * Where a person can go, decided once.
@@ -83,16 +83,13 @@ export function useNavigation(): Navigation {
         // Directly under the dashboard: a rep who opens the list first starts by
         // choosing; this screen is the one that tells them.
         ...item('/my-day', 'nav.myDay', ListChecks, 'leads.execute'),
-        ...item('/work', 'nav.work', Target, 'leads.execute'),
         ...item('/leads', 'nav.leads', Contact2, 'leads.view'),
         // A client or a broker is not offered the working screens: the server refuses them their data.
         ...(can.external(user) ? [] : item('/inbox', 'nav.inbox', Inbox, 'leads.view')),
         ...item('/pipeline', 'nav.pipeline', Columns3, 'leads.view'),
         // The two steps between interested and sold.
         ...((has('visits.view') || has('reservations.view')) && seesPage(user, '/visits') ? [{ to: '/visits', labelKey: 'nav.visits', Icon: CalendarCheck }] : []),
-        // Overdue count sits next to "Follow-ups" — it is the number that should
-        // pull a rep back into the app.
-        ...item('/tasks', 'nav.tasks', ListChecks, 'leads.execute'),
+        // «اعمل الآن» and the tasks board are opened from «يومي» (two buttons in its header), not as two more menu rows.
         // Working a follow-up needs `leads.execute`: finance may read leads and has nothing to work here.
         ...item('/follow-ups', 'nav.followUps', CalendarClock, 'leads.execute', { badge: (counts?.overdue ?? 0) + (counts?.today ?? 0) }),
       ],

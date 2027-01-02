@@ -12,7 +12,7 @@ class AdKpisAbsentIsNotZeroTest extends TestCase
 {
     private function row(int $spend, int $impressions, int $clicks): object
     {
-        return (object) ['spend' => $spend, 'impressions' => $impressions, 'clicks' => $clicks, 'platform_leads' => 0, 'currency' => 'SAR'];
+        return (object) ['spend' => $spend, 'impressions' => $impressions, 'clicks' => $clicks, 'platform' => 'meta', 'platform_leads' => 0, 'currency' => 'SAR'];
     }
 
     public function test_no_snapshot_at_all_is_absent_for_every_money_and_reach_figure(): void

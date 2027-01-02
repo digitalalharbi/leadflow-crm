@@ -464,6 +464,8 @@ export default {
     completenessHint: 'How much we know about this lead',
   },
   myDay: {
+    start: 'Start now',
+    allTasks: 'All tasks',
     decision: { sla_breached: 'Call now', first_contact: 'Call before time runs out', reply: 'Reply', ready: 'Start contact', appointment: 'Prepare for the visit', overdue: 'Do the follow-up', today: "Today's follow-up", unassigned: 'Take it' },
     hero: { first: 'Start here', appointment: 'Next visit', open: 'Open', none: 'No visits' },
     title: 'My day',
@@ -3556,6 +3558,7 @@ export default {
   },
   breakdown: { viewCross: 'Cross', crossRows: 'Rows', crossCols: 'Columns', other: 'Other', previous: 'Previous period', title: 'Breakdown', unset: 'Not set', dimension: { owner: 'Owner', ad: 'Ad', preferred_channel: 'Contact method', platform: 'Source', status: 'Status', source: 'Channel', interest_level: 'Interest', temperature: 'Temperature', budget: 'Budget', purchase_purpose: 'Purpose', payment_method: 'Payment method', purchase_timeline: 'Purchase timeline', bedrooms: 'Bedrooms', attempt_result: 'Call result', attempt_channel: 'How we reached out', rep_action: 'Team actions' }, value: { rep_action: { called: 'Called', whatsapp_sent: 'WhatsApp', none: 'No contact' }, attempt_result: { reached: 'Answered', no_answer: 'No answer', wrong_number: 'Wrong number', busy: 'Busy', callback: 'Wants a call back', declined: 'Declined', pending: 'Result not confirmed' }, attempt_channel: { call: 'Call', whatsapp: 'WhatsApp', email: 'Email', other: 'Other' } }, view: 'View', viewOne: 'One dimension', viewPanel: 'Full panel', budget: { lt_500k: 'Under 500k', '500k_1m': '500k – 1M', '1m_2m': '1M – 2M', '2m_5m': '2M – 5M', gte_5m: '5M and above' } },
   reports: {
+    shareLink: 'Share link',
     insights: {
       short: { leads_up: 'Lead arrivals', leads_down: 'Lead arrivals', leads_steady: 'Lead arrivals', leads_this_month: 'Leads this month', best_source: 'Best source', response_slow: 'Late replies', response_fast: 'Reply (min)', biggest_leak: 'Biggest leak' },
       title: 'What the numbers say',
